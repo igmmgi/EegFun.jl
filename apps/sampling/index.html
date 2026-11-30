@@ -8,7 +8,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Redirecting to EegFun Interactive Demos…</title>
   <noscript>
-    <meta http-equiv="refresh" content="0; url=https://offset-nail-transport-validity.trycloudflare.com/sampling">
+    <meta http-equiv="refresh" content="0; url=https://lamb-villa-broadcasting-pairs.trycloudflare.com/sampling">
   </noscript>
   <style>
     body {
@@ -43,11 +43,12 @@
 <body>
   <div class="box">
     <p>Redirecting to <strong>EegFun Interactive Demos</strong>…</p>
-    <p><a id="fallback-link" href="https://offset-nail-transport-validity.trycloudflare.com/sampling">Click here if you are not redirected automatically</a></p>
+    <p><a id="fallback-link" href="https://lamb-villa-broadcasting-pairs.trycloudflare.com/sampling">Click here if you are not redirected automatically</a></p>
   </div>
   <script>
     (function() {
-      var fallbackBase = "https://offset-nail-transport-validity.trycloudflare.com";
+      var fallbackBase = "https://lamb-villa-broadcasting-pairs.trycloudflare.com";
+      var apiUrl = "https://api.github.com/repos/igmmgi/EegFun.jl/contents/apps/tunnel_url.txt?ref=gh-pages&_=" + Date.now();
       var rawUrl = "https://raw.githubusercontent.com/igmmgi/EegFun.jl/gh-pages/apps/tunnel_url.txt?t=" + Date.now();
       var prefix = "/EegFun.jl/apps";
       var path = window.location.pathname || "/";
@@ -81,19 +82,34 @@
         window.location.replace(dest);
       }
 
+      function extractUrl(txt) {
+        var m = txt && txt.match(/https:\/\/[a-zA-Z0-9-]+\.trycloudflare\.com/);
+        return m ? m[0] : null;
+      }
+
       try {
         var ctrl = new AbortController();
-        var timer = setTimeout(function() { ctrl.abort(); }, 2000);
-        fetch(rawUrl, { cache: "no-store", signal: ctrl.signal })
-          .then(function(r) { return r.ok ? r.text() : ""; })
-          .then(function(txt) {
+        var timer = setTimeout(function() { ctrl.abort(); }, 2500);
+        fetch(apiUrl, { cache: "no-store", signal: ctrl.signal })
+          .then(function(r) { return r.ok ? r.json() : Promise.reject(); })
+          .then(function(data) {
             clearTimeout(timer);
-            var m = txt && txt.match(/https:\/\/[a-zA-Z0-9-]+\.trycloudflare\.com/);
-            go(m ? m[0] : fallbackBase);
+            var decoded = data && data.content ? atob(data.content.replace(/\s/g, "")) : "";
+            var u = extractUrl(decoded);
+            if (u) { go(u); } else { throw new Error("no url"); }
           })
           .catch(function() {
-            clearTimeout(timer);
-            go(fallbackBase);
+            fetch(rawUrl, { cache: "no-store", signal: ctrl.signal })
+              .then(function(r) { return r.ok ? r.text() : ""; })
+              .then(function(txt) {
+                clearTimeout(timer);
+                var u = extractUrl(txt);
+                go(u ? u : fallbackBase);
+              })
+              .catch(function() {
+                clearTimeout(timer);
+                go(fallbackBase);
+              });
           });
       } catch (e) {
         go(fallbackBase);
