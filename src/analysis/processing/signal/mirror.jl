@@ -4,7 +4,7 @@
 ######### Types & Constants ##########
 ######################################
 
-const _MirrorableEeg = Union{SingleDataFrameEeg,EpochData}
+const _MirrorableEeg = Union{ContinuousData,ErpData,EpochData}
 
 ######################################
 ########### User Functions ###########
@@ -23,7 +23,7 @@ function mirror(dat::_MirrorableEeg, side::Symbol = :both)
     return _create_subset(dat, _map_df_mirror(df -> _mirror_dataframe(df, side), dat.data), copy(dat.layout))
 end
 
-mirror(data_vec::AbstractVector{<:EegData}, side::Symbol = :both) = [mirror(dat, side) for dat in data_vec]
+mirror(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = [mirror(dat, side) for dat in data_vec]
 
 """
     mirror!(dat::EegData, side::Symbol = :both)
@@ -38,7 +38,7 @@ function mirror!(dat::_MirrorableEeg, side::Symbol = :both)
     return dat
 end
 
-mirror!(data_vec::AbstractVector{<:EegData}, side::Symbol = :both) = (foreach(d -> mirror!(d, side), data_vec); data_vec)
+mirror!(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = (foreach(d -> mirror!(d, side), data_vec); data_vec)
 
 """
     unmirror(dat::EegData, side::Symbol = :both)
@@ -52,7 +52,7 @@ function unmirror(dat::_MirrorableEeg, side::Symbol = :both)
     return _create_subset(dat, _map_df_mirror(df -> _unmirror_dataframe(df, side), dat.data), copy(dat.layout))
 end
 
-unmirror(data_vec::AbstractVector{<:EegData}, side::Symbol = :both) = [unmirror(dat, side) for dat in data_vec]
+unmirror(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = [unmirror(dat, side) for dat in data_vec]
 
 """
     unmirror!(dat::EegData, side::Symbol = :both)
@@ -67,7 +67,7 @@ function unmirror!(dat::_MirrorableEeg, side::Symbol = :both)
     return dat
 end
 
-unmirror!(data_vec::AbstractVector{<:EegData}, side::Symbol = :both) = (foreach(d -> unmirror!(d, side), data_vec); data_vec)
+unmirror!(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = (foreach(d -> unmirror!(d, side), data_vec); data_vec)
 
 ######################################
 ######### Internal Functions #########

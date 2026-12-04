@@ -130,7 +130,7 @@ using Statistics
     end
 
     @testset "return_trials with filter_edges (default) for all TF methods" begin
-        fixture() = EegFun.create_test_epoch_data(n = 256, fs = 256, n_epochs = 6, n_channels = 3, seed = 1)
+        fixture() = EegFun._create_test_epoch_data(n = 256, fs = 256, n_epochs = 6, n_channels = 3, seed = 1)
         freqs = 2:4:30
         runners = [
             "tf_morlet" => (; kw...) -> EegFun.tf_morlet(fixture(); frequencies = freqs, cycles = 5, kw...),

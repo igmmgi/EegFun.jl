@@ -22,7 +22,7 @@ function _build_tf_test_data(;
     tfs = EegFun.TimeFreqData[]
     for p = 1:n_participants
         for (cond, offset) in [(1, offset_cond1), (2, offset_cond2)]
-            tf = EegFun.create_test_tf_data(
+            tf = EegFun._create_test_tf_data(
                 file = "participant$p",
                 condition = cond,
                 condition_name = "cond_$cond",
@@ -53,7 +53,7 @@ function _build_tf_independent_test_data(;
     tfs = EegFun.TimeFreqData[]
     # Group 1: condition 1
     for p = 1:n_group1
-        tf = EegFun.create_test_tf_data(
+        tf = EegFun._create_test_tf_data(
             file = "participant$p",
             condition = 1,
             condition_name = "cond_1",
@@ -68,7 +68,7 @@ function _build_tf_independent_test_data(;
     end
     # Group 2: condition 2
     for p = (n_group1+1):(n_group1+n_group2)
-        tf = EegFun.create_test_tf_data(
+        tf = EegFun._create_test_tf_data(
             file = "participant$p",
             condition = 2,
             condition_name = "cond_2",
@@ -175,7 +175,7 @@ end
     @testset "prepare_stats (TF) - requires 2 conditions" begin
         Random.seed!(45)
         # Build data with only 1 condition
-        tfs_one = [EegFun.create_test_tf_data(file = "p$i", condition = 1, condition_name = "cond_1") for i = 1:4]
+        tfs_one = [EegFun._create_test_tf_data(file = "p$i", condition = 1, condition_name = "cond_1") for i = 1:4]
         @test_throws Exception EegFun.prepare_stats(tfs_one; design = :paired)
     end
 
@@ -926,7 +926,7 @@ end
         # Frequency vector mismatch across TF objects is caught by _have_same_structure
         tfs_bad_freq = _build_tf_test_data(n_participants = 3, frequencies = [4.0, 8.0])
         tfs_bad_freq[end] =
-            EegFun.create_test_tf_data(file = "participant3", condition = 2, condition_name = "cond_2", frequencies = [10.0, 20.0])
+            EegFun._create_test_tf_data(file = "participant3", condition = 2, condition_name = "cond_2", frequencies = [10.0, 20.0])
         @test_throws EegFun.EegFunError EegFun.prepare_stats(tfs_bad_freq; design = :paired)
 
         # Channel subsetting in TF prepare_stats subsets grand-average layout to match power/phase columns

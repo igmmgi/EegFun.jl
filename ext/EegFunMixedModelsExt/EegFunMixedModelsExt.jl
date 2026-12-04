@@ -132,7 +132,6 @@ function fit_mass_lmm(
         dfs,
         meta_df,
         epochs,
-        epochs,
         f;
         correction_method = correction_method,
         correction = correction,
@@ -194,21 +193,10 @@ function fit_mass_lmm(
         (meta_df[!, :condition_name] = String[ep.condition_name for ep in nonempty_sets for _ in ep.data])
     hasproperty(meta_df, :file) || (meta_df[!, :file] = String[ep.file for ep in nonempty_sets for _ in ep.data])
 
-    combined_ep = EegFun.EpochData(
-        ref_ep.file,
-        ref_ep.condition,
-        ref_ep.condition_name,
-        all_dfs,
-        copy(ref_ep.layout),
-        ref_ep.sample_rate,
-        copy(ref_ep.analysis_info),
-    )
-
     return _fit_mass_lmm_from_dfs(
         all_dfs,
         meta_df,
         ref_ep,
-        combined_ep,
         f;
         correction_method = correction_method,
         correction = correction,
@@ -427,7 +415,6 @@ function _fit_mass_lmm_from_dfs(
     dfs::Vector{DataFrame},
     meta_df::DataFrame,
     ref_ep::EegFun.EpochData,
-    result_ep::EegFun.EpochData,
     f::FormulaTerm;
     correction_method::Symbol = :maxt,
     correction::Union{Nothing,Symbol} = nothing,
@@ -458,7 +445,7 @@ function _fit_mass_lmm_from_dfs(
         eeg_data,
         meta_df,
         f,
-        result_ep;
+        ref_ep;
         channel_names = all_channels,
         time_points = time_pts,
         correction_method = eff_corr,
@@ -1267,6 +1254,8 @@ function _fit_mass_lmm(
     spatial_connectivity = nothing,
     channel_names = nothing,
     time_points = nothing,
+    layout::Union{EegFun.Layout,Nothing} = nothing,
+    sample_rate::Union{Real,Nothing} = nothing,
     REML::Bool = false,
     contrasts::AbstractDict = Dict{Symbol,Any}(),
     show_progress::Bool = true,
@@ -1497,7 +1486,17 @@ function _fit_mass_lmm(
             n_ineligible_pixels = count(!_is_inference_eligible, fit_status),
             n_total_pixels = length(fit_status),
         )
+        res_file = !isnothing(epochs) ? epochs.file : "LMM"
+        res_layout = !isnothing(epochs) ? copy(epochs.layout) : (isnothing(layout) ? nothing : copy(layout))
+        res_sr =
+            !isnothing(epochs) ? Float64(epochs.sample_rate) :
+            (
+                !isnothing(sample_rate) ? Float64(sample_rate) :
+                (length(time_points) > 1 && time_points[2] > time_points[1] ? 1.0 / (time_points[2] - time_points[1]) : 100.0)
+            )
+        res_ainfo = !isnothing(epochs) ? copy(epochs.analysis_info) : nothing
         return EegFun.LmmStatsResult(
+            res_file,
             coef_names,
             channel_names,
             time_points,
@@ -1511,7 +1510,9 @@ function _fit_mass_lmm(
             out.singular,
             fit_status,
             inference,
-            epochs,
+            res_layout,
+            res_sr,
+            res_ainfo,
         )
     finally
         LinearAlgebra.BLAS.set_num_threads(blas_threads)

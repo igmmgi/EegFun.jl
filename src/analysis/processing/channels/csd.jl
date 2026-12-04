@@ -39,9 +39,9 @@ function compute_csd!(data::_CsdData; m::Int = 4, lambda::Real = 1e-5, n_legendr
     H = _calc_h(cosang, m, n_legendre_terms)
 
     if lambda > 0
-        lambda_scaled = lambda * tr(G) / n_ch
+        lambda_f = Float64(lambda)
         @inbounds for i = 1:n_ch
-            G[i, i] += lambda_scaled
+            G[i, i] += lambda_f
         end
     end
 

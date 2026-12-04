@@ -5,8 +5,8 @@ using CairoMakie
 using EegFun
 
 @testset "plot_gfp" begin
-    dat = EegFun.create_test_erp_data(n_channels = 3)
-    dat2 = EegFun.create_test_erp_data(n_channels = 3, condition = 2)
+    dat = EegFun._create_test_erp_data(n_channels = 3)
+    dat2 = EegFun._create_test_erp_data(n_channels = 3, condition = 2)
 
     @testset "single ErpData" begin
         res = EegFun.plot_gfp(dat; color = nothing, linestyle = nothing, display_plot = false)

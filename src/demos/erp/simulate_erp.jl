@@ -275,7 +275,7 @@ function _add_peak_vec!(
     signal::Matrix{Float64},
     trials::Int,
     samples::Int,
-    sample_rate::Int,
+    sample_rate::Real,
     peak_freq::Float64,
     peak_amp::Float64,
     peak_latency::Float64,
@@ -329,7 +329,7 @@ function _add_peak_vec!(
     return signal
 end
 
-function _noise_vec(trials::Int, samples::Int, sample_rate::Int, noise_amp::Float64)
+function _noise_vec(trials::Int, samples::Int, sample_rate::Real, noise_amp::Float64)
     noise_amp == 0.0 && return zeros(Float64, trials, samples)
 
     n_mp = length(_ERP_MEANPOWER)

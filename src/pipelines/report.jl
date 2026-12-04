@@ -443,7 +443,9 @@ function _discover_pipeline_stems(output_dir::String)::Vector{String}
         for suf in suffixes
             if endswith(f, suf)
                 stem = f[1:(end-ncodeunits(suf))]
-                !isempty(stem) && push!(stems, stem)
+                if !isempty(stem) && !occursin(r"^grand_av(?:erage|g)(?:_|$)"i, stem)
+                    push!(stems, stem)
+                end
                 break
             end
         end
@@ -662,17 +664,38 @@ function _build_condition_rejection_df(
     if !isnothing(epoch_summary_df) && hasproperty(epoch_summary_df, :file)
         sub = epoch_summary_df[epoch_summary_df.file .== stem, :]
         if !isempty(sub)
-            orig_es = hasproperty(sub, :original) ? sub.original : sub.final
-            kept_es = hasproperty(sub, :final) ? sub.final : orig_es
+            kept_es = if hasproperty(sub, :n_epochs_corrected)
+                Int.(sub.n_epochs_corrected)
+            elseif hasproperty(sub, :final)
+                Int.(sub.final)
+            elseif hasproperty(sub, :n_epochs)
+                Int.(sub.n_epochs)
+            else
+                zeros(Int, nrow(sub))
+            end
+            orig_es = if hasproperty(sub, :n_epochs_raw)
+                Int.(sub.n_epochs_raw)
+            elseif hasproperty(sub, :original)
+                Int.(sub.original)
+            else
+                kept_es
+            end
+            cond_ids = if hasproperty(sub, :condition)
+                Int.(sub.condition)
+            elseif hasproperty(sub, :condition_num)
+                Int.(sub.condition_num)
+            else
+                collect(1:nrow(sub))
+            end
             pct_es =
                 hasproperty(sub, :percentage) ? Float64.(sub.percentage) :
                 [o > 0 ? round(100.0 * k / o; digits = 1) : 0.0 for (o, k) in zip(orig_es, kept_es)]
             return DataFrame(
-                condition = hasproperty(sub, :condition_num) ? sub.condition_num : collect(1:nrow(sub)),
+                condition = cond_ids,
                 condition_name = hasproperty(sub, :condition_name) ? string.(sub.condition_name) : fill("Condition", nrow(sub)),
                 n_original = orig_es,
                 n_repaired = zeros(Int, nrow(sub)),
-                n_rejected = orig_es .- kept_es,
+                n_rejected = max.(0, orig_es .- kept_es),
                 n_kept = kept_es,
                 pct_kept = pct_es,
             )
@@ -775,7 +798,9 @@ function _load_participant_records(
         epochs_tmp = nothing
         tot_orig = isempty(cond_df) ? 0 : sum(cond_df.n_original)
         tot_kept = isempty(cond_df) ? 0 : sum(cond_df.n_kept)
-        overall_pct = isempty(cond_df) ? NaN : round(mean(cond_df.pct_kept); digits = 1)
+        overall_pct =
+            tot_orig > 0 ? round(100.0 * tot_kept / tot_orig; digits = 1) :
+            (isempty(cond_df) ? NaN : round(mean(cond_df.pct_kept); digits = 1))
 
         reasons = String[]
         !isempty(skip_chs) && push!(reasons, "unrepairable bad channel(s): $(join(skip_chs, ", "))")
@@ -1305,10 +1330,25 @@ function _render_grand_topo_uri(grand_erps::Vector{ErpData})::Union{String,Nothi
     end
 end
 
+function _modal_grid(grids::AbstractVector{T}) where {T}
+    counts = Dict{T,Int}()
+    best = grids[1]
+    best_n = 0
+    for g in grids
+        n = get(counts, g, 0) + 1
+        counts[g] = n
+        if n > best_n
+            best = g
+            best_n = n
+        end
+    end
+    return best
+end
+
 function _cohort_mean_psd(records::Vector{_ParticipantReportData})::Union{Tuple{Vector{Float64},Vector{Float64}},Nothing}
     psds = [r.psd for r in records if !isnothing(r.psd)]
     isempty(psds) && return nothing
-    f_ref = psds[1].freqs
+    f_ref = _modal_grid([p.freqs for p in psds])
     matching = [p.mean_db for p in psds if p.freqs == f_ref]
     isempty(matching) && return nothing
     return f_ref, vec(mean(reduce(hcat, matching); dims = 2))
@@ -1338,7 +1378,7 @@ function _render_cohort_psd_uri(records::Vector{_ParticipantReportData})::Union{
     psd_recs = [r for r in records if !isnothing(r.psd)]
     isempty(psd_recs) && return nothing
     return _try_report(; debug_msg = "Skipping cohort PSD figure in pipeline report") do
-        f_ref = psd_recs[1].psd.freqs
+        f_ref = _modal_grid([r.psd.freqs for r in psd_recs])
         same_grid = [r for r in psd_recs if r.psd.freqs == f_ref]
         isempty(same_grid) && return nothing
         kind_lbl = any(r -> r.psd.is_epoch_level, same_grid) ? "Cleaned Single-Trial Welch PSD" : "Evoked ERP PSD"
@@ -1428,29 +1468,32 @@ function _render_raw_vs_clean_figure_uri(
     paired = [r for r in recs if !isnothing(r.erps_raw) && !isnothing(r.erps) && !isempty(r.erps_raw) && !isempty(r.erps)]
     isempty(paired) && return nothing
     return _try_report(; debug_msg = debug_msg) do
-        r1_raw, r1_cln = _matched_raw_clean_erps(paired[1])
-        t_ref, raw1_f, roi_lbl = _frontal_roi_waveform(r1_raw)
-        _, cln1_f, _ = _frontal_roi_waveform(r1_cln)
-        (isempty(t_ref) || length(raw1_f) != length(cln1_f)) && return nothing
-        n_t = length(t_ref)
-
-        raw_front = Vector{Float64}[]
-        cln_front = Vector{Float64}[]
-        raw_gfp = Vector{Float64}[]
-        cln_gfp = Vector{Float64}[]
+        valid_pairs = Tuple{Vector{Float64},Vector{Float64},Vector{Float64},Vector{Float64},Vector{Float64},String}[]
         for r in paired
             r_raw, r_cln = _matched_raw_clean_erps(r)
-            tr, rf, _ = _frontal_roi_waveform(r_raw)
+            tr, rf, lbl = _frontal_roi_waveform(r_raw)
             tc, cf, _ = _frontal_roi_waveform(r_cln)
             _, rg = _mean_gfp_across_conditions(r_raw)
             _, cg = _mean_gfp_across_conditions(r_cln)
-            if length(tr) == n_t && length(tc) == n_t && length(rg) == n_t && length(cg) == n_t
-                push!(raw_front, rf)
-                push!(cln_front, cf)
-                push!(raw_gfp, rg)
-                push!(cln_gfp, cg)
+            if !isempty(tr) &&
+               length(tr) == length(tc) &&
+               length(rf) == length(tr) &&
+               length(cf) == length(tr) &&
+               length(rg) == length(tr) &&
+               length(cg) == length(tr)
+                push!(valid_pairs, (tr, rf, cf, rg, cg, lbl))
             end
         end
+        isempty(valid_pairs) && return nothing
+        n_t = _modal_grid([length(vp[1]) for vp in valid_pairs])
+        ref_idx = findfirst(vp -> length(vp[1]) == n_t, valid_pairs)
+        t_ref = valid_pairs[ref_idx][1]
+        roi_lbl = valid_pairs[ref_idx][6]
+
+        raw_front = Vector{Float64}[vp[2] for vp in valid_pairs if length(vp[1]) == n_t]
+        cln_front = Vector{Float64}[vp[3] for vp in valid_pairs if length(vp[1]) == n_t]
+        raw_gfp = Vector{Float64}[vp[4] for vp in valid_pairs if length(vp[1]) == n_t]
+        cln_gfp = Vector{Float64}[vp[5] for vp in valid_pairs if length(vp[1]) == n_t]
         isempty(raw_front) && return nothing
 
         fig = _eegfun_figure(size = is_cohort ? (1040, 330) : (880, 320))
@@ -1598,11 +1641,18 @@ function _build_methods_boilerplate(
         rej_desc = if p.autoreject.apply
             "Autoreject ($(p.autoreject.mode) mode, $(p.autoreject.n_folds) folds)"
         else
-            "amplitude threshold screening (±$(p.eeg.artifact_value_abs_criterion) μV; extreme ±$(p.eeg.extreme_value_abs_criterion) μV) with per-epoch channel interpolation"
+            crit_parts = String[]
+            p.eeg.artifact_value_abs_criterion > 0 && push!(crit_parts, "±$(p.eeg.artifact_value_abs_criterion) μV")
+            p.eeg.artifact_value_z_criterion > 0 && push!(crit_parts, "|z| > $(p.eeg.artifact_value_z_criterion)")
+            push!(crit_parts, "extreme ±$(p.eeg.extreme_value_abs_criterion) μV")
+            win_str =
+                (!isnothing(p.eeg.artifact_interval_start) && !isnothing(p.eeg.artifact_interval_end)) ?
+                " over $(p.eeg.artifact_interval_start) to $(p.eeg.artifact_interval_end) s" : ""
+            "threshold screening ($(join(crit_parts, "; "))$win_str) with per-epoch channel interpolation ($(p.channel_repair_method), max $(round(Int, 100 * p.channel_repair_max_perc))% channels)"
         end
         push!(
             parts,
-            "Data were segmented from $(p.epoch_start) s to $(p.epoch_end) s relative to event onset, baseline-corrected, and cleaned via $rej_desc.",
+            "Data were segmented from $(p.epoch_start) s to $(p.epoch_end) s relative to event onset, mean-centered across each epoch, and cleaned via $rej_desc.",
         )
     else
         push!(
@@ -1741,7 +1791,7 @@ function _build_qc_summary_csv(records::Vector{_ParticipantReportData})::String
             "flag_reasons"=>[join(r.flag_reasons, "; ") for r in records],
         ],
     )
-    return sprint(io -> CSV.write(io, DataFrame(cols; copycols = false)))
+    return sprint(io -> CSV.write(io, DataFrame(cols; copycols = false, makeunique = true)))
 end
 
 function _write_config_and_methods_section!(
@@ -1997,7 +2047,8 @@ $_REPORT_CSS
         for rec in records
             !isnothing(rec.erps) && append!(all_erps, rec.erps)
         end
-        ga_erps = isempty(all_erps) ? ErpData[] : _try_report(() -> (length(records) > 1 ? grand_average(all_erps) : all_erps), ErpData[])
+        n_erp_recs = count(r -> !isnothing(r.erps) && !isempty(r.erps), records)
+        ga_erps = isempty(all_erps) ? ErpData[] : _try_report(() -> (n_erp_recs > 1 ? grand_average(all_erps) : all_erps), ErpData[])
 
         cohort_figs = (
             (

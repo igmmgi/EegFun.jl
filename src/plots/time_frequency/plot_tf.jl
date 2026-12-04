@@ -719,10 +719,14 @@ function _plot_tf_heatmap!(
     end
     ax.ylabel = "Frequency (Hz)"
 
+    t_plot = times
+    m_plot = mat
     if xlogscale
-        pos_times = filter(>(0), times)
-        if !isempty(pos_times)
-            xlims!(ax, (minimum(pos_times), maximum(pos_times)))
+        pos_idx = findall(>(0), times)
+        if !isempty(pos_idx)
+            t_plot = times[pos_idx]
+            m_plot = @view mat[:, pos_idx]
+            xlims!(ax, (minimum(t_plot), maximum(t_plot)))
             ax.xscale = log10
         end
     end
@@ -740,9 +744,9 @@ function _plot_tf_heatmap!(
 
     return heatmap!(
         ax,
-        times,
+        t_plot,
         freqs_vec,
-        transpose(mat),
+        transpose(m_plot),
         colormap = _resolve_theme_colormap(ax, colormap),
         colorrange = colorrange,
         nan_color = :transparent,

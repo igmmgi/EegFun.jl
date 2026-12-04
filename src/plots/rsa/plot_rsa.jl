@@ -247,6 +247,7 @@ function plot_model_correlations(rsa_data::RsaData; kwargs...)
     xlims!(ax, isnothing(xlim_val) ? (times[1], times[end]) : xlim_val)
 
     ylim_val = plot_kwargs[:ylim]
+    nc = rsa_data.noise_ceiling
     if !isnothing(ylim_val)
         ylims!(ax, ylim_val)
     else
@@ -257,6 +258,14 @@ function plot_model_correlations(rsa_data::RsaData; kwargs...)
                 y_max = max(y_max, v)
             end
         end
+        if !isnothing(nc)
+            for v in nc.lower_bound
+                isfinite(v) && (y_min = min(y_min, v); y_max = max(y_max, v))
+            end
+            for v in nc.upper_bound
+                isfinite(v) && (y_min = min(y_min, v); y_max = max(y_max, v))
+            end
+        end
         if isinf(y_min)
             ylims!(ax, (-1.0, 1.0))
         else
@@ -264,6 +273,10 @@ function plot_model_correlations(rsa_data::RsaData; kwargs...)
             pad = y_range == 0 ? 0.1 : 0.1 * y_range
             ylims!(ax, (y_min - pad, y_max + pad))
         end
+    end
+
+    if !isnothing(nc) && length(nc.lower_bound) == length(times) && length(nc.upper_bound) == length(times)
+        band!(ax, times, nc.lower_bound, nc.upper_bound, color = (:gray, 0.25), label = "Noise Ceiling")
     end
 
     colors = plot_kwargs[:colors]

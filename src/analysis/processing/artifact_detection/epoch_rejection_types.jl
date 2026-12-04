@@ -224,3 +224,22 @@ function Base.show(io::IO, info::EpochRejectionInfo)
 end
 
 Base.show(io::IO, infos::Vector{EpochRejectionInfo}) = Base.show.(Ref(io), infos)
+
+######################################
+######### Internal Functions #########
+######################################
+
+function _unrepaired_rejected_epochs(info::EpochRejectionInfo)::Vector{Int}
+    isnothing(info.repaired) && return unique_epochs(info.rejected)
+    eps = Int[]
+    seen = Set{Int}()
+    for r in info.rejected
+        r.epoch in seen && continue
+        rep_chs = get(info.repaired, r.epoch, nothing)
+        if isnothing(rep_chs) || (r.channel ∉ rep_chs)
+            push!(seen, r.epoch)
+            push!(eps, r.epoch)
+        end
+    end
+    return eps
+end

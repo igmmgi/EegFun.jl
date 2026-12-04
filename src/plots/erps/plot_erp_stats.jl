@@ -62,6 +62,8 @@ function plot_erp_stats(
     significance_color = (:gray, 0.6),
     kwargs...,
 )
+    result isa TFStatsResult &&
+        @minimal_error("plot_erp_stats only supports 2D ERP statistical results; use plot_tf_stats for TFStatsResult.")
     plot_tvalues = plot_tvalues || plot_critical_t
     (plot_erp || plot_difference || plot_tvalues) ||
         @minimal_error("At least one of plot_erp, plot_difference, or plot_tvalues must be true")
@@ -193,7 +195,14 @@ for one predictor of an [`LmmStatsResult`](@ref) via [`extract_predictor_stats`]
 """
 function plot_erp_stats(result::LmmStatsResult; coef = 2, coef_idx::Union{Nothing,Int} = nothing, alpha::Real = 0.05, kwargs...)
     c_idx = _resolve_lmm_coef_idx(result, something(coef_idx, coef))
-    return plot_erp_stats(extract_predictor_stats(result, result.coefficients[c_idx]; alpha = alpha); kwargs...)
+    stats_res =
+        (
+            !isnothing(result.p_corrected) &&
+            (c_idx in result.tested) &&
+            (result.inference.correction !== :cluster || !isnothing(result.inference.spatial_connectivity) || !isnothing(result.layout))
+        ) ? extract_predictor_stats(result, result.coefficients[c_idx]; alpha = alpha) :
+        _lmm_to_analytic_result(result, c_idx, Float64(alpha))
+    return plot_erp_stats(stats_res; kwargs...)
 end
 
 """
@@ -202,6 +211,8 @@ end
 Plot a 2D heatmap of t-statistics (`Channels × Time`) from an analytic or permutation test.
 """
 function plot_stat_heatmap(result::StatsResult; kwargs...)
+    result isa TFStatsResult &&
+        @minimal_error("plot_stat_heatmap only supports 2D ERP statistical results; use plot_tf_stats for TFStatsResult.")
     plot_kwargs = _merge_plot_kwargs(PLOT_ERP_KWARGS, kwargs; validate = false)
     window_title = get(kwargs, :window_title, "T-Statistic Heatmap")
     xlabel = get(kwargs, :xlabel, get(kwargs, :time_unit, :s) == :ms ? "Time (ms)" : "Time (s)")
@@ -337,19 +348,22 @@ function _plot_erp_stats_channel!(
     critical_t_neg = nothing
     if plot_critical_t && plot_tvalues
         crit = result.critical_t
+        tail_sym = result.test_info.tail
         n_tp = length(time_points)
         if crit isa Real
-            critical_t_pos = fill(Float64(crit), n_tp)
-            critical_t_neg = fill(-Float64(crit), n_tp)
+            c_abs = abs(Float64(crit))
+            tail_sym != :left && (critical_t_pos = fill(c_abs, n_tp))
+            tail_sym != :right && (critical_t_neg = fill(-c_abs, n_tp))
         elseif crit isa Tuple{<:Real,<:Real}
-            critical_t_pos = fill(Float64(crit[1]), n_tp)
-            critical_t_neg = fill(Float64(crit[2]), n_tp)
+            tail_sym != :left && (critical_t_pos = fill(Float64(crit[1]), n_tp))
+            tail_sym != :right && (critical_t_neg = fill(Float64(crit[2]), n_tp))
         elseif crit isa Tuple{<:AbstractMatrix,<:AbstractMatrix}
-            critical_t_pos = Float64.(@view crit[1][channel_idx, :])
-            critical_t_neg = Float64.(@view crit[2][channel_idx, :])
+            tail_sym != :left && (critical_t_pos = Float64.(@view crit[1][channel_idx, :]))
+            tail_sym != :right && (critical_t_neg = Float64.(@view crit[2][channel_idx, :]))
         elseif crit isa AbstractMatrix
-            critical_t_pos = Float64.(@view crit[channel_idx, :])
-            critical_t_neg = .-critical_t_pos
+            c_vec = abs.(Float64.(@view crit[channel_idx, :]))
+            tail_sym != :left && (critical_t_pos = c_vec)
+            tail_sym != :right && (critical_t_neg = .-c_vec)
         end
     end
 
@@ -603,4 +617,55 @@ function _plot_stat_heatmap_core!(
 
     _apply_axis_properties!(ax; plot_kwargs...)
     return (hm = hm, ax = ax)
+end
+
+function _lmm_to_analytic_result(result::LmmStatsResult, coef_idx::Int, alpha_f::Float64)::AnalyticResult
+    n_electrodes = length(result.channels)
+    n_time_points = length(result.time_points)
+    coef_str = result.coefficients[coef_idx]
+    inf = result.inference
+
+    z_mat = Matrix{Float64}(result.z_values[:, :, coef_idx])
+    p_mat = Matrix{Float64}(result.p_parametric[:, :, coef_idx])
+    se_mat = Matrix{Float64}(result.se[:, :, coef_idx])
+    bad = result.fit_status .> 0x01
+    mask_pos = BitMatrix(.!bad .& .!isnan.(p_mat) .& (p_mat .<= alpha_f) .& (z_mat .> 0.0))
+    mask_neg = BitMatrix(.!bad .& .!isnan.(p_mat) .& (p_mat .<= alpha_f) .& (z_mat .< 0.0))
+
+    df_coef = (haskey(inf, :df_parametric) && coef_idx <= length(inf.df_parametric)) ? Float64(inf.df_parametric[coef_idx]) : Inf
+    crit_t =
+        (isfinite(df_coef) && df_coef > 0.0) ? _critical_t_scalar(df_coef, alpha_f, :both) :
+        Distributions.quantile(Distributions.Normal(), 1.0 - alpha_f / 2.0)
+
+    df_beta = DataFrame(:time => copy(result.time_points))
+    df_zero = DataFrame(:time => copy(result.time_points))
+    for (ch_i, ch) in enumerate(result.channels)
+        df_beta[!, ch] = Float64[result.beta[ch_i, t_i, coef_idx] for t_i = 1:n_time_points]
+        df_zero[!, ch] = zeros(Float64, n_time_points)
+    end
+
+    fname = result.file
+    sr = result.sample_rate
+    lay =
+        !isnothing(result.layout) ? copy(result.layout) :
+        Layout(DataFrame(label = copy(result.channels), inc = zeros(n_electrodes), azi = zeros(n_electrodes)), nothing, nothing, nothing)
+    ainfo = !isnothing(result.analysis_info) ? copy(result.analysis_info) : AnalysisInfo(sample_rate = sr)
+    n_ep = get(inf, :n_obs, 0)
+
+    erp_beta = ErpData(fname, coef_idx, coef_str, df_beta, lay, sr, ainfo, n_ep)
+    erp_zero = ErpData(fname, 0, "0", df_zero, copy(lay), sr, copy(ainfo), n_ep)
+    test_info = TestInfo(:LMM, df_coef, alpha_f, :both, :none, nothing)
+    return AnalyticResult(
+        test_info,
+        [erp_beta, erp_zero],
+        StatMatrix(z_mat, p_mat),
+        Masks(mask_pos, mask_neg),
+        copy(result.channels),
+        copy(result.time_points),
+        crit_t,
+        se_mat,
+        copy(se_mat),
+        zeros(n_electrodes, n_time_points),
+        copy(se_mat),
+    )
 end

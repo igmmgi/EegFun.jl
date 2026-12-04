@@ -118,6 +118,7 @@ get_rejected(info::AbstractVector{<:EpochRejectionInfo}) = get_rejected.(info)
 
 @inline function _epoch_sample_stats(col::AbstractVector{<:Real}, samples_idx, compute_z::Bool)
     v = @views col[samples_idx]
+    all(isfinite, v) || return NaN, NaN, Inf, NaN, NaN
     mn, mx = extrema(v)
     ab = max(abs(mn), abs(mx))
     compute_z || return mn, mx, ab, 0.0, 0.0
@@ -210,7 +211,7 @@ function _calculate_epoch_metrics(
                 zs = _finite_zscore(stat_vec)
                 out = z_viol[mi, ci]
                 @inbounds for e = 1:n_ep
-                    abs(zs[e]) > z_criterion && push!(out, e)
+                    (!isfinite(abs_vals[e]) || abs(zs[e]) > z_criterion) && push!(out, e)
                 end
             end
         end

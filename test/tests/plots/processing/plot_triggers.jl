@@ -12,7 +12,7 @@ using EegFun
     @testset "_extract_trigger_data" begin
 
         @testset "ContinuousData extraction" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             trigger_codes, trigger_times = EegFun._extract_trigger_data(dat)
 
@@ -24,7 +24,7 @@ using EegFun
         end
 
         @testset "ContinuousData with filtering" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
             ignore_triggers = [2, 3]
 
             trigger_codes, trigger_times = EegFun._extract_trigger_data(dat, ignore_triggers)
@@ -95,7 +95,7 @@ using EegFun
         end
 
         @testset "ContinuousData input" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             result = EegFun.plot_trigger_overview(dat; display_plot = false)
 
@@ -104,7 +104,7 @@ using EegFun
         end
 
         @testset "ContinuousData with ignore_triggers" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             result = EegFun.plot_trigger_overview(dat; ignore_triggers = [2, 3], display_plot = false)
 
@@ -113,7 +113,7 @@ using EegFun
         end
 
         @testset "empty ContinuousData" begin
-            dat = EegFun.create_test_continuous_data_empty_triggers()
+            dat = EegFun._create_test_continuous_data_empty_triggers()
 
             result = EegFun.plot_trigger_overview(dat; display_plot = false)
 
@@ -122,7 +122,7 @@ using EegFun
         end
 
         @testset "parameter passing" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             # Test that custom parameters are passed through
             result = EegFun.plot_trigger_overview(dat; window_size = 15.0, display_plot = false, ignore_triggers = [1])
@@ -135,7 +135,7 @@ using EegFun
     @testset "plot_trigger_timing" begin
 
         @testset "ContinuousData input" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             result = EegFun.plot_trigger_timing(dat; display_plot = false)
 
@@ -144,7 +144,7 @@ using EegFun
         end
 
         @testset "ContinuousData with ignore_triggers" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             result = EegFun.plot_trigger_timing(dat; ignore_triggers = [2, 3], display_plot = false)
 
@@ -153,7 +153,7 @@ using EegFun
         end
 
         @testset "empty ContinuousData" begin
-            dat = EegFun.create_test_continuous_data_empty_triggers()
+            dat = EegFun._create_test_continuous_data_empty_triggers()
 
             result = EegFun.plot_trigger_timing(dat; display_plot = false)
 
@@ -162,7 +162,7 @@ using EegFun
         end
 
         @testset "parameter passing" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             # Test that custom parameters are passed through
             result =
@@ -180,7 +180,7 @@ using EegFun
     @testset "integration tests" begin
         @testset "end-to-end workflow" begin
             # Test complete workflow from data creation to plotting
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             # Test overview plot
             result1 = EegFun.plot_trigger_overview(dat; display_plot = false)
@@ -203,7 +203,7 @@ using EegFun
         end
 
         @testset "parameter consistency" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             # Test that same parameters work across all functions
             common_params = (ignore_triggers = [1], display_plot = false)
@@ -216,7 +216,7 @@ using EegFun
         end
 
         @testset "return value consistency" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             # All functions should return NamedTuple with fig and axes
             result1 = EegFun.plot_trigger_overview(dat; display_plot = false)
@@ -234,7 +234,7 @@ using EegFun
     @testset "error handling" begin
         @testset "invalid ignore_triggers types" begin
             # Test that functions handle invalid types gracefully
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             # These should not throw errors but may not work as expected
             # The functions should handle type conversion internally
@@ -244,7 +244,7 @@ using EegFun
         end
 
         @testset "extreme parameter values" begin
-            dat = EegFun.create_test_continuous_data_with_triggers()
+            dat = EegFun._create_test_continuous_data_with_triggers()
 
             # Test with extreme parameter values
             result = EegFun.plot_trigger_timing(
@@ -259,7 +259,7 @@ using EegFun
         end
 
         @testset "16-bit unsigned BioSemi trigger codes >= 32768" begin
-            dat_hi = EegFun.create_test_continuous_data_with_triggers()
+            dat_hi = EegFun._create_test_continuous_data_with_triggers()
             dat_hi.data.trigger[10] = 65281
             dat_hi.data.trigger[20] = 32768
             res_ov = EegFun.plot_trigger_overview(dat_hi; display_plot = false)

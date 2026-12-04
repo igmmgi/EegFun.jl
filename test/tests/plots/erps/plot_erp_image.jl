@@ -5,7 +5,7 @@ using CairoMakie
 using EegFun
 
 @testset "plot_erp_image" begin
-    dat = EegFun.create_test_epoch_data(n_epochs = 20, n_channels = 3)
+    dat = EegFun._create_test_epoch_data(n_epochs = 20, n_channels = 3)
 
     @testset "basic functionality" begin
         result = EegFun.plot_erp_image(dat; display_plot = false)
@@ -44,7 +44,7 @@ using EegFun
     end
 
     @testset "symmetric diverging colorrange, non-mutating multi-channel colorrange, and epoch ylim preservation" begin
-        dat_scale = EegFun.create_test_epoch_data(n_epochs = 12, n_channels = 2)
+        dat_scale = EegFun._create_test_epoch_data(n_epochs = 12, n_channels = 2)
         for df in dat_scale.data
             df[!, :Ch1] .= 0.5 .* df[!, :Ch1] .+ 2.0
             df[!, :Ch2] .= 50.0 .* df[!, :Ch2]

@@ -33,7 +33,7 @@ Time-resolved Representational Similarity Analysis (RSA) results.
 - `dissimilarity_measure::Symbol`: Dissimilarity metric (`:correlation`, `:euclidean`, `:mahalanobis`, `:spearman`)
 - `channels::Vector{Symbol}`: Included electrode labels
 - `layout::Layout`: Electrode layout
-- `sample_rate::Int64`: Sample rate in Hz
+- `sample_rate::Float64`: Sample rate in Hz
 - `model_correlations::Union{Array{Float64,2},Nothing}`: Model RDM correlations `[time × model]`
 - `model_names::Union{Vector{String},Nothing}`: Model names
 - `p_values::Union{Array{Float64,2},Nothing}`: Model correlation p-values `[time × model]`
@@ -48,7 +48,7 @@ mutable struct RsaData <: EegFunData
     dissimilarity_measure::Symbol
     channels::Vector{Symbol}
     layout::Layout
-    sample_rate::Int64
+    sample_rate::Float64
     model_correlations::Union{Array{Float64,2},Nothing}
     model_names::Union{Vector{String},Nothing}
     p_values::Union{Array{Float64,2},Nothing}
@@ -68,7 +68,7 @@ function RsaData(
     dissimilarity_measure::Symbol,
     channels::Vector{Symbol},
     layout::Layout,
-    sample_rate::Int64;
+    sample_rate::Real;
     model_correlations::Union{Array{Float64,2},Nothing} = nothing,
     model_names::Union{Vector{String},Nothing} = nothing,
     p_values::Union{Array{Float64,2},Nothing} = nothing,
@@ -83,7 +83,7 @@ function RsaData(
         dissimilarity_measure,
         channels,
         copy(layout),
-        sample_rate,
+        Float64(sample_rate),
         model_correlations,
         model_names,
         p_values,

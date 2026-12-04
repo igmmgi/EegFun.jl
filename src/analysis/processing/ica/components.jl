@@ -215,7 +215,7 @@ function _add_core!(X::Matrix{Float64}, ica::InfoIca, comps::Vector{Int})
     return nothing
 end
 
-function _validate_and_filter_subtract_components(ica::InfoIca, component_selection::Union{Function,Nothing})
+function _validate_subtract_components(ica::InfoIca, component_selection::Union{Function,Nothing})
     isnothing(component_selection) && @minimal_error(
         "subtract_ica_components! requires an explicit 'component_selection' (e.g., component_selection = components([1, 2]) or components(artifacts)). To subtract all components, pass component_selection = components().",
     )
@@ -223,13 +223,44 @@ function _validate_and_filter_subtract_components(ica::InfoIca, component_select
     comps = sort!(unique(get_selected_components(ica, component_selection)))
     n_components = size(ica.unmixing, 1)
     all(1 .<= comps .<= n_components) || @minimal_error("Selected components must be between 1 and $n_components")
+    return comps
+end
+
+function _filter_already_removed_on_matrix!(ica::InfoIca, comps::Vector{Int}, X::Matrix{Float64})::Vector{Int}
+    isempty(ica.removed_activations) && return comps
+    n_samples = size(X, 1)
+    if any(size(stored, 2) != n_samples for stored in values(ica.removed_activations))
+        empty!(ica.removed_activations)
+        return comps
+    end
 
     already_removed = filter(c -> haskey(ica.removed_activations, c), comps)
-    if !isempty(already_removed)
-        @minimal_warning "Components $(already_removed) have already been removed from this ICA model and are in removed_activations. Skipping to avoid subtracting zeros or corrupting stored activations. Use a fresh copy(ica) or clear ica.removed_activations if applying to a new dataset."
-        comps = filter(c -> !haskey(ica.removed_activations, c), comps)
+    isempty(already_removed) && return comps
+
+    inv_scale = 1.0 / ica.scale
+    same_dataset = true
+    for c in already_removed
+        u_c = @view ica.unmixing[c, :]
+        mean_proj_c = dot(u_c, ica.mean)
+        max_cur = 0.0
+        @inbounds for s = 1:n_samples
+            val = abs((dot(u_c, @view(X[s, :])) - mean_proj_c) * inv_scale)
+            val > max_cur && (max_cur = val)
+        end
+        ref_scale = max(1.0, maximum(abs, ica.removed_activations[c]))
+        if max_cur > 1e-6 * ref_scale
+            same_dataset = false
+            break
+        end
     end
-    return comps
+
+    if !same_dataset
+        empty!(ica.removed_activations)
+        return comps
+    end
+
+    @minimal_warning "Components $(already_removed) have already been removed from this dataset and are in removed_activations. Skipping to avoid subtracting zeros or corrupting stored activations."
+    return filter(c -> !haskey(ica.removed_activations, c), comps)
 end
 
 function _validate_and_filter_add_components(ica::InfoIca, component_selection::Union{Function,Nothing})
@@ -265,11 +296,13 @@ function _store_removed_activations!(ica::InfoIca, comps::Vector{Int}, acts::Mat
 end
 
 function _subtract_ica_components!(dat::DataFrame, ica::InfoIca; component_selection::Union{Function,Nothing} = nothing)
-    comps = _validate_and_filter_subtract_components(ica, component_selection)
+    comps = _validate_subtract_components(ica, component_selection)
     isempty(comps) && return Int[]
 
     labels = ica.layout.data.label
     X = _pack_df_to_matrix(dat, labels)
+    comps = _filter_already_removed_on_matrix!(ica, comps, X)
+    isempty(comps) && return Int[]
     acts = _subtract_core!(X, ica, comps)
     _store_removed_activations!(ica, comps, acts)
     _unpack_matrix_to_df!(dat, X, labels)
@@ -289,11 +322,13 @@ function _subtract_ica_components_dfs!(
             @minimal_error("All epochs in Vector{DataFrame} must have the same number of samples ($n_rows_1).")
     end
 
-    comps = _validate_and_filter_subtract_components(ica, component_selection)
+    comps = _validate_subtract_components(ica, component_selection)
     isempty(comps) && return Int[]
 
     labels = ica.layout.data.label
     X = _pack_dfs_to_matrix(dfs, labels, sum(nrow, dfs))
+    comps = _filter_already_removed_on_matrix!(ica, comps, X)
+    isempty(comps) && return Int[]
     acts = _subtract_core!(X, ica, comps)
     _store_removed_activations!(ica, comps, acts)
     _unpack_matrix_to_dfs!(dfs, X, labels)

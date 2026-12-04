@@ -598,7 +598,11 @@ function _show_single_filter_menu(state, dat, filter_type::Symbol)
 
     action_area = menu_fig[3, 1] = GridLayout()
     btn_apply = Button(action_area[1, 1], label = "Apply", width = 150)
-    on(_ -> _apply_filters!(state), btn_apply.clicks)
+    active_field = filter_type == :hp ? :hp_active : :lp_active
+    on(btn_apply.clicks) do _
+        getfield(fs, active_field)[] = true
+        _apply_filters!(state)
+    end
 
     _display_in_screen(menu_fig)
 end

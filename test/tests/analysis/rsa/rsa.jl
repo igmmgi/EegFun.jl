@@ -219,9 +219,9 @@ using EegFun
     # ────────────────────────────────────────────────────────────
     @testset "rsa - basic" begin
         Random.seed!(510)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
-        cond3 = EegFun.create_test_epoch_data(condition = 3, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
+        cond3 = EegFun._create_test_epoch_data(condition = 3, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
 
         result = EegFun.rsa([cond1, cond2, cond3])
 
@@ -242,8 +242,8 @@ using EegFun
 
     @testset "rsa - euclidean" begin
         Random.seed!(511)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
 
         result = EegFun.rsa([cond1, cond2]; dissimilarity_measure = :euclidean)
 
@@ -253,8 +253,8 @@ using EegFun
 
     @testset "rsa - no trial averaging" begin
         Random.seed!(512)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
 
         result = EegFun.rsa([cond1, cond2]; average_trials = false)
 
@@ -264,8 +264,8 @@ using EegFun
 
     @testset "rsa - channel selection" begin
         Random.seed!(513)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
 
         result = EegFun.rsa([cond1, cond2]; channel_selection = EegFun.channels([:Ch1, :Ch2]))
 
@@ -275,7 +275,7 @@ using EegFun
 
     @testset "rsa - error cases" begin
         Random.seed!(514)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
 
         # Need at least 2 conditions
         @test_throws Exception EegFun.rsa([cond1])
@@ -288,8 +288,8 @@ using EegFun
         Random.seed!(515)
         all_participants = Vector{Vector{EegFun.EpochData}}()
         for _ = 1:3
-            c1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
-            c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+            c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+            c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
             push!(all_participants, [c1, c2])
         end
 
@@ -304,9 +304,9 @@ using EegFun
     # ────────────────────────────────────────────────────────────
     @testset "compare_models - static" begin
         Random.seed!(520)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
-        cond3 = EegFun.create_test_epoch_data(condition = 3, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
+        cond3 = EegFun._create_test_epoch_data(condition = 3, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
 
         rsa_result = EegFun.rsa([cond1, cond2, cond3])
 
@@ -324,9 +324,9 @@ using EegFun
 
     @testset "compare_models - with permutations" begin
         Random.seed!(521)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
-        cond3 = EegFun.create_test_epoch_data(condition = 3, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+        cond3 = EegFun._create_test_epoch_data(condition = 3, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
 
         rsa_result = EegFun.rsa([cond1, cond2, cond3])
         model_rdm = EegFun.create_rdm([0.3, 0.5, 0.4])
@@ -343,8 +343,8 @@ using EegFun
     # ────────────────────────────────────────────────────────────
     @testset "rsa_crossvalidated - splithalf" begin
         Random.seed!(530)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 20, n_channels = 3, n = 20, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 20, n_channels = 3, n = 20, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 20, n_channels = 3, n = 20, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 20, n_channels = 3, n = 20, fs = 1000)
 
         result = EegFun.rsa_crossvalidated([cond1, cond2]; cv_method = :splithalf, n_iterations = 5)
 
@@ -354,8 +354,8 @@ using EegFun
 
     @testset "rsa_crossvalidated - leaveoneout" begin
         Random.seed!(531)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
 
         result = EegFun.rsa_crossvalidated([cond1, cond2]; cv_method = :leaveoneout)
 
@@ -364,8 +364,8 @@ using EegFun
 
     @testset "rsa_crossvalidated - kfold" begin
         Random.seed!(532)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 15, n_channels = 3, n = 20, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 15, n_channels = 3, n = 20, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 15, n_channels = 3, n = 20, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 15, n_channels = 3, n = 20, fs = 1000)
 
         result = EegFun.rsa_crossvalidated([cond1, cond2]; cv_method = :kfold, n_folds = 3)
 
@@ -374,8 +374,8 @@ using EegFun
 
     @testset "rsa_crossvalidated - error cases" begin
         Random.seed!(533)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 3, n_channels = 3, n = 20, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 3, n_channels = 3, n = 20, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 3, n_channels = 3, n = 20, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 3, n_channels = 3, n = 20, fs = 1000)
 
         # kfold with too few trials → error
         @test_throws Exception EegFun.rsa_crossvalidated([cond1, cond2]; cv_method = :kfold, n_folds = 5)
@@ -391,9 +391,9 @@ using EegFun
         Random.seed!(540)
         rsa_list = EegFun.RsaData[]
         for p = 1:4
-            c1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
-            c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
-            c3 = EegFun.create_test_epoch_data(condition = 3, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+            c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+            c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+            c3 = EegFun._create_test_epoch_data(condition = 3, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
             push!(rsa_list, EegFun.rsa([c1, c2, c3]))
         end
 
@@ -410,8 +410,8 @@ using EegFun
 
     @testset "compute_noise_ceiling - too few participants" begin
         Random.seed!(541)
-        c1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
-        c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+        c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+        c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
         single = [EegFun.rsa([c1, c2])]
 
         @test_throws Exception EegFun.compute_noise_ceiling(single)
@@ -424,8 +424,8 @@ using EegFun
         Random.seed!(550)
         rsa_list = EegFun.RsaData[]
         for p = 1:3
-            c1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
-            c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+            c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+            c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
             push!(rsa_list, EegFun.rsa([c1, c2]))
         end
 
@@ -517,8 +517,8 @@ using EegFun
     # ────────────────────────────────────────────────────────────
     @testset "RsaData show" begin
         Random.seed!(580)
-        c1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
-        c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+        c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
+        c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
 
         result = EegFun.rsa([c1, c2])
 
@@ -549,7 +549,7 @@ using EegFun
 
         # 1. Under H0 (identical pure-noise distributions), Crossnobis and CV-Euclidean have ~0 expectation
         null_epochs =
-            [EegFun.create_test_epoch_data(condition = c, n_epochs = 20, n_channels = 4, n = 25, fs = 500, seed = 700 + c) for c = 1:3]
+            [EegFun._create_test_epoch_data(condition = c, n_epochs = 20, n_channels = 4, n = 25, fs = 500, seed = 700 + c) for c = 1:3]
         # Replace deterministic test signal with pure zero-mean Gaussian noise so H0 holds strictly
         for ep in null_epochs, df in ep.data, ch in EegFun.channel_labels(ep)
             df[!, ch] .= randn(rng, length(df[!, ch]))
@@ -577,8 +577,8 @@ using EegFun
 
         # Unequal trial counts in leave-one-out
         uneq_epochs = [
-            EegFun.create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 10, fs = 500, seed = 801),
-            EegFun.create_test_epoch_data(condition = 2, n_epochs = 9, n_channels = 3, n = 10, fs = 500, seed = 802),
+            EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 10, fs = 500, seed = 801),
+            EegFun._create_test_epoch_data(condition = 2, n_epochs = 9, n_channels = 3, n = 10, fs = 500, seed = 802),
         ]
         cv_loo_uneq = EegFun.rsa_crossvalidated(uneq_epochs; dissimilarity_measure = :crossnobis, cv_method = :leaveoneout)
         @test size(cv_loo_uneq.rdm) == (10, 2, 2)
@@ -604,7 +604,7 @@ using EegFun
         # 5. Nili et al. (2014) noise ceiling strictly satisfies lower_bound <= upper_bound
         sub_rsas = [
             EegFun.rsa([
-                EegFun.create_test_epoch_data(condition = c, n_epochs = 8, n_channels = 4, n = 12, fs = 500, seed = 900 + 10 * s + c)
+                EegFun._create_test_epoch_data(condition = c, n_epochs = 8, n_channels = 4, n = 12, fs = 500, seed = 900 + 10 * s + c)
                 for c = 1:4
             ]) for s = 1:3
         ]
@@ -652,8 +652,8 @@ using EegFun
         @test ga.analysis_info !== sub_rsas[1].analysis_info
 
         # 8. Multi-condition structure and empty-trial validation in RSA
-        ep_ok = EegFun.create_test_epoch_data(n = 40, fs = 100, n_epochs = 4, n_channels = 3)
-        ep_mismatched = EegFun.create_test_epoch_data(n = 20, fs = 100, n_epochs = 4, n_channels = 3)
+        ep_ok = EegFun._create_test_epoch_data(n = 40, fs = 100, n_epochs = 4, n_channels = 3)
+        ep_mismatched = EegFun._create_test_epoch_data(n = 20, fs = 100, n_epochs = 4, n_channels = 3)
         ep_mismatched.condition = 2
         @test_throws EegFun.EegFunError EegFun.rsa([ep_ok, ep_mismatched])
 

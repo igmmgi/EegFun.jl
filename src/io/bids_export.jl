@@ -87,9 +87,10 @@ function export_bids(;
 
     layout = nothing
     if !isempty(layout_file)
-        if isfile(layout_file)
-            layout = read_layout(layout_file)
-            @info "Loaded layout: $(layout_file) ($(nrow(layout.data)) electrodes)"
+        resolved_layout = isfile(layout_file) ? layout_file : find_file(layout_file, joinpath(pkgdir(EegFun), "resources", "layouts"))
+        if !isnothing(resolved_layout) && isfile(resolved_layout)
+            layout = read_layout(resolved_layout)
+            @info "Loaded layout: $(resolved_layout) ($(nrow(layout.data)) electrodes)"
         else
             @minimal_warning "Layout file not found: $layout_file — electrode files will be skipped"
         end
@@ -119,6 +120,13 @@ function export_bids(;
     _bids_write_participants_tsv(output_dir, pmap)
     _bids_write_readme(output_dir, dataset_name)
 
+    sub_total_runs = Dict{String,Int}()
+    for rf in raw_files
+        sid = pmap[basename_without_ext(rf)]
+        sub_total_runs[sid] = get(sub_total_runs, sid, 0) + 1
+    end
+    sub_run_idx = Dict{String,Int}()
+
     for raw_file in raw_files
         base = basename_without_ext(raw_file)
         raw_ext = _get_file_extension(raw_file)
@@ -126,7 +134,9 @@ function export_bids(;
         sub_eeg_dir = joinpath(output_dir, sub_id, "eeg")
         mkpath(sub_eeg_dir)
 
-        bids_prefix = "$(sub_id)_task-$(task)"
+        run_num = (sub_run_idx[sub_id] = get(sub_run_idx, sub_id, 0) + 1)
+        run_tag = sub_total_runs[sub_id] > 1 ? "_run-$(lpad(run_num, 2, '0'))" : ""
+        bids_prefix = "$(sub_id)_task-$(task)$(run_tag)"
         raw_src = joinpath(raw_dir, raw_file)
         _bids_copy_raw_recording(raw_src, sub_eeg_dir, bids_prefix, raw_ext, overwrite)
         @info "  $sub_id: copied raw data"
@@ -269,7 +279,7 @@ function _bids_write_dataset_description(output_dir::String, name::String, autho
 end
 
 function _bids_write_participants_tsv(output_dir::String, pmap::Dict{String,String})
-    sub_ids = sort!(collect(values(pmap)))
+    sub_ids = unique!(sort!(collect(values(pmap))))
     open(joinpath(output_dir, "participants.tsv"), "w") do io
         println(io, "participant_id")
         for sub_id in sub_ids

@@ -184,29 +184,56 @@ function _resample_dataframe_prepared(
         elseif col == trigger_col
             trig_src = df[!, trigger_col]
             trig_out = zeros(eltype(trig_src), N_new)
+            info_pos = findfirst(==(:trigger_info), col_names)
+            has_info = !isnothing(info_pos) && eltype(df[!, info_pos]) <: AbstractString
+            info_src = has_info ? df[!, info_pos] : nothing
+            info_out = has_info ? fill("", N_new) : nothing
+            n_shifted = 0
             @inbounds for orig_idx = 1:N_old
                 v = trig_src[orig_idx]
+                s_info = has_info ? info_src[orig_idx] : ""
                 if v != 0
+                    is_onset = orig_idx == 1 || trig_src[orig_idx-1] != v
                     new_idx = clamp(round(Int, (orig_idx - 1) * rate) + 1, 1, N_new)
-                    trig_out[new_idx] = v
+                    if is_onset
+                        # Preserve distinct event onsets without overwriting colliding triggers or merging into held pulses
+                        if trig_out[new_idx] != 0 || (new_idx > 1 && trig_out[new_idx-1] == v)
+                            place_idx = new_idx
+                            while place_idx <= N_new && (trig_out[place_idx] != 0 || (place_idx > 1 && trig_out[place_idx-1] == v))
+                                place_idx += 1
+                            end
+                            if place_idx <= N_new
+                                new_idx = place_idx
+                                n_shifted += 1
+                            end
+                        end
+                    end
+                    if trig_out[new_idx] == 0 || !is_onset
+                        trig_out[new_idx] = v
+                        has_info && !isempty(s_info) && (info_out[new_idx] = s_info)
+                    end
+                elseif has_info && !isempty(s_info)
+                    new_idx = clamp(round(Int, (orig_idx - 1) * rate) + 1, 1, N_new)
+                    isempty(info_out[new_idx]) && (info_out[new_idx] = s_info)
                 end
             end
+            n_shifted > 0 &&
+                @minimal_warning "Resampling shifted $n_shifted colliding/adjacent trigger onset(s) by ≥1 sample to preserve distinct events."
             out_cols[pos] = trig_out
+            has_info && (out_cols[info_pos] = info_out)
         elseif col == :trigger_info && eltype(df[!, col]) <: AbstractString
-            info_src = df[!, col]
-            info_out = fill("", N_new)
-            has_trig = hasproperty(df, trigger_col)
-            trig_vec = has_trig ? df[!, trigger_col] : nothing
-            @inbounds for orig_idx = 1:N_old
-                s = info_src[orig_idx]
-                if !isempty(s) || (has_trig && trig_vec[orig_idx] != 0)
-                    new_idx = clamp(round(Int, (orig_idx - 1) * rate) + 1, 1, N_new)
+            if !isassigned(out_cols, pos)
+                info_src = df[!, col]
+                info_out = fill("", N_new)
+                @inbounds for orig_idx = 1:N_old
+                    s = info_src[orig_idx]
                     if !isempty(s)
-                        info_out[new_idx] = s
+                        new_idx = clamp(round(Int, (orig_idx - 1) * rate) + 1, 1, N_new)
+                        isempty(info_out[new_idx]) && (info_out[new_idx] = s)
                     end
                 end
+                out_cols[pos] = info_out
             end
-            out_cols[pos] = info_out
         elseif col in extra_set && eltype(df[!, col]) <: AbstractFloat
             col_data = df[!, col]
             if allequal(col_data)

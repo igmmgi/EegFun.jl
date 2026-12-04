@@ -23,7 +23,8 @@ function read_eeglab(filepath::AbstractString; preserve_radial_distance::Bool = 
     n_trials = Int(eeg["trials"])
     xmin = get(eeg, "xmin", 0.0)
 
-    eeg_data = if n_trials == 1
+    has_epochs = haskey(eeg, "epoch") && !isempty(eeg["epoch"])
+    eeg_data = if n_trials == 1 && !has_epochs
         if xmin < 0
             @info "Detected averaged ERP data (xmin=$xmin < 0)"
             _eeglab_to_erpdata(eeg, path, preserve_radial_distance)
@@ -47,6 +48,8 @@ end
 ######################################
 
 function _extract_channel_cols!(cols::Vector{AbstractVector}, offset::Int, mat::AbstractMatrix{T}, n_ch::Int, n_pts::Int) where {T}
+    (size(mat, 1) >= n_ch && size(mat, 2) >= n_pts) ||
+        @minimal_error("Data matrix dimensions $(size(mat)) smaller than expected ($n_ch × $n_pts)")
     ch_vecs = Vector{Vector{T}}(undef, n_ch)
     @inbounds for c = 1:n_ch
         v = Vector{T}(undef, n_pts)
@@ -131,7 +134,7 @@ end
 function _load_common_eeglab_components(eeg::AbstractDict, filepath::String, preserve_radial_distance::Bool)
     n_channels = Int(eeg["nbchan"])
     n_timepoints = Int(eeg["pnts"])
-    sample_rate = round(Int, eeg["srate"])
+    sample_rate = Float64(eeg["srate"])
 
     @info "Data: $n_channels channels × $n_timepoints timepoints" *
           (haskey(eeg, "trials") && eeg["trials"] > 1 ? " × $(Int(eeg["trials"])) trials" : "")
@@ -409,12 +412,18 @@ function _extract_ica_info(eeg::AbstractDict, filepath::String, layout::Layout)
         end
     end
 
+    col_sq = vec(sum(abs2, mixing; dims = 1))
+    tot_sq = sum(col_sq)
+    ic_var =
+        (isfinite(tot_sq) && tot_sq > 0.0 && length(col_sq) == n_components) ? (col_sq ./ tot_sq) :
+        fill(1.0 / max(1, n_components), n_components)
+
     return InfoIca(
         filepath,
         unmixing,
         mixing,
         sphere,
-        ones(Float64, n_components),
+        ic_var,
         1.0,
         zeros(Float64, n_ica_channels),
         [Symbol("IC$i") for i = 1:n_components],

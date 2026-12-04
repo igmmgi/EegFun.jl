@@ -32,16 +32,52 @@ struct TFStatisticalData <: EegFunData
     analysis::TFAnalysisData
 end
 
+"""
+    TFStatMatrix
+
+3D `[electrodes × frequencies × time]` t-statistic and optional p-value arrays for time-frequency statistical tests.
+
+# Fields
+- `t::Array{Float64,3}`: T-statistic array `[electrodes × frequencies × time]`
+- `p::Union{Array{Float64,3},Nothing}`: Point-wise p-value array (`nothing` for cluster-level tests)
+"""
 struct TFStatMatrix
     t::Array{Float64,3}
     p::Union{Array{Float64,3},Nothing}
 end
 
+"""
+    TFMasks
+
+3D `[electrodes × frequencies × time]` boolean significance masks separated by polarity.
+
+# Fields
+- `positive::BitArray{3}`: Significant positive-polarity pixels `[electrodes × frequencies × time]`
+- `negative::BitArray{3}`: Significant negative-polarity pixels `[electrodes × frequencies × time]`
+"""
 struct TFMasks
     positive::BitArray{3}
     negative::BitArray{3}
 end
 
+"""
+    TFCluster
+
+Detected 3D `[electrode × frequency × time]` cluster from a time-frequency permutation test.
+
+# Fields
+- `id::Int`: 1-based cluster identifier
+- `electrodes::Vector{Symbol}`: Electrode labels participating in the cluster
+- `freq_indices::Vector{Int}`: Frequency bin indices spanned by the cluster
+- `time_indices::Vector{Int}`: Time sample indices spanned by the cluster
+- `freq_range::Tuple{Float64,Float64}`: `(min_freq, max_freq)` in Hz
+- `time_range::Tuple{Float64,Float64}`: `(start_time, end_time)` in seconds
+- `cluster_stat::Float64`: Summed cluster t-statistic mass
+- `p_value::Float64`: Permutation FWER-corrected p-value
+- `is_significant::Bool`: Whether `p_value <= alpha`
+- `polarity::Symbol`: Cluster sign (`:positive` or `:negative`)
+- `pixels::Vector{CartesianIndex{3}}`: `CartesianIndex(electrode, freq, time)` voxel coordinates
+"""
 struct TFCluster
     id::Int
     electrodes::Vector{Symbol}
@@ -56,6 +92,15 @@ struct TFCluster
     pixels::Vector{CartesianIndex{3}}
 end
 
+"""
+    TFClusters
+
+Positive and negative [`TFCluster`](@ref) lists from a time-frequency cluster-permutation test.
+
+# Fields
+- `positive::Vector{TFCluster}`: Detected positive-polarity TF clusters
+- `negative::Vector{TFCluster}`: Detected negative-polarity TF clusters
+"""
 struct TFClusters
     positive::Vector{TFCluster}
     negative::Vector{TFCluster}

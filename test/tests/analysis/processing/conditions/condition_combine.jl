@@ -12,7 +12,7 @@ using EegFun
 
     run_batch_jld2_contract_tests!(
         (pat; kwargs...) -> EegFun.condition_combine(pat, [[1, 2], [3, 4]]; kwargs...);
-        make_data = _ -> EegFun.create_test_epoch_data_vector(conditions = 1:4),
+        make_data = _ -> EegFun._create_test_epoch_data_vector(conditions = 1:4),
         pattern = "epochs_unrejected",
         n_participants = 3,
         supports_condition_selection = false,
@@ -22,7 +22,7 @@ using EegFun
     )
 
     mktempdir() do test_dir
-        orig = EegFun.create_test_epoch_data_vector(conditions = 1:4)
+        orig = EegFun._create_test_epoch_data_vector(conditions = 1:4)
         jldsave(joinpath(test_dir, "1_epochs_unrejected.jld2"); data = orig)
 
         # Grouping shapes: standard, single, overlapping, duplicate removal, all-in-one, repeated groups
@@ -75,7 +75,7 @@ end
 @testset "In-Memory Combine Conditions" begin
 
     @testset "Basic combining" begin
-        epochs = EegFun.create_test_epoch_data_vector(conditions = 1:4)
+        epochs = EegFun._create_test_epoch_data_vector(conditions = 1:4)
 
         combined = EegFun.condition_combine(epochs, [[1, 2], [3, 4]])
 
@@ -89,7 +89,7 @@ end
     end
 
     @testset "Single condition per group" begin
-        epochs = EegFun.create_test_epoch_data_vector(conditions = 1:3)
+        epochs = EegFun._create_test_epoch_data_vector(conditions = 1:3)
 
         combined = EegFun.condition_combine(epochs, [[1], [2], [3]])
 
@@ -101,7 +101,7 @@ end
     end
 
     @testset "All conditions in one group" begin
-        epochs = EegFun.create_test_epoch_data_vector(conditions = 1:4)
+        epochs = EegFun._create_test_epoch_data_vector(conditions = 1:4)
 
         combined = EegFun.condition_combine(epochs, [[1, 2, 3, 4]])
 
@@ -110,7 +110,7 @@ end
     end
 
     @testset "Overlapping groups" begin
-        epochs = EegFun.create_test_epoch_data_vector(conditions = 1:3)
+        epochs = EegFun._create_test_epoch_data_vector(conditions = 1:3)
 
         combined = EegFun.condition_combine(epochs, [[1, 2], [2, 3]])
 
@@ -120,7 +120,7 @@ end
     end
 
     @testset "Condition name combining" begin
-        epochs = EegFun.create_test_epoch_data_vector(conditions = 1:4)
+        epochs = EegFun._create_test_epoch_data_vector(conditions = 1:4)
 
         combined = EegFun.condition_combine(epochs, [[1, 2], [3, 4]])
 
@@ -130,7 +130,7 @@ end
     end
 
     @testset "Metadata preservation" begin
-        epochs = EegFun.create_test_epoch_data_vector(conditions = 1:2)
+        epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2)
         original_sr = epochs[1].sample_rate
         original_layout = epochs[1].layout
 
@@ -142,27 +142,27 @@ end
     end
 
     @testset "Error: condition out of range" begin
-        epochs = EegFun.create_test_epoch_data_vector(conditions = 1:2)
+        epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2)
 
         @test_throws Exception EegFun.condition_combine(epochs, [[1, 5]])
     end
 
     @testset "Error: negative condition" begin
-        epochs = EegFun.create_test_epoch_data_vector(conditions = 1:2)
+        epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2)
 
         @test_throws Exception EegFun.condition_combine(epochs, [[1, -1]])
     end
 
     @testset "Error: zero condition" begin
-        epochs = EegFun.create_test_epoch_data_vector(conditions = 1:2)
+        epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2)
 
         @test_throws Exception EegFun.condition_combine(epochs, [[0, 1]])
     end
 
     @testset "Condition field matching and independent DataFrame copies" begin
         # Non-contiguous .condition numbers (e.g., [2, 5] at vector positions 1 and 2)
-        ep_c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 2, n = 20)
-        ep_c5 = EegFun.create_test_epoch_data(condition = 5, n_epochs = 3, n = 20)
+        ep_c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 2, n = 20)
+        ep_c5 = EegFun._create_test_epoch_data(condition = 5, n_epochs = 3, n = 20)
         orig_val = ep_c2.data[1].Ch1[1]
 
         combined = EegFun.condition_combine([ep_c2, ep_c5], [[2, 5]])
@@ -175,17 +175,17 @@ end
         @test ep_c2.data[1].Ch1[1] == orig_val
 
         # Inconsistent structure throws EegFunError
-        ep_mismatch = EegFun.create_test_epoch_data(condition = 6, n_epochs = 2, n = 40)
+        ep_mismatch = EegFun._create_test_epoch_data(condition = 6, n_epochs = 2, n = 40)
         @test_throws EegFun.EegFunError EegFun.condition_combine([ep_c2, ep_mismatch], [[2, 6]])
 
         # Multi-participant in-memory Vector{EpochData} combines per participant
-        mp1_c1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 2, n = 20)
+        mp1_c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 2, n = 20)
         mp1_c1.file = "1_epochs.jld2"
-        mp1_c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 3, n = 20)
+        mp1_c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 3, n = 20)
         mp1_c2.file = "1_epochs.jld2"
-        mp2_c1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 4, n = 20)
+        mp2_c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 4, n = 20)
         mp2_c1.file = "2_epochs.jld2"
-        mp2_c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 2, n = 20)
+        mp2_c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 2, n = 20)
         mp2_c2.file = "2_epochs.jld2"
         mp_comb = EegFun.condition_combine([mp1_c1, mp1_c2, mp2_c1, mp2_c2], [[1, 2]])
         @test length(mp_comb) == 2

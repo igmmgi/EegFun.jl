@@ -7,7 +7,7 @@ using EegFun
 using DataFrames
 
 @testset "plot_databrowser" begin
-    dat = EegFun.create_test_continuous_data(n_channels = 3)
+    dat = EegFun._create_test_continuous_data(n_channels = 3)
 
     @testset "basic functionality" begin
         res = EegFun.plot_databrowser(dat; display_plot = false)
@@ -17,7 +17,7 @@ using DataFrames
     end
 
     @testset "custom reference with underscored channel names" begin
-        cdat_u = EegFun.create_test_continuous_data(n = 500, n_channels = 3)
+        cdat_u = EegFun._create_test_continuous_data(n = 500, n_channels = 3)
         DataFrames.rename!(cdat_u.data, Dict(:Ch1 => :EOG_L, :Ch2 => :EOG_R, :Ch3 => :Fz))
         cdat_u.layout.data.label = [:EOG_L, :EOG_R, :Fz]
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
@@ -40,7 +40,7 @@ using DataFrames
     end
 
     @testset "epoched data navigation" begin
-        epoch_dat, _ = EegFun.create_test_epoch_data_with_artifacts(n_epochs = 5, n_channels = 3)
+        epoch_dat, _ = EegFun._create_test_epoch_data_with_artifacts(n_epochs = 5, n_channels = 3)
         res = EegFun.plot_databrowser(epoch_dat; display_plot = false)
         @test res.fig isa Figure
 
@@ -65,7 +65,7 @@ using DataFrames
     end
 
     @testset "line points update once per scroll step" begin
-        cdat = EegFun.create_test_continuous_data(n = 3000, n_channels = 3, seed = 1)
+        cdat = EegFun._create_test_continuous_data(n = 3000, n_channels = 3, seed = 1)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -109,7 +109,7 @@ using DataFrames
     end
 
     @testset "ICA ghost lines" begin
-        cdat = EegFun.create_test_continuous_data(n = 3000, n_channels = 4, seed = 2)
+        cdat = EegFun._create_test_continuous_data(n = 3000, n_channels = 4, seed = 2)
         ica_res = EegFun.run_ica(cdat)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
@@ -180,7 +180,7 @@ using DataFrames
     end
 
     @testset "redraws do not stack observers" begin
-        cdat = EegFun.create_test_continuous_data(n = 3000, n_channels = 4, seed = 4)
+        cdat = EegFun._create_test_continuous_data(n = 3000, n_channels = 4, seed = 4)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -206,7 +206,7 @@ using DataFrames
     end
 
     @testset "selected channel is visually distinct with ICA" begin
-        cdat = EegFun.create_test_continuous_data(n = 3000, n_channels = 4, seed = 5)
+        cdat = EegFun._create_test_continuous_data(n = 3000, n_channels = 4, seed = 5)
         ica_res = EegFun.run_ica(cdat)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
@@ -241,7 +241,7 @@ using DataFrames
     end
 
     @testset "channel repair survives filter toggle" begin
-        cdat = EegFun.create_test_continuous_data(n = 3000, n_channels = 5, seed = 42)
+        cdat = EegFun._create_test_continuous_data(n = 3000, n_channels = 5, seed = 42)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -272,7 +272,7 @@ using DataFrames
     end
 
     @testset "ICA with channel subset does not throw KeyError in _draw" begin
-        cdat = EegFun.create_test_continuous_data(n = 3000, n_channels = 4, seed = 7)
+        cdat = EegFun._create_test_continuous_data(n = 3000, n_channels = 4, seed = 7)
         # Run ICA on a subset of 3 channels
         ica_res = EegFun.run_ica(cdat; channel_selection = EegFun.channels(1:3))
 
@@ -290,7 +290,7 @@ using DataFrames
     end
 
     @testset "ICA component removal with active filter matches filter after removal" begin
-        cdat = EegFun.create_test_continuous_data(n = 3000, n_channels = 4, seed = 123)
+        cdat = EegFun._create_test_continuous_data(n = 3000, n_channels = 4, seed = 123)
         ica_res = EegFun.run_ica(cdat)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
@@ -319,7 +319,7 @@ using DataFrames
     end
 
     @testset "analysis_settings copies mutable state" begin
-        cdat = EegFun.create_test_continuous_data(n = 2000, n_channels = 3, seed = 8)
+        cdat = EegFun._create_test_continuous_data(n = 2000, n_channels = 3, seed = 8)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -337,7 +337,7 @@ using DataFrames
     end
 
     @testset "selection zero-width edge case" begin
-        cdat = EegFun.create_test_continuous_data(n = 2000, n_channels = 3, seed = 9)
+        cdat = EegFun._create_test_continuous_data(n = 2000, n_channels = 3, seed = 9)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -351,7 +351,7 @@ using DataFrames
     end
 
     @testset "vector of datasets returns results" begin
-        dats = [EegFun.create_test_continuous_data(n = 500, n_channels = 2, seed = i) for i = 1:2]
+        dats = [EegFun._create_test_continuous_data(n = 500, n_channels = 2, seed = i) for i = 1:2]
         res = EegFun.plot_databrowser(dats; display_plot = false)
         @test res isa Vector{<:NamedTuple}
         @test length(res) == 2
@@ -360,7 +360,7 @@ using DataFrames
     end
 
     @testset "Data - ICA line color is green with ICA" begin
-        cdat = EegFun.create_test_continuous_data(n = 1000, n_channels = 3, seed = 10)
+        cdat = EegFun._create_test_continuous_data(n = 1000, n_channels = 3, seed = 10)
         ica_res = EegFun.run_ica(cdat)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
@@ -377,7 +377,7 @@ using DataFrames
     end
 
     @testset "plot_databrowser with ICA defaults to only data shown" begin
-        cdat = EegFun.create_test_continuous_data(n = 1000, n_channels = 3, seed = 11)
+        cdat = EegFun._create_test_continuous_data(n = 1000, n_channels = 3, seed = 11)
         ica_res = EegFun.run_ica(cdat)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
@@ -406,7 +406,7 @@ using DataFrames
     @testset "topography scrubber on selected data" begin
         lay = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
         EegFun.polar_to_cartesian_xy!(lay)
-        cdat = EegFun.create_test_continuous_data(n = 200, n_channels = 72, seed = 42)
+        cdat = EegFun._create_test_continuous_data(n = 200, n_channels = 72, seed = 42)
         cdat.layout = lay
         names_dict = Dict(Symbol("Ch$i") => Symbol(lay.data.label[i]) for i = 1:72)
         DataFrames.rename!(cdat.data, names_dict)
@@ -429,7 +429,7 @@ using DataFrames
     end
 
     @testset "region trigger detection and epoch plotting" begin
-        cdat = EegFun.create_test_continuous_data(n = 2000, n_channels = 3, seed = 55)
+        cdat = EegFun._create_test_continuous_data(n = 2000, n_channels = 3, seed = 55)
         # Add triggers: code 10 at sample 500 and 1500, code 20 at sample 1800
         cdat.data.trigger[500] = 10
         cdat.data.trigger[1500] = 10
@@ -535,7 +535,7 @@ using DataFrames
     end
 
     @testset "time-in-seconds window controls and page navigation" begin
-        cdat = EegFun.create_test_continuous_data(n = 5000, fs = 100, n_channels = 3, seed = 77)
+        cdat = EegFun._create_test_continuous_data(n = 5000, fs = 100, n_channels = 3, seed = 77)
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}(:window_duration => 5.0))
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -562,7 +562,7 @@ using DataFrames
         @test state.view.xrange[] == 4001:5000
 
         # PageDown / PageUp steps by 5 epochs on epoched data
-        epoch_dat, _ = EegFun.create_test_epoch_data_with_artifacts(n_epochs = 12, n_channels = 3)
+        epoch_dat, _ = EegFun._create_test_epoch_data_with_artifacts(n_epochs = 12, n_channels = 3)
         ep_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         ep_fig = Figure()
         ep_ax = Axis(ep_fig[1, 1])
@@ -580,7 +580,7 @@ using DataFrames
     end
 
     @testset "Remove DC offset display toggle" begin
-        cdat = EegFun.create_test_continuous_data(n = 1000, fs = 100, n_channels = 2, seed = 88)
+        cdat = EegFun._create_test_continuous_data(n = 1000, fs = 100, n_channels = 2, seed = 88)
         ch1, ch2 = cdat.layout.data.label[1], cdat.layout.data.label[2]
         # Add large DC offsets to raw channels
         cdat.data[!, ch1] .+= 5000.0
@@ -628,7 +628,7 @@ using DataFrames
     end
 
     @testset "ICA component ranking metrics and channel correlation" begin
-        cdat = EegFun.create_test_continuous_data(n = 1500, fs = 100, n_channels = 4, seed = 99)
+        cdat = EegFun._create_test_continuous_data(n = 1500, fs = 100, n_channels = 4, seed = 99)
         ica_res = EegFun.run_ica(cdat)
 
         # 1. Without a correlation channel selected (default)
@@ -704,7 +704,7 @@ using DataFrames
         @test length(Makie.Observables.listeners(state.view.xrange)) == n_before
 
         # Preview on epoched data (follows current epoch, detaches on close)
-        ep_dat, _ = EegFun.create_test_epoch_data_with_artifacts(n_epochs = 4, n_channels = 4)
+        ep_dat, _ = EegFun._create_test_epoch_data_with_artifacts(n_epochs = 4, n_channels = 4)
         ep_ica = EegFun.run_ica(ep_dat)
         ep_fig = Figure()
         ep_ax = Axis(ep_fig[1, 1])
@@ -720,7 +720,7 @@ using DataFrames
 
     @testset "filepath and pattern overloads accept in-memory InfoIca" begin
         mktempdir() do tmpdir
-            cdat_f = EegFun.create_test_continuous_data(n = 400, n_channels = 3, seed = 31)
+            cdat_f = EegFun._create_test_continuous_data(n = 400, n_channels = 3, seed = 31)
             ica_mem = EegFun.run_ica(cdat_f; params = EegFun.IcaPrms(max_iter = 5))
             fpath = joinpath(tmpdir, "1_cont.jld2")
             EegFun.JLD2.jldsave(fpath; data = cdat_f, format_version = EegFun.EEGFUN_FORMAT_VERSION)
@@ -734,7 +734,7 @@ using DataFrames
     end
 
     @testset "ICA rebuild uses repaired/referenced pre_ica and keeps filtered ghost lines consistent" begin
-        cdat_r = EegFun.create_test_continuous_data(n = 800, fs = 250, n_channels = 4, seed = 88)
+        cdat_r = EegFun._create_test_continuous_data(n = 800, fs = 250, n_channels = 4, seed = 88)
         # Fit ICA on clean average-referenced data, then inject a huge DC offset + bad-channel spike into Ch1
         cdat_clean = EegFun.rereference(cdat_r, :avg)
         ica_clean = EegFun.run_ica(cdat_clean; params = EegFun.IcaPrms(max_iter = 10))
@@ -780,7 +780,7 @@ using DataFrames
     end
 
     @testset "right-click pan disabled, Extreme slider kept with ICA, and selected channel extreme highlight" begin
-        cdat_e = EegFun.create_test_continuous_data(n = 600, n_channels = 3, seed = 21)
+        cdat_e = EegFun._create_test_continuous_data(n = 600, n_channels = 3, seed = 21)
         ica_e = EegFun.run_ica(cdat_e; params = EegFun.IcaPrms(max_iter = 5))
         res_e = EegFun.plot_databrowser(cdat_e, ica_e; display_plot = false)
         @test !haskey(res_e.ax.interactions, :dragpan)

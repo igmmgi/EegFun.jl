@@ -357,7 +357,11 @@ function identify_line_noise_components(
 
     line_noise_comps = sort!(
         findall(
-            i -> power_ratio_z[i] > z_threshold && (isnan(harmonic_ratio_col[i]) || harmonic_ratio_col[i] > min_harmonic_power),
+            i ->
+                power_ratio_z[i] > z_threshold && (
+                    power_ratio_col[i] > 5.0 ||
+                    (power_ratio_col[i] > 1.5 && (isnan(harmonic_ratio_col[i]) || harmonic_ratio_col[i] > min_harmonic_power))
+                ),
             1:n_components,
         ),
     )

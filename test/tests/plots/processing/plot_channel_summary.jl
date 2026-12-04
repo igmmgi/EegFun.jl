@@ -9,7 +9,7 @@ using EegFun
 @testset "plot_channel_summary" begin
 
     @testset "plot_channel_summary! basic functionality" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
 
         # Test basic plotting
         fig = Figure()
@@ -25,7 +25,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary! with custom kwargs" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
 
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -48,7 +48,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary! with averaging" begin
-        df = EegFun.create_test_summary_data_with_epochs()
+        df = EegFun._create_test_summary_data_with_epochs()
 
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -61,7 +61,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary! input validation" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
 
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -78,7 +78,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary basic functionality" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
 
         # Test basic plotting (non-mutating version)
         result = EegFun.plot_channel_summary(df, :std, display_plot = false)
@@ -89,7 +89,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary with custom kwargs" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
 
         # Test with custom parameters
         result = EegFun.plot_channel_summary(
@@ -108,7 +108,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary with averaging" begin
-        df = EegFun.create_test_summary_data_with_epochs()
+        df = EegFun._create_test_summary_data_with_epochs()
 
         # Test with averaging
         result = EegFun.plot_channel_summary(df, :var, average_over = :epoch, error_color = :red, display_plot = false)
@@ -119,7 +119,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary sorting functionality" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
 
         # Test sorting by values
         result = EegFun.plot_channel_summary(df, :std, sort_values = true, display_plot = false)
@@ -135,7 +135,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary display control" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
 
         # Test with display_plot = false
         result = EegFun.plot_channel_summary(df, :std, display_plot = false)
@@ -144,7 +144,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary different columns" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
 
         # Test plotting different statistical measures
         columns_to_test = [:min, :max, :std, :var, :range, :zvar]
@@ -183,7 +183,7 @@ using EegFun
     end
 
     @testset "plot_channel_summary consistency between versions" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
 
         # Test that both versions produce the same visual result
         result1 = EegFun.plot_channel_summary(df, :std, display_plot = false)
@@ -219,7 +219,7 @@ using EegFun
     end
 
     @testset "String columns and channel_selection ergonomics" begin
-        df = EegFun.create_test_summary_data()
+        df = EegFun._create_test_summary_data()
         # Test passing String for column name and String for channel_selection
         res = EegFun.plot_channel_summary(df, "std", channel_selection = "Ch1", display_plot = false)
         @test res.fig isa Figure

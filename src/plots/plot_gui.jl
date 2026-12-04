@@ -370,7 +370,7 @@ end
 function _plot_databrowser(gui_state)
     fname = gui_state.filename[]
     file_ext = lowercase(splitext(fname)[2])
-    if fname == "" || file_ext ∉ (".bdf", ".jld2")
+    if fname == "" || (file_ext != ".jld2" && file_ext ∉ _RAW_EEG_EXTS)
         @minimal_warning "Requested plot settings incompatible: recheck!"
         return
     end
@@ -395,8 +395,15 @@ function _plot_databrowser(gui_state)
                 layout = read_layout(gui_state.layout_file[])
                 polar_to_cartesian_xy!(layout)
             end
-            raw = read_raw_data(resolved)
-            dat = isnothing(layout) ? create_eegfun_data(raw) : create_eegfun_data(raw, layout)
+            dat = if file_ext == ".set"
+                loaded = read_eeglab(resolved)
+                eeg_dat = loaded isa Tuple ? loaded[1] : loaded
+                !isnothing(layout) && (eeg_dat.layout = copy(layout))
+                eeg_dat
+            else
+                raw = read_raw_data(resolved)
+                isnothing(layout) ? create_eegfun_data(raw) : create_eegfun_data(raw, layout)
+            end
             gui_state.channel_menu.options = vcat(["Select"], string.(channel_labels(dat)))
             _guarded_async("Data Browser") do
                 plot_databrowser(dat; screen = _create_screen())

@@ -109,7 +109,7 @@ function _is_flatline!(mask::AbstractVector{Bool}, signal::AbstractVector{<:Real
         x_out = Float64(signal[i-1])
         x_in = Float64(signal[i+w-1])
 
-        if (i & 255) == 0
+        if (i & 255) == 0 || !isfinite(x_out) || !isfinite(x_in) || !isfinite(M2) || !isfinite(μ)
             cur_view = view(signal, i:(i+w-1))
             μ = mean(cur_view)
             M2 = var(cur_view) * (w - 1)

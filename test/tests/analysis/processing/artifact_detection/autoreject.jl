@@ -16,9 +16,9 @@ using EegFun:
     EpochRejectionInfo,
     n_epochs,
     times,
-    create_test_epoch_data,
-    create_test_epoch_data_vector,
-    create_test_layout
+    _create_test_epoch_data,
+    _create_test_epoch_data_vector,
+    _create_test_layout
 
 @testset "autoreject" begin
 
@@ -75,7 +75,7 @@ using EegFun:
         # 12 clean epochs with identical sinusoidal signals across 6 channels
         time = collect(0:99) ./ 250.0
         n_eps = 12
-        layout = create_test_layout(layout_type = :topo)
+        layout = _create_test_layout(layout_type = :topo)
         channels = [:Fp1, :Fp2, :Cz, :Pz, :O1, :O2]
         dfs = [
             DataFrame(
@@ -122,7 +122,7 @@ using EegFun:
     end
 
     @testset "autoreject non-mutation of input EpochData" begin
-        dat = create_test_epoch_data(n_epochs = 8, n_channels = 4, fs = 250, n = 80, seed = 42)
+        dat = _create_test_epoch_data(n_epochs = 8, n_channels = 4, fs = 250, n = 80, seed = 42)
         orig_dfs = [copy(df) for df in dat.data]
         orig_n = n_epochs(dat)
 
@@ -135,8 +135,8 @@ using EegFun:
     end
 
     @testset "autoreject determinism with fixed seed" begin
-        dat1 = create_test_epoch_data(n_epochs = 10, n_channels = 4, fs = 250, n = 80, seed = 10)
-        dat2 = create_test_epoch_data(n_epochs = 10, n_channels = 4, fs = 250, n = 80, seed = 10)
+        dat1 = _create_test_epoch_data(n_epochs = 10, n_channels = 4, fs = 250, n = 80, seed = 10)
+        dat2 = _create_test_epoch_data(n_epochs = 10, n_channels = 4, fs = 250, n = 80, seed = 10)
 
         # Inject same artifact
         dat1.data[2][1:15, :Ch1] .+= 250.0
@@ -152,7 +152,7 @@ using EegFun:
     end
 
     @testset "autoreject synthetic recovery and RMSE reduction" begin
-        layout = create_test_layout(layout_type = :topo)
+        layout = _create_test_layout(layout_type = :topo)
         n_eps = 15
         channels = [:Fp1, :Fp2, :Cz, :Pz, :O1, :O2]
         time = collect(0:99) ./ 250.0
@@ -201,7 +201,7 @@ using EegFun:
         # Epoch with 2 bad channels (r_max < 2 <= k_max):
         # Epoch should be retained (not rejected)
         # The worst 1 channel should be repaired; the 2nd should be tracked in skipped_channels.
-        layout = create_test_layout(layout_type = :topo)
+        layout = _create_test_layout(layout_type = :topo)
         channels = layout.data.label
         n_eps = 15
         time = collect(0:99) ./ 250.0
@@ -253,7 +253,7 @@ using EegFun:
         # Create epoch data with an empty layout (no coordinates, no neighbors)
         channels = [:Ch1, :Ch2, :Ch3, :Ch4]
         layout = EegFun.Layout(DataFrame(label = channels), nothing, nothing, nothing)
-        ep_data = create_test_epoch_data(n_epochs = 10, n_channels = 4, fs = 250, n = 50, seed = 42)
+        ep_data = _create_test_epoch_data(n_epochs = 10, n_channels = 4, fs = 250, n = 50, seed = 42)
         ep_data.layout = layout
 
         # Inject artifact in epoch 2
@@ -267,7 +267,7 @@ using EegFun:
     end
 
     @testset "autoreject fallback for < 4 epochs" begin
-        small_ep = create_test_epoch_data(n_epochs = 2, n_channels = 3, fs = 250, n = 50, seed = 42)
+        small_ep = _create_test_epoch_data(n_epochs = 2, n_channels = 3, fs = 250, n = 50, seed = 42)
         cleaned_small, res_small = autoreject(small_ep; verbose = false)
 
         @test res_small isa AutoRejectResult
@@ -278,7 +278,7 @@ using EegFun:
     end
 
     @testset "autoreject edge cases and validation" begin
-        ep_data = create_test_epoch_data(n_epochs = 6, n_channels = 3, fs = 200, n = 100, seed = 42)
+        ep_data = _create_test_epoch_data(n_epochs = 6, n_channels = 3, fs = 200, n = 100, seed = 42)
 
         # Invalid mode throws error
         @test_throws Exception autoreject(ep_data; mode = :invalid_mode)
@@ -301,7 +301,7 @@ using EegFun:
     end
 
     @testset "autoreject global mode" begin
-        layout = create_test_layout(layout_type = :topo)
+        layout = _create_test_layout(layout_type = :topo)
         n_eps = 12
         channels = [:Fp1, :Fp2, :Cz, :Pz]
         time = collect(0:99) ./ 250.0
@@ -337,7 +337,7 @@ using EegFun:
     end
 
     @testset "autoreject on Vector{EpochData} (multiple conditions)" begin
-        ep_vec = create_test_epoch_data_vector(conditions = 1:2, n_epochs = 8, n_channels = 4, fs = 250, n = 100, seed = 42)
+        ep_vec = _create_test_epoch_data_vector(conditions = 1:2, n_epochs = 8, n_channels = 4, fs = 250, n = 100, seed = 42)
 
         # Inject pulse artifact in condition 1, epoch 3
         ep_vec[1].data[3][1:20, :Ch1] .+= 400.0
@@ -432,7 +432,7 @@ max_repair_perc = 0.1
 
     @testset "Sub-window interval_selection and neighbor fallback" begin
         # 1. Sub-window interval_selection on epochs with repairable bad channel
-        ep_sub = EegFun.create_test_epoch_data(n = 100, fs = 100, n_epochs = 10, n_channels = 4, seed = 99)
+        ep_sub = EegFun._create_test_epoch_data(n = 100, fs = 100, n_epochs = 10, n_channels = 4, seed = 99)
         ep_sub.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
         ep_sub.layout.data.y3 = [0.1, 0.0, -0.1, 0.0]
         ep_sub.layout.data.z3 = [0.0, 0.0, 0.0, 0.0]
@@ -468,7 +468,7 @@ max_repair_perc = 0.1
             :Ch4 => EegFun.Neighbors([:Ch1, :Ch2, :Ch3], [1.0, 1.0, 1.0], [1 / 3, 1 / 3, 1 / 3]),
         )
         lay_no3d = EegFun.Layout(DataFrame(label = [:Ch1, :Ch2, :Ch3, :Ch4], inc = zeros(4), azi = zeros(4)), nb_only, 0.5, :xy)
-        ep_nb = EegFun.create_test_epoch_data(n = 60, fs = 100, n_epochs = 8, n_channels = 4, seed = 11)
+        ep_nb = EegFun._create_test_epoch_data(n = 60, fs = 100, n_epochs = 8, n_channels = 4, seed = 11)
         ep_nb.layout = lay_no3d
         ep_nb.data[2][!, :Ch1] .= 600.0
         ep_nb.data[2][!, :Ch2] .= -600.0
@@ -489,7 +489,7 @@ max_repair_perc = 0.1
             nothing,
             nothing,
         )
-        ep_pol = EegFun.create_test_epoch_data(n = 60, fs = 100, n_epochs = 8, n_channels = 5, seed = 21)
+        ep_pol = EegFun._create_test_epoch_data(n = 60, fs = 100, n_epochs = 8, n_channels = 5, seed = 21)
         ep_pol.layout = copy(lay_polar)
         ep_pol.data[2][10:20, :Ch1] .+= 600.0
 
@@ -532,7 +532,7 @@ max_repair_perc = 0.1
             nothing,
             nothing,
         )
-        ep_mid = EegFun.create_test_epoch_data(n = 50, fs = 100, n_epochs = 8, n_channels = 10, seed = 99)
+        ep_mid = EegFun._create_test_epoch_data(n = 50, fs = 100, n_epochs = 8, n_channels = 10, seed = 99)
         ep_mid.layout = copy(lay_10)
         for ep_i = 1:8, ch_i = 1:10
             ep_mid.data[ep_i][!, Symbol("Ch$ch_i")] .= 0.5 .* sin.(range(0, 2π, length = 50) .+ ch_i)

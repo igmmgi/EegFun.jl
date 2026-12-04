@@ -132,11 +132,11 @@ function plot_topography_stats(
 )
     topo_data in (:tvalues, :beta, :difference) || @minimal_error("topo_data must be :tvalues, :beta, or :difference, got :$topo_data")
     c_idx = _resolve_lmm_coef_idx(result, something(coef_idx, coef))
-    isnothing(result.epochs) &&
-        @minimal_error("plot_topography_stats needs a layout: use a result from the EpochData method of fit_mass_lmm.")
+    isnothing(result.layout) &&
+        @minimal_error("plot_topography_stats needs a layout: pass `layout` to fit_mass_lmm or use the EpochData method.")
 
     bins, bin_time_labels = _select_topo_time_bins(result.time_points, interval_selection, n_topos)
-    layout, _, layout_to_elec_idx = _prepare_stats_topo_layout(result.epochs.layout, result.channels)
+    layout, _, layout_to_elec_idx = _prepare_stats_topo_layout(result.layout, result.channels)
 
     z_matrix = _lmm_stat_slice(result, c_idx)
     val_matrix = topo_data === :tvalues ? z_matrix : @view(result.beta[:, :, c_idx])

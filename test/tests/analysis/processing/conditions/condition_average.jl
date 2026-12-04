@@ -12,7 +12,7 @@ using EegFun
 
     run_batch_jld2_contract_tests!(
         (pat; kwargs...) -> EegFun.condition_average(pat, [[1, 2], [3, 4]]; kwargs...);
-        make_data = p -> [EegFun.create_test_erp_data(participant = p, condition = c) for c = 1:4],
+        make_data = p -> [EegFun._create_test_erp_data(participant = p, condition = c) for c = 1:4],
         pattern = "erps_unrejected",
         n_participants = 3,
         supports_condition_selection = false,
@@ -24,11 +24,11 @@ using EegFun
     mktempdir() do test_dir
         jldsave(
             joinpath(test_dir, "1_erps_unrejected.jld2");
-            data = [EegFun.create_test_erp_data(participant = 1, condition = c) for c = 1:4],
+            data = [EegFun._create_test_erp_data(participant = 1, condition = c) for c = 1:4],
         )
         jldsave(
             joinpath(test_dir, "99_erps_unrejected.jld2");
-            data = [EegFun.create_test_erp_data(participant = 99, condition = c) for c = 1:2],
+            data = [EegFun._create_test_erp_data(participant = 99, condition = c) for c = 1:2],
         )
 
         out_dir = joinpath(test_dir, "out")
@@ -44,7 +44,7 @@ end
 @testset "In-Memory Average Conditions" begin
 
     @testset "Basic average wave" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         avg = EegFun.condition_average(erps, [[1, 2]])
 
@@ -55,10 +55,10 @@ end
 
     @testset "Multiple average groups" begin
         erps = [
-            EegFun.create_test_erp_data(condition = 1),
-            EegFun.create_test_erp_data(condition = 2),
-            EegFun.create_test_erp_data(condition = 3),
-            EegFun.create_test_erp_data(condition = 4),
+            EegFun._create_test_erp_data(condition = 1),
+            EegFun._create_test_erp_data(condition = 2),
+            EegFun._create_test_erp_data(condition = 3),
+            EegFun._create_test_erp_data(condition = 4),
         ]
 
         avg = EegFun.condition_average(erps, [[1, 2], [3, 4]])
@@ -70,9 +70,9 @@ end
 
     @testset "Average all conditions" begin
         erps = [
-            EegFun.create_test_erp_data(condition = 1),
-            EegFun.create_test_erp_data(condition = 2),
-            EegFun.create_test_erp_data(condition = 3),
+            EegFun._create_test_erp_data(condition = 1),
+            EegFun._create_test_erp_data(condition = 2),
+            EegFun._create_test_erp_data(condition = 3),
         ]
 
         avg = EegFun.condition_average(erps, [[1, 2, 3]])
@@ -82,7 +82,7 @@ end
     end
 
     @testset "Data integrity" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         avg = EegFun.condition_average(erps, [[1, 2]])
 
@@ -96,7 +96,7 @@ end
     end
 
     @testset "Metadata preservation" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         avg = EegFun.condition_average(erps, [[1, 2]])
 
@@ -106,7 +106,7 @@ end
     end
 
     @testset "Missing condition skipping" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         # Group [3, 4] should be skipped, but [1, 2] should succeed
         avg = EegFun.condition_average(erps, [[1, 2], [3, 4]])
@@ -116,15 +116,15 @@ end
     end
 
     @testset "All conditions missing" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         # No valid groups → should throw
         @test_throws Exception EegFun.condition_average(erps, [[5, 6]])
     end
 
     @testset "Non-contiguous .condition numbers matched by .condition field" begin
-        e2 = EegFun.create_test_erp_data(condition = 2)
-        e5 = EegFun.create_test_erp_data(condition = 5)
+        e2 = EegFun._create_test_erp_data(condition = 2)
+        e5 = EegFun._create_test_erp_data(condition = 5)
         e2.data.Ch1 .= 10.0
         e5.data.Ch1 .= 30.0
         avg = EegFun.condition_average([e2, e5], [[2, 5]])
@@ -137,8 +137,8 @@ end
 
     @testset "Basic average" begin
         tfs = [
-            EegFun.create_test_tf_data(condition = 1, condition_name = "cond_1"),
-            EegFun.create_test_tf_data(condition = 2, condition_name = "cond_2"),
+            EegFun._create_test_tf_data(condition = 1, condition_name = "cond_1"),
+            EegFun._create_test_tf_data(condition = 2, condition_name = "cond_2"),
         ]
 
         avg = EegFun.condition_average(tfs, [[1, 2]])
@@ -151,10 +151,10 @@ end
 
     @testset "Multiple average groups" begin
         tfs = [
-            EegFun.create_test_tf_data(condition = 1),
-            EegFun.create_test_tf_data(condition = 2),
-            EegFun.create_test_tf_data(condition = 3),
-            EegFun.create_test_tf_data(condition = 4),
+            EegFun._create_test_tf_data(condition = 1),
+            EegFun._create_test_tf_data(condition = 2),
+            EegFun._create_test_tf_data(condition = 3),
+            EegFun._create_test_tf_data(condition = 4),
         ]
 
         avg = EegFun.condition_average(tfs, [[1, 2], [3, 4]])
@@ -166,9 +166,9 @@ end
 
     @testset "Average all conditions" begin
         tfs = [
-            EegFun.create_test_tf_data(condition = 1),
-            EegFun.create_test_tf_data(condition = 2),
-            EegFun.create_test_tf_data(condition = 3),
+            EegFun._create_test_tf_data(condition = 1),
+            EegFun._create_test_tf_data(condition = 2),
+            EegFun._create_test_tf_data(condition = 3),
         ]
 
         avg = EegFun.condition_average(tfs, [[1, 2, 3]])
@@ -179,8 +179,8 @@ end
 
     @testset "Power data integrity" begin
         tfs = [
-            EegFun.create_test_tf_data(condition = 1, power_offset = 4.0, noise = 0.0),
-            EegFun.create_test_tf_data(condition = 2, power_offset = 6.0, noise = 0.0),
+            EegFun._create_test_tf_data(condition = 1, power_offset = 4.0, noise = 0.0),
+            EegFun._create_test_tf_data(condition = 2, power_offset = 6.0, noise = 0.0),
         ]
 
         avg = EegFun.condition_average(tfs, [[1, 2]])
@@ -192,7 +192,7 @@ end
     end
 
     @testset "Phase data integrity (circular mean)" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         avg = EegFun.condition_average(tfs, [[1, 2]])
 
@@ -205,8 +205,8 @@ end
         end
 
         # Wrap-around test: averaging +0.9π and -0.9π yields ±π (NOT 0.0!)
-        tf_pos = EegFun.create_test_tf_data(condition = 1)
-        tf_neg = EegFun.create_test_tf_data(condition = 2)
+        tf_pos = EegFun._create_test_tf_data(condition = 1)
+        tf_neg = EegFun._create_test_tf_data(condition = 2)
         tf_pos.data_phase.Ch1 .= 0.9 * π
         tf_neg.data_phase.Ch1 .= -0.9 * π
         avg_wrap = EegFun.condition_average([tf_pos, tf_neg], [[1, 2]])
@@ -214,7 +214,7 @@ end
     end
 
     @testset "Metadata preservation" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         avg = EegFun.condition_average(tfs, [[1, 2]])
 
@@ -229,7 +229,7 @@ end
     end
 
     @testset "Missing condition skipping" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         # Group [3, 4] should be skipped, but [1, 2] should succeed
         avg = EegFun.condition_average(tfs, [[1, 2], [3, 4]])
@@ -239,7 +239,7 @@ end
     end
 
     @testset "All conditions missing" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         # No valid groups → should throw
         @test_throws Exception EegFun.condition_average(tfs, [[5, 6]])
@@ -253,10 +253,10 @@ end
         # Create test TF files
         for participant = 1:2
             tfs = [
-                EegFun.create_test_tf_data(participant = participant, condition = 1),
-                EegFun.create_test_tf_data(participant = participant, condition = 2),
-                EegFun.create_test_tf_data(participant = participant, condition = 3),
-                EegFun.create_test_tf_data(participant = participant, condition = 4),
+                EegFun._create_test_tf_data(participant = participant, condition = 1),
+                EegFun._create_test_tf_data(participant = participant, condition = 2),
+                EegFun._create_test_tf_data(participant = participant, condition = 3),
+                EegFun._create_test_tf_data(participant = participant, condition = 4),
             ]
 
             file_path = joinpath(test_dir, "$(participant)_tf_morlet.jld2")
@@ -299,18 +299,18 @@ end
 
     @testset "Multi-participant in-memory Vector{ErpData}" begin
         mp = [
-            EegFun.create_test_erp_data(participant = 1, condition = 1),
-            EegFun.create_test_erp_data(participant = 1, condition = 2),
-            EegFun.create_test_erp_data(participant = 2, condition = 1),
-            EegFun.create_test_erp_data(participant = 2, condition = 2),
+            EegFun._create_test_erp_data(participant = 1, condition = 1),
+            EegFun._create_test_erp_data(participant = 1, condition = 2),
+            EegFun._create_test_erp_data(participant = 2, condition = 1),
+            EegFun._create_test_erp_data(participant = 2, condition = 2),
         ]
         avgs = EegFun.condition_average(mp, [[1, 2]])
         @test length(avgs) == 2
         @test [a.file for a in avgs] == [mp[1].file, mp[3].file]
 
         # Derived extra float channels (e.g. :vEOG) are averaged & duplicates deduplicated without mutating caller input
-        e1 = EegFun.create_test_erp_data(participant = 1, condition = 1)
-        e2 = EegFun.create_test_erp_data(participant = 1, condition = 2)
+        e1 = EegFun._create_test_erp_data(participant = 1, condition = 1)
+        e2 = EegFun._create_test_erp_data(participant = 1, condition = 2)
         e1.data[!, :vEOG] = fill(10.0, nrow(e1.data))
         e2.data[!, :vEOG] = fill(30.0, nrow(e2.data))
         in_groups = [[1, 1, 2]]

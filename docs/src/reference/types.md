@@ -67,10 +67,21 @@ EegFun.StatsResult
 EegFun.PermutationResult
 EegFun.AnalyticResult
 EegFun.LmmStatsResult
+EegFun.TestInfo
+EegFun.ClusterInfo
+EegFun.Cluster
+EegFun.Clusters
+EegFun.StatMatrix
+EegFun.Masks
+EegFun.PermutationDistribution
 EegFun.TFStatisticalData
 EegFun.TFStatsResult
 EegFun.TFClusterPermutationResult
 EegFun.TFAnalyticResult
+EegFun.TFCluster
+EegFun.TFClusters
+EegFun.TFStatMatrix
+EegFun.TFMasks
 ```
 
 ## Decoding & RSA Types

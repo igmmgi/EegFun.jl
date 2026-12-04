@@ -171,98 +171,6 @@ function erp_measurements(
     return ErpMeasurementsResult(combined, analysis_type_str, analysis_interval, baseline_interval)
 end
 
-"""
-    erp_measurements!(dat::Union{ErpData,EpochData}, analysis_type; kwargs...)
-    erp_measurements!(data::AbstractVector{<:Union{ErpData,EpochData}}, analysis_type; kwargs...)
-
-In-place mutating version of [`erp_measurements`](@ref); applies `baseline_interval` and condition metadata columns in place and returns raw `NamedTuple` row(s).
-"""
-function erp_measurements!(
-    dat::Union{ErpData,EpochData},
-    analysis_type::Union{AbstractString,Symbol};
-    analysis_interval::Interval = times(),
-    baseline_interval::Interval = nothing,
-    channel_selection = channels(),
-    participant::Int = 0,
-    average_channels::Bool = false,
-    include_extra::Bool = false,
-    kwargs...,
-)
-    analysis_type_str = string(analysis_type)
-    measurement_kwargs = _merge_plot_kwargs(ERP_MEASUREMENTS_KWARGS, kwargs)
-    spec = _validate_measurement_params(analysis_type_str, analysis_interval, measurement_kwargs)
-
-    selected_channels = get_selected_channels(dat, channel_selection, include_meta = false, include_extra = include_extra)
-    if isempty(selected_channels)
-        @minimal_warning "No channels selected"
-        return nothing
-    end
-    all_channels = include_extra ? union(channel_labels(dat), selected_channels) : channel_labels(dat)
-
-    dfs = dat isa ErpData ? [dat.data] : dat.data
-    _apply_baseline_correction!(dfs, baseline_interval, all_channels)
-    for df in dfs
-        hasproperty(df, :condition) || insertcols!(df, 1, :condition => dat.condition)
-        hasproperty(df, :condition_name) || insertcols!(df, 2, :condition_name => dat.condition_name)
-    end
-
-    res_df = _extract_measurements_df(
-        dat,
-        analysis_type_str,
-        spec;
-        analysis_interval = analysis_interval,
-        baseline_interval = baseline_interval,
-        channel_selection = channel_selection,
-        participant = participant,
-        average_channels = average_channels,
-        include_extra = include_extra,
-        apply_baseline = false,
-    )
-    isnothing(res_df) && return nothing
-    rows = Tables.rowtable(res_df)
-    return dat isa ErpData ? only(rows) : rows
-end
-
-function erp_measurements!(
-    data::AbstractVector{<:Union{ErpData,EpochData}},
-    analysis_type::Union{AbstractString,Symbol};
-    analysis_interval::Interval = times(),
-    baseline_interval::Interval = nothing,
-    channel_selection = channels(),
-    participant::Int = 0,
-    average_channels::Bool = false,
-    include_extra::Bool = false,
-    kwargs...,
-)
-    if isempty(data)
-        measurement_kwargs = _merge_plot_kwargs(ERP_MEASUREMENTS_KWARGS, kwargs)
-        _validate_measurement_params(string(analysis_type), analysis_interval, measurement_kwargs)
-        return nothing
-    end
-
-    all_results = NamedTuple[]
-    for dat in data
-        result = erp_measurements!(
-            dat,
-            analysis_type;
-            analysis_interval = analysis_interval,
-            baseline_interval = baseline_interval,
-            channel_selection = channel_selection,
-            participant = participant,
-            average_channels = average_channels,
-            include_extra = include_extra,
-            kwargs...,
-        )
-        isnothing(result) && continue
-        if result isa AbstractVector
-            append!(all_results, result)
-        else
-            push!(all_results, result)
-        end
-    end
-    return isempty(all_results) ? nothing : all_results
-end
-
 function erp_measurements(
     file_pattern::String,
     analysis_type::Union{AbstractString,Symbol};
@@ -829,6 +737,32 @@ function _extract_measurements_df(
     if hasproperty(dfs[rows[1].idx], :epoch)
         out_df[!, :epoch] = [dfs[rs.idx][1, :epoch] for rs in rows]
     end
+    if dat isa EpochData
+        sig_and_std = Set{Symbol}((
+            :time,
+            :sample,
+            :trigger,
+            :trigger_info,
+            :file,
+            :participant,
+            :condition,
+            :condition_name,
+            :epoch,
+            :vEOG,
+            :hEOG,
+            :VEOG,
+            :HEOG,
+            :EOG,
+            :ECG,
+        ))
+        union!(sig_and_std, channel_labels(dat), selected_channels)
+        for col in propertynames(dfs[rows[1].idx])
+            col in sig_and_std && continue
+            startswith(string(col), "is_") && continue
+            all(rs -> hasproperty(dfs[rs.idx], col) && allequal(dfs[rs.idx][!, col]), rows) || continue
+            out_df[!, col] = [dfs[rs.idx][1, col] for rs in rows]
+        end
+    end
     out_df[!, :analysis_type] = fill(analysis_type_str, n_valid)
     bl_starts = Union{Float64,Missing}[rs.bl_start for rs in rows]
     bl_ends = Union{Float64,Missing}[rs.bl_end for rs in rows]
@@ -848,13 +782,30 @@ function _extract_measurements_df(
     chan_buf = Float64[]
 
     if average_channels
-        dv_col = zeros(Float64, n_valid)
-        tmp_col = Vector{Float64}(undef, n_valid)
-        for ch in selected_channels
-            _fill_channel_measurements!(tmp_col, dfs, rows, time_vecs, ch, spec, apply_baseline, chan_buf)
-            dv_col .+= tmp_col
+        dv_col = Vector{Float64}(undef, n_valid)
+        n_sel = length(selected_channels)
+        inv_nsel = 1.0 / n_sel
+        for (r, rs) in enumerate(rows)
+            df_r = dfs[rs.idx]
+            n_w = length(rs.t_range)
+            resize!(chan_buf, n_w)
+            fill!(chan_buf, 0.0)
+            offset = first(rs.t_range) - 1
+            b_mean = 0.0
+            has_bl = apply_baseline && !isempty(rs.bl_range)
+            for ch in selected_channels
+                raw_col = df_r[!, ch]
+                has_bl && (b_mean += mean(@view raw_col[rs.bl_range]))
+                @inbounds for j = 1:n_w
+                    chan_buf[j] += Float64(raw_col[offset+j])
+                end
+            end
+            b_mean *= inv_nsel
+            @inbounds @simd for j = 1:n_w
+                chan_buf[j] = chan_buf[j] * inv_nsel - b_mean
+            end
+            dv_col[r] = _eval_channel_measurement(chan_buf, @view(time_vecs[r][rs.t_range]), spec, :dv_channels)
         end
-        dv_col ./= length(selected_channels)
         out_df[!, :dv_channels] = dv_col
     else
         for ch in selected_channels

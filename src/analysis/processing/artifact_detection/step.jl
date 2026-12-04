@@ -71,8 +71,12 @@ function _is_step_value!(mask::AbstractVector{Bool}, signal::AbstractVector{<:Re
     n = length(signal)
     length(mask) == n || @minimal_error("Mask and signal must have the same length (mask: $(length(mask)), signal: $n)")
     n == 0 && return nothing
-    mask[1] = false
-    @views mask[2:n] .= abs.(signal[2:n] .- signal[1:(n-1)]) .> threshold
+    mask[1] = !isfinite(signal[1])
+    @inbounds for i = 2:n
+        s_curr = signal[i]
+        s_prev = signal[i-1]
+        mask[i] = !isfinite(s_curr) || !isfinite(s_prev) || (abs(s_curr - s_prev) > threshold)
+    end
     return nothing
 end
 

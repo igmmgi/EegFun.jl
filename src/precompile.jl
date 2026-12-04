@@ -215,8 +215,8 @@ PrecompileTools.@compile_workload begin
             EegFun.permutation_test(prep_stats; n_permutations = 2, cluster_type = :temporal, rng = Random.Xoshiro(42))
 
             # 14. Decoding & RSA
-            ep_c1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 4, n_channels = 3, n = 20, fs = 1000, seed = 42)
-            ep_c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 4, n_channels = 3, n = 20, fs = 1000, seed = 43)
+            ep_c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 4, n_channels = 3, n = 20, fs = 1000, seed = 42)
+            ep_c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 4, n_channels = 3, n = 20, fs = 1000, seed = 43)
             EegFun.decode_libsvm([ep_c1, ep_c2]; n_iterations = 2, n_folds = 2, show_progress = false, rng = Random.Xoshiro(42))
             EegFun.rsa([ep_c1, ep_c2])
         else

@@ -7,8 +7,8 @@ using Random
 
 @testset "GPU Kernel Execution via KernelAbstractions CPU Backend" begin
     # 1. Verify graceful CPU fallback when use_gpu = true and no GPU backend is active
-    c_dat = EegFun.create_test_continuous_data(n = 200, fs = 200, n_channels = 3, seed = 42)
-    ep_dat = EegFun.create_test_epoch_data(n = 64, fs = 128, n_epochs = 4, n_channels = 2, seed = 42)
+    c_dat = EegFun._create_test_continuous_data(n = 200, fs = 200, n_channels = 3, seed = 42)
+    ep_dat = EegFun._create_test_epoch_data(n = 64, fs = 128, n_epochs = 4, n_channels = 2, seed = 42)
 
     if !EegFun.is_gpu_available()
         ica_fb =
@@ -77,7 +77,7 @@ using Random
 
         # 2c. ERP Permutation Statistics GPU kernels (paired & independent)
         @testset "Permutation Statistics GPU kernels" begin
-            layout = EegFun.create_test_layout(n_channels = 3, layout_type = :topo)
+            layout = EegFun._create_test_layout(n_channels = 3, layout_type = :topo)
             chs = layout.data.label[1:3]
             layout = EegFun.subset_layout(layout; channel_selection = EegFun.channels(chs))
             EegFun.get_neighbors_xy!(layout, 1.5)

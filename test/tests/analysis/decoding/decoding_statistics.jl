@@ -15,8 +15,8 @@ using EegFun
         Random.seed!(400)  # Seed once — each participant gets different random data
         decoded_list = EegFun.DecodedData[]
         for p = 1:n_participants
-            cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 16, n_channels = 3, n = 20, fs = 1000)
-            cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 16, n_channels = 3, n = 20, fs = 1000)
+            cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 16, n_channels = 3, n = 20, fs = 1000)
+            cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 16, n_channels = 3, n = 20, fs = 1000)
             decoded = EegFun.decode_libsvm([cond1, cond2]; n_iterations = n_iterations, n_folds = n_folds, show_progress = false)
             push!(decoded_list, decoded)
         end
@@ -198,9 +198,9 @@ using EegFun
             @test loaded_dec.t_statistics == r1.t_statistics
 
             erps_p1 =
-                [EegFun.create_test_erp_data(participant = 1, condition = 1), EegFun.create_test_erp_data(participant = 1, condition = 2)]
+                [EegFun._create_test_erp_data(participant = 1, condition = 1), EegFun._create_test_erp_data(participant = 1, condition = 2)]
             erps_p2 =
-                [EegFun.create_test_erp_data(participant = 2, condition = 1), EegFun.create_test_erp_data(participant = 2, condition = 2)]
+                [EegFun._create_test_erp_data(participant = 2, condition = 1), EegFun._create_test_erp_data(participant = 2, condition = 2)]
             p1_path = joinpath(tmpd, "1_erps.jld2")
             p2_path = joinpath(tmpd, "2_erps.jld2")
             jldsave(p1_path; data = erps_p1)

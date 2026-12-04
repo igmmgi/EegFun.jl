@@ -168,7 +168,7 @@ using OrderedCollections
             @test neg_fn([1, 3, 5])(ids) == [false, true, false, true, false] && neg_fn(2)(ids) == [true, false, true, true, true]
         end
 
-        dvec = [EegFun.create_test_erp_data(condition = c) for c = 1:3]
+        dvec = [EegFun._create_test_erp_data(condition = c) for c = 1:3]
         @test EegFun.conditions("condition_1")(dvec) == [1] && EegFun.conditions(["condition_3", "condition_1"])(dvec) == [3, 1]
         @test EegFun.conditions_not("condition_1")(dvec) == [false, true, true]
         @test EegFun.conditions_not(["condition_1", "condition_2"])(dvec) == [false, false, true]
@@ -408,13 +408,13 @@ using OrderedCollections
         @test EegFun._have_same_structure(c1, c2)
 
         # rename_channel! on TimeFreqData and TimeFreqEpochData renames data_phase as well as data_power
-        tf = EegFun.create_test_tf_data(n_channels = 2)
+        tf = EegFun._create_test_tf_data(n_channels = 2)
         EegFun.rename_channel!(tf, Dict(:Ch1 => :Frontal))
         @test :Frontal in propertynames(tf.data_power)
         @test :Frontal in propertynames(tf.data_phase)
         @test :Ch1 ∉ propertynames(tf.data_phase)
 
-        tf_ep = EegFun.create_test_tf_epoch_data(n_channels = 2, n_epochs = 2)
+        tf_ep = EegFun._create_test_tf_epoch_data(n_channels = 2, n_epochs = 2)
         EegFun.rename_channel!(tf_ep, Dict(:Ch1 => :Frontal))
         @test all(df -> :Frontal in propertynames(df) && :Ch1 ∉ propertynames(df), tf_ep.data_power)
         @test all(df -> :Frontal in propertynames(df) && :Ch1 ∉ propertynames(df), tf_ep.data_phase)
@@ -424,8 +424,8 @@ using OrderedCollections
         c_flag.data[!, :is_extreme] = [true, false]
         @test EegFun._condition_channels(c_flag) == [:Fz, :Cz]
 
-        tf1 = EegFun.create_test_tf_data(condition = 1, n_channels = 1)
-        tf2 = EegFun.create_test_tf_data(condition = 2, n_channels = 1)
+        tf1 = EegFun._create_test_tf_data(condition = 1, n_channels = 1)
+        tf2 = EegFun._create_test_tf_data(condition = 2, n_channels = 1)
         tf1.data_phase[!, :Ch1] .= π - 0.1
         tf2.data_phase[!, :Ch1] .= -π + 0.1
         derived_diff = EegFun._derive_condition(

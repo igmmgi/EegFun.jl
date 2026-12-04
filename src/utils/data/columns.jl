@@ -1,6 +1,25 @@
 # Internal column classification helpers distinguishing EEG, extra, and metadata columns.
 
 ######################################
+######### Types & Constants ##########
+######################################
+
+const _KNOWN_META_COLS = Set{Symbol}((
+    :time,
+    :sample,
+    :trigger,
+    :trigger_info,
+    :epoch,
+    :condition,
+    :condition_name,
+    :file,
+    :participant,
+    :freq,
+    :trial,
+    :trial_id,
+))
+
+######################################
 ######### Internal Functions #########
 ######################################
 
@@ -34,27 +53,34 @@ function _channel_cols(layout_channels::AbstractVector{Symbol}, df::DataFrame)::
     return out
 end
 
-function _meta_cols(layout_channels::AbstractVector{Symbol}, df::DataFrame)::Vector{Symbol}
-    names_vec = propertynames(df)
-    isempty(layout_channels) && return names_vec
+@inline function _first_layout_col_pos(layout_channels::AbstractVector{Symbol}, df::DataFrame)::Int
     first_idx = typemax(Int)
     @inbounds for ch in layout_channels
         pos = DataFrames.columnindex(df, ch)
         (pos > 0 && pos < first_idx) && (first_idx = pos)
     end
-    return first_idx == typemax(Int) ? names_vec : resize!(names_vec, first_idx - 1)
+    return first_idx
+end
+
+@inline _is_meta_col(col::Symbol, pos::Int, first_idx::Int, df::DataFrame)::Bool =
+    (col in _KNOWN_META_COLS) || (pos < first_idx && !(eltype(df[!, pos]) <: AbstractFloat))
+
+function _meta_cols(layout_channels::AbstractVector{Symbol}, df::DataFrame)::Vector{Symbol}
+    names_vec = propertynames(df)
+    isempty(layout_channels) && return names_vec
+    first_idx = _first_layout_col_pos(layout_channels, df)
+    first_idx == typemax(Int) && return names_vec
+    ch_set = Set{Symbol}(layout_channels)
+    return Symbol[col for (pos, col) in enumerate(names_vec) if (col ∉ ch_set) && _is_meta_col(col, pos, first_idx, df)]
 end
 
 function _extra_cols(layout_channels::AbstractVector{Symbol}, df::DataFrame)::Vector{Symbol}
     isempty(layout_channels) && return Symbol[]
-    last_idx = 0
-    @inbounds for ch in layout_channels
-        pos = DataFrames.columnindex(df, ch)
-        pos > last_idx && (last_idx = pos)
-    end
-    (last_idx == 0 || last_idx >= ncol(df)) && return Symbol[]
+    first_idx = _first_layout_col_pos(layout_channels, df)
+    first_idx == typemax(Int) && return Symbol[]
     names_vec = propertynames(df)
-    return names_vec[(last_idx+1):end]
+    ch_set = Set{Symbol}(layout_channels)
+    return Symbol[col for (pos, col) in enumerate(names_vec) if (col ∉ ch_set) && !_is_meta_col(col, pos, first_idx, df)]
 end
 
 function _count_channels(layout_channels::AbstractVector{Symbol}, df::DataFrame)::Int

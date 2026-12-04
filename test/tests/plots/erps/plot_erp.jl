@@ -6,8 +6,8 @@ using CairoMakie
 using EegFun
 
 @testset "plot_erp" begin
-    dat = EegFun.create_test_erp_data(n_channels = 3)
-    dat2 = EegFun.create_test_erp_data(n_channels = 3, condition = 2)
+    dat = EegFun._create_test_erp_data(n_channels = 3)
+    dat2 = EegFun._create_test_erp_data(n_channels = 3, condition = 2)
 
     @testset "single ErpData" begin
         result = EegFun.plot_erp(dat; display_plot = false)
@@ -56,7 +56,7 @@ using EegFun
     @testset "plot_erp! and plot_erp_errorbar! kwargs & average_channels" begin
         p_erps = EegFun.ErpData[]
         for p = 1:3, c = 1:2
-            e = EegFun.create_test_erp_data(participant = p, condition = c, fs = 100, n_channels = 3, seed = 10 * p + c)
+            e = EegFun._create_test_erp_data(participant = p, condition = c, fs = 100, n_channels = 3, seed = 10 * p + c)
             # Pure between-participant intercept + deterministic condition effect -> zero within-subject variance
             for ch in (:Ch1, :Ch2, :Ch3)
                 e.data[!, ch] .= 50.0 * p + (c == 1 ? 2.0 : -2.0)
@@ -102,14 +102,14 @@ using EegFun
         @test length(multi_figs) == 3
 
         # plot_channel_spectrum excludes deleted channels still absent from DataFrame
-        cont = EegFun.create_test_continuous_data(n = 256, fs = 256, n_channels = 3)
+        cont = EegFun._create_test_continuous_data(n = 256, fs = 256, n_channels = 3)
         select!(cont.data, Not(:Ch3))
         spec_fig = EegFun.plot_channel_spectrum(cont; display_plot = false)
         @test spec_fig.fig isa Figure
     end
 
     @testset "plot_erp_filter_gui ContinuousData time origin & relative .jld2 input_dir" begin
-        cont_full = EegFun.create_test_continuous_data(n = 500, fs = 200, n_channels = 2)
+        cont_full = EegFun._create_test_continuous_data(n = 500, fs = 200, n_channels = 2)
         cont_sub = EegFun.subset(cont_full; interval_selection = EegFun.times(0.5, 1.5))
         gui_res = EegFun.plot_erp_filter_gui(cont_sub; display_plot = false)
         line_plots = filter(p -> p isa Makie.Lines, gui_res.axes[1].scene.plots)
@@ -121,8 +121,8 @@ using EegFun
         mktempdir() do tmpdir
             EegFun.save_data(joinpath(tmpdir, "single_erp.jld2"), [dat, dat2])
             p_erps = [
-                EegFun.create_test_erp_data(participant = p, condition = c, fs = 100, n_channels = 3, seed = 20 * p + c) for p = 1:3 for
-                c = 1:2
+                EegFun._create_test_erp_data(participant = p, condition = c, fs = 100, n_channels = 3, seed = 20 * p + c) for p = 1:3
+                for c = 1:2
             ]
             EegFun.save_data(joinpath(tmpdir, "group_erps.jld2"), p_erps)
 

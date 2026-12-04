@@ -8,7 +8,7 @@ using EegFun
 @testset "plot_topography_stats" begin
     dats = EegFun.ErpData[]
     for p = 1:3, c = 1:2
-        erp = EegFun.create_test_erp_data(participant = p, condition = c, n_channels = 6)
+        erp = EegFun._create_test_erp_data(participant = p, condition = c, n_channels = 6)
         erp.layout.data.inc = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0]
         erp.layout.data.azi = [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
         EegFun.polar_to_cartesian_xy!(erp.layout)

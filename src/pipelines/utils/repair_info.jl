@@ -113,6 +113,7 @@ function channel_repairable!(repair_info::ContinuousRepairInfo, bad_channels::Ve
         repair_info.skipped = Symbol[]
         return repair_info
     end
+    isnothing(layout.neighbors) && get_neighbors_xyz!(layout, 0.5)
 
     repairable_channels = check_channel_neighbors(bad_channels, layout)
     repair_info.repaired = repairable_channels

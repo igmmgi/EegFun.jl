@@ -124,7 +124,11 @@ function detect_bad_epochs_interactive(
 
     rejected = fill(false, n_total_epochs)
     if !isnothing(artifact_info)
-        if hasproperty(artifact_info, :rejected) && !isnothing(artifact_info.rejected)
+        if artifact_info isa EpochRejectionInfo
+            for ep in _unrepaired_rejected_epochs(artifact_info)
+                1 <= ep <= n_total_epochs && (rejected[ep] = true)
+            end
+        elseif hasproperty(artifact_info, :rejected) && !isnothing(artifact_info.rejected)
             for r in artifact_info.rejected
                 1 <= r.epoch <= n_total_epochs && (rejected[r.epoch] = true)
             end
@@ -197,6 +201,10 @@ rejected_indices = get_rejected_epochs(state)
 ```
 """
 get_rejected_epochs(state::EpochRejectionState)::Vector{Int} = findall(state.rejected)
+
+get_rejected_epochs(info::EpochRejectionInfo)::Vector{Int} = _unrepaired_rejected_epochs(info)
+
+get_rejected_epochs(infos::AbstractVector{<:EpochRejectionInfo})::Vector{Vector{Int}} = get_rejected_epochs.(infos)
 
 reject_epochs(dat::EpochData, state::EpochRejectionState)::EpochData = reject_epochs(dat, _to_rejection_info(state))
 

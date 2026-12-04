@@ -74,9 +74,14 @@ end
 Read an electrode layout CSV file and return a `Layout` object.
 """
 function read_layout(file::String)
-    !isfile(file) && @minimal_error "Cannot open file: $file"
-    @info "Reading layout from $file"
-    df = DataFrame(CSV.File(file; types = Dict(:label => Symbol)))
+    resolved = file
+    if !isfile(resolved) && isempty(dirname(resolved))
+        found = find_file(resolved, joinpath(pkgdir(EegFun), "resources", "layouts"))
+        !isnothing(found) && (resolved = found)
+    end
+    !isfile(resolved) && @minimal_error "Cannot open file: $file"
+    @info "Reading layout from $resolved"
+    df = DataFrame(CSV.File(resolved; types = Dict(:label => Symbol)))
     rename!(df, Symbol.(names(df)))
     return Layout(df, nothing, nothing, nothing)
 end
@@ -328,7 +333,7 @@ subset_layout!(dat::EegFunData; kwargs...) = (subset_layout!(dat.layout; kwargs.
 ######### Internal Functions #########
 ######################################
 
-@inline _any_nonzero(v::AbstractVector) = any(!iszero, v)
+@inline _any_nonzero(v::AbstractVector) = any(x -> isfinite(x) && !iszero(x), v)
 
 function _ensure_coordinates_2d!(layout::Layout)
     if !has_2d_coords(layout)

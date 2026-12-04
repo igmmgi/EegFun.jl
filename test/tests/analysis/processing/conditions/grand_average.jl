@@ -11,7 +11,7 @@ using EegFun
         for p = 1:4
             jldsave(
                 joinpath(test_dir, "$(p)_erps_unrejected.jld2");
-                data = [EegFun.create_test_erp_data(participant = p, condition = c) for c = 1:3],
+                data = [EegFun._create_test_erp_data(participant = p, condition = c) for c = 1:3],
             )
         end
 
@@ -74,7 +74,7 @@ using EegFun
             conds = p <= 2 ? (1, 2) : (1,)
             jldsave(
                 joinpath(diff_dir, "$(p)_erps_unrejected.jld2");
-                data = [EegFun.create_test_erp_data(participant = p, condition = c) for c in conds],
+                data = [EegFun._create_test_erp_data(participant = p, condition = c) for c in conds],
             )
         end
         out_dc = joinpath(diff_dir, "out")
@@ -89,12 +89,12 @@ end
     @testset "Basic in-memory TF grand average" begin
         # Create TF data for multiple "participants" with same condition
         tfs = [
-            EegFun.create_test_tf_data(participant = 1, condition = 1),
-            EegFun.create_test_tf_data(participant = 2, condition = 1),
-            EegFun.create_test_tf_data(participant = 3, condition = 1),
-            EegFun.create_test_tf_data(participant = 1, condition = 2),
-            EegFun.create_test_tf_data(participant = 2, condition = 2),
-            EegFun.create_test_tf_data(participant = 3, condition = 2),
+            EegFun._create_test_tf_data(participant = 1, condition = 1),
+            EegFun._create_test_tf_data(participant = 2, condition = 1),
+            EegFun._create_test_tf_data(participant = 3, condition = 1),
+            EegFun._create_test_tf_data(participant = 1, condition = 2),
+            EegFun._create_test_tf_data(participant = 2, condition = 2),
+            EegFun._create_test_tf_data(participant = 3, condition = 2),
         ]
 
         grand_avgs = EegFun.grand_average(tfs)
@@ -108,7 +108,7 @@ end
     end
 
     @testset "Structure preservation" begin
-        tfs = [EegFun.create_test_tf_data(participant = 1, condition = 1), EegFun.create_test_tf_data(participant = 2, condition = 1)]
+        tfs = [EegFun._create_test_tf_data(participant = 1, condition = 1), EegFun._create_test_tf_data(participant = 2, condition = 1)]
 
         grand_avgs = EegFun.grand_average(tfs)
 
@@ -131,8 +131,8 @@ end
 
     @testset "Power data is averaged" begin
         # Create TF data with known power offsets
-        tf1 = EegFun.create_test_tf_data(participant = 1, condition = 1, power_offset = 4.0, noise = 0.0)
-        tf2 = EegFun.create_test_tf_data(participant = 2, condition = 1, power_offset = 8.0, noise = 0.0)
+        tf1 = EegFun._create_test_tf_data(participant = 1, condition = 1, power_offset = 4.0, noise = 0.0)
+        tf2 = EegFun._create_test_tf_data(participant = 2, condition = 1, power_offset = 8.0, noise = 0.0)
 
         grand_avgs = EegFun.grand_average([tf1, tf2])
 
@@ -147,12 +147,12 @@ end
 
     @testset "Condition selection" begin
         tfs = [
-            EegFun.create_test_tf_data(participant = 1, condition = 1),
-            EegFun.create_test_tf_data(participant = 2, condition = 1),
-            EegFun.create_test_tf_data(participant = 1, condition = 2),
-            EegFun.create_test_tf_data(participant = 2, condition = 2),
-            EegFun.create_test_tf_data(participant = 1, condition = 3),
-            EegFun.create_test_tf_data(participant = 2, condition = 3),
+            EegFun._create_test_tf_data(participant = 1, condition = 1),
+            EegFun._create_test_tf_data(participant = 2, condition = 1),
+            EegFun._create_test_tf_data(participant = 1, condition = 2),
+            EegFun._create_test_tf_data(participant = 2, condition = 2),
+            EegFun._create_test_tf_data(participant = 1, condition = 3),
+            EegFun._create_test_tf_data(participant = 2, condition = 3),
         ]
 
         grand_avgs = EegFun.grand_average(tfs, condition_selection = EegFun.conditions([1, 3]))
@@ -164,7 +164,7 @@ end
 
     @testset "Single participant skipped" begin
         tfs = [
-            EegFun.create_test_tf_data(participant = 1, condition = 1),
+            EegFun._create_test_tf_data(participant = 1, condition = 1),
             # Only 1 participant for condition 1 → should skip
         ]
 
@@ -179,10 +179,10 @@ end
 
     @testset "In-memory ERP grand average" begin
         erps = [
-            EegFun.create_test_erp_data(participant = 1, condition = 1),
-            EegFun.create_test_erp_data(participant = 2, condition = 1),
-            EegFun.create_test_erp_data(participant = 1, condition = 2),
-            EegFun.create_test_erp_data(participant = 2, condition = 2),
+            EegFun._create_test_erp_data(participant = 1, condition = 1),
+            EegFun._create_test_erp_data(participant = 2, condition = 1),
+            EegFun._create_test_erp_data(participant = 1, condition = 2),
+            EegFun._create_test_erp_data(participant = 2, condition = 2),
         ]
         grand_avgs = EegFun.grand_average(erps)
         @test length(grand_avgs) == 2
@@ -193,7 +193,7 @@ end
     @testset "Batch TF grand average" begin
         tf_test_dir = mktempdir()
         for p = 1:3
-            tfs = [EegFun.create_test_tf_data(participant = p, condition = 1), EegFun.create_test_tf_data(participant = p, condition = 2)]
+            tfs = [EegFun._create_test_tf_data(participant = p, condition = 1), EegFun._create_test_tf_data(participant = p, condition = 2)]
             jldsave(joinpath(tf_test_dir, "$(p)_tf_data.jld2"); data = tfs)
         end
 
@@ -214,8 +214,8 @@ end
         nc_dir = mktempdir()
         nc_out = joinpath(nc_dir, "out")
         for p = 1:2
-            e2 = EegFun.create_test_erp_data(participant = p, condition = 2)
-            e5 = EegFun.create_test_erp_data(participant = p, condition = 5)
+            e2 = EegFun._create_test_erp_data(participant = p, condition = 2)
+            e5 = EegFun._create_test_erp_data(participant = p, condition = 5)
             e2.data.Ch1 .= 10.0 * p
             e5.data.Ch1 .= 100.0 * p
             jldsave(joinpath(nc_dir, "$(p)_erps_nc.jld2"); data = [e2, e5])

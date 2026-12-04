@@ -162,6 +162,11 @@ function _pipeline_setup(config::String, base_dir::String, dry_run::Bool, output
     !check_files_exist(raw_data_files) && @minimal_error "Missing raw data files requested within TOML file!"
     isempty(raw_data_files) &&
         @minimal_error "No files found in '$input_directory' matching pattern '$(files_cfg.input.raw_data_files)'. Check the 'directory' and 'raw_data_files' settings in your pipeline.toml."
+    stems = basename_without_ext.(raw_data_files)
+    if length(stems) != length(unique(stems))
+        dup_stems = unique([s for s in stems if count(==(s), stems) > 1])
+        @minimal_error "Duplicate raw file basenames detected ($(join(dup_stems, ", "))); output files in '$output_directory' would overwrite each other."
+    end
     @info "Found $(length(raw_data_files)) files: $(_print_vector(basename.(raw_data_files)))"
 
     !isfile(epoch_condition_file) && @minimal_error "File missing: $epoch_condition_file"
@@ -230,12 +235,13 @@ function _pipeline_process_file!(
 
     @info section("Initial Epoch Extraction (Pre-ICA)")
     epochs_raw = extract_epochs(dat, epoch_cfgs, (preprocess_cfg.epoch_start, preprocess_cfg.epoch_end))
-    erps_raw = average_epochs(epochs_raw)
 
     files_cfg.output.save_epoch_data_raw &&
         _save_pipeline_jld2(output_directory, data_file, "_epochs_raw", epochs_raw, "Saving epoch data (original)")
-    files_cfg.output.save_erp_data_raw &&
-        _save_pipeline_jld2(output_directory, data_file, "_erps_raw", erps_raw, "Saving ERP data (original)")
+    if files_cfg.output.save_erp_data_raw
+        erps_raw = _safe_average_epochs(epochs_raw)
+        !isempty(erps_raw) && _save_pipeline_jld2(output_directory, data_file, "_erps_raw", erps_raw, "Saving ERP data (original)")
+    end
 
     component_artifacts = _pipeline_ica!(dat, preprocess_cfg, continuous_repair_info, output_directory, data_file, files_cfg)
 
@@ -558,7 +564,8 @@ function _pipeline_ica!(
 
     @info subsection("Running ICA")
     n_repaired = isnothing(continuous_repair_info) ? 0 : length(continuous_repair_info.repaired)
-    n_ref = _ica_reference_rank_deficit(dat_ica, preprocess_cfg.reference_channel)
+    eff_ref = preprocess_cfg.reference_channel != :none ? preprocess_cfg.reference_channel : dat_ica.analysis_info.reference
+    n_ref = _ica_reference_rank_deficit(dat_ica, eff_ref)
     n_comps = max(1, n_channels(dat_ica) - n_repaired - n_ref)
 
     ica = run_ica(
@@ -674,12 +681,17 @@ function _pipeline_epoch_and_reject!(
             interval_selection = rej_interval,
             name = "rejection_step1",
         )
-        channel_repairable!(rejection_info_step1, epochs[1].layout)
+        preprocess_cfg.channel_repair_method == :neighbor_interpolation && channel_repairable!(rejection_info_step1, epochs[1].layout)
         @info ""
         @info rejection_info_step1
 
         @info section("Channel Repair per Epoch")
-        repair_artifacts!(epochs, rejection_info_step1; method = preprocess_cfg.channel_repair_method)
+        repair_artifacts!(
+            epochs,
+            rejection_info_step1;
+            method = preprocess_cfg.channel_repair_method,
+            max_repair_perc = preprocess_cfg.channel_repair_max_perc,
+        )
 
         @info subsection("Re-detecting artifacts after repair")
         rejection_info_step2 = detect_bad_epochs_automatic(
@@ -689,7 +701,7 @@ function _pipeline_epoch_and_reject!(
             interval_selection = rej_interval,
             name = "rejection_step2",
         )
-        channel_repairable!(rejection_info_step2, epochs[1].layout)
+        preprocess_cfg.channel_repair_method == :neighbor_interpolation && channel_repairable!(rejection_info_step2, epochs[1].layout)
         @info ""
         @info rejection_info_step2
 
@@ -713,8 +725,10 @@ function _pipeline_epoch_and_reject!(
         rejection_info_step2 = states isa AbstractVector ? _to_rejection_info(states) : [_to_rejection_info(states)]
     end
 
-    files_cfg.output.save_erp_data_corrected &&
-        _save_pipeline_jld2(output_directory, data_file, "_erps_corrected", average_epochs(epochs), "Saving ERP data (cleaned)")
+    if files_cfg.output.save_erp_data_corrected
+        erps_corr = _safe_average_epochs(epochs)
+        !isempty(erps_corr) && _save_pipeline_jld2(output_directory, data_file, "_erps_corrected", erps_corr, "Saving ERP data (cleaned)")
+    end
 
     @info subsection("Rejecting bad epochs")
     epochs = reject_epochs(epochs, rejection_info_step2)
@@ -737,8 +751,22 @@ function _pipeline_epoch_and_reject!(
     push!(all_epoch_counts, log_epochs_table(epochs_raw, epochs; title = "Epoch counts per condition (after repair and rejection):"))
 
     files_cfg.output.save_epoch_data && _save_pipeline_jld2(output_directory, data_file, "_epochs", epochs, "Saving epoch data (good)")
-    files_cfg.output.save_erp_data &&
-        _save_pipeline_jld2(output_directory, data_file, "_erps", average_epochs(epochs), "Saving ERP data (good)")
+    if files_cfg.output.save_erp_data
+        erps_good = _safe_average_epochs(epochs)
+        !isempty(erps_good) && _save_pipeline_jld2(output_directory, data_file, "_erps", erps_good, "Saving ERP data (good)")
+    end
 
     @info section("End of Processing")
+end
+
+function _safe_average_epochs(epochs::AbstractVector{<:EpochData})::Vector{ErpData}
+    out = ErpData[]
+    for ep in epochs
+        if isempty(ep.data)
+            @minimal_warning "Condition $(ep.condition) ($(ep.condition_name)) has 0 surviving epochs; skipping ERP average for this condition."
+        else
+            push!(out, average_epochs(ep))
+        end
+    end
+    return out
 end

@@ -10,7 +10,7 @@ using EegFun
 
     # Neighbor interpolation on ContinuousData
     @testset "neighbor_interpolation_continuous" begin
-        dat = EegFun.create_test_continuous_data(n = 100, n_channels = 4)
+        dat = EegFun._create_test_continuous_data(n = 100, n_channels = 4)
 
         # Add some layout coordinates for neighbor calculation (closer together)
         dat.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
@@ -37,7 +37,7 @@ using EegFun
 
     # Spherical spline on ContinuousData
     @testset "spherical_spline_continuous" begin
-        dat = EegFun.create_test_continuous_data(n = 100, n_channels = 4)
+        dat = EegFun._create_test_continuous_data(n = 100, n_channels = 4)
 
         # Add some layout coordinates for spherical spline
         dat.layout.data.x3 = [0.0, 1.0, 0.0, -1.0]
@@ -61,7 +61,7 @@ using EegFun
 
     # Non-mutating version
     @testset "non_mutating_version" begin
-        dat = EegFun.create_test_continuous_data(n = 100, n_channels = 4)
+        dat = EegFun._create_test_continuous_data(n = 100, n_channels = 4)
 
         # Add some layout coordinates (closer together)
         dat.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
@@ -91,7 +91,7 @@ using EegFun
 
     # EpochData with neighbor interpolation
     @testset "neighbor_interpolation_epoch" begin
-        dat = EegFun.create_test_epoch_data(n = 100, n_epochs = 3, n_channels = 4)
+        dat = EegFun._create_test_epoch_data(n = 100, n_epochs = 3, n_channels = 4)
 
         # Add some layout coordinates (closer together)
         dat.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
@@ -122,7 +122,7 @@ using EegFun
 
     # EpochData with spherical spline
     @testset "spherical_spline_epoch" begin
-        dat = EegFun.create_test_epoch_data(n = 100, n_epochs = 3, n_channels = 4)
+        dat = EegFun._create_test_epoch_data(n = 100, n_epochs = 3, n_channels = 4)
 
         # Add some layout coordinates (closer together)
         dat.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
@@ -150,7 +150,7 @@ using EegFun
 
     # Multiple channels repair
     @testset "multiple_channels" begin
-        dat = EegFun.create_test_continuous_data(n = 100, n_channels = 4)
+        dat = EegFun._create_test_continuous_data(n = 100, n_channels = 4)
 
         # Add some layout coordinates (closer together)
         dat.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
@@ -177,7 +177,7 @@ using EegFun
 
     # Error handling for unknown method
     @testset "error_handling" begin
-        dat = EegFun.create_test_continuous_data(n = 100, n_channels = 4)
+        dat = EegFun._create_test_continuous_data(n = 100, n_channels = 4)
 
         # Test unknown method
         @test_throws EegFun.EegFunError EegFun.repair_channels!(dat, [:Ch2], method = :unknown_method)
@@ -185,7 +185,7 @@ using EegFun
 
     # Custom parameters for spherical spline
     @testset "custom_parameters" begin
-        dat = EegFun.create_test_continuous_data(n = 100, n_channels = 4)
+        dat = EegFun._create_test_continuous_data(n = 100, n_channels = 4)
 
         # Add some layout coordinates (closer together)
         dat.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
@@ -204,7 +204,7 @@ using EegFun
 
     # Epoch selection for EpochData
     @testset "epoch_selection" begin
-        dat = EegFun.create_test_epoch_data(n = 100, n_epochs = 3, n_channels = 4)
+        dat = EegFun._create_test_epoch_data(n = 100, n_epochs = 3, n_channels = 4)
 
         # Add some layout coordinates (closer together)
         dat.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
@@ -227,8 +227,8 @@ using EegFun
     end
 
     @testset "Vector{<:EegData} methods" begin
-        dat1 = EegFun.create_test_continuous_data(n = 100, n_channels = 4)
-        dat2 = EegFun.create_test_continuous_data(n = 100, n_channels = 4)
+        dat1 = EegFun._create_test_continuous_data(n = 100, n_channels = 4)
+        dat2 = EegFun._create_test_continuous_data(n = 100, n_channels = 4)
         for d in [dat1, dat2]
             d.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
             d.layout.data.y3 = [0.1, 0.0, -0.1, 0.0]
@@ -251,7 +251,7 @@ using EegFun
     end
 
     @testset "String channels and AbstractVector views" begin
-        dat1 = EegFun.create_test_continuous_data(n = 100, n_channels = 4)
+        dat1 = EegFun._create_test_continuous_data(n = 100, n_channels = 4)
         dat1.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
         dat1.layout.data.y3 = [0.1, 0.0, -0.1, 0.0]
         dat1.layout.data.z3 = [0.0, 0.0, 0.0, 0.0]
@@ -313,7 +313,7 @@ using EegFun
         @test isempty(cont_allbad.analysis_info.repaired_channels)
 
         # 3. ErpData support for both :neighbor_interpolation and :spherical_spline
-        erp_dat = EegFun.create_test_erp_data(n_channels = 4, seed = 10)
+        erp_dat = EegFun._create_test_erp_data(n_channels = 4, seed = 10)
         erp_dat.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
         erp_dat.layout.data.y3 = [0.1, 0.0, -0.1, 0.0]
         erp_dat.layout.data.z3 = [0.0, 0.0, 0.0, 0.0]
@@ -331,7 +331,7 @@ using EegFun
         @test erp_sp.analysis_info.repaired_channels == [:Ch2]
 
         # 4. repair_channels!(dat, repair_info::ContinuousRepairInfo) defaults to repair_info.method
-        cdat_sp = EegFun.create_test_continuous_data(n = 80, n_channels = 4, seed = 21)
+        cdat_sp = EegFun._create_test_continuous_data(n = 80, n_channels = 4, seed = 21)
         cdat_sp.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
         cdat_sp.layout.data.y3 = [0.1, 0.0, -0.1, 0.0]
         cdat_sp.layout.data.z3 = [0.0, 0.0, 0.0, 0.0]

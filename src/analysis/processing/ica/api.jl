@@ -73,7 +73,7 @@ function run_ica(
     return _run_ica_algorithm(
         dat_for_ica,
         ica_layout,
-        filename(dat);
+        file_name(dat);
         n_components = n_components,
         algorithm = algorithm,
         params = prms,
@@ -131,7 +131,7 @@ function run_ica(
     return _run_ica_algorithm(
         concatenated_matrix,
         ica_layout,
-        filename(reference_epoch_data);
+        file_name(reference_epoch_data);
         n_components = n_components,
         algorithm = algorithm,
         params = prms,

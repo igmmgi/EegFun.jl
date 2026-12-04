@@ -154,6 +154,7 @@ end
 Returns the standard error of the mean difference over the analysis interval for ERP stats.
 """
 StatsAPI.stderror(res::StatsResult) =
+    res isa TFStatsResult ? @minimal_error("Standard error matrix is not stored on TFStatsResult.") :
     hasfield(typeof(res), :se) ? res.se :
     hasfield(typeof(res), :se_diff) ? res.se_diff : @minimal_error("Standard error not stored for this test type.")
 

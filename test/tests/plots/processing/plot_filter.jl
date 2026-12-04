@@ -5,7 +5,7 @@ using CairoMakie
 using EegFun
 
 @testset "plot_filter" begin
-    dat = EegFun.create_test_continuous_data(n_channels = 3)
+    dat = EegFun._create_test_continuous_data(n_channels = 3)
 
     @testset "plot_filter_response" begin
         # Creates a filter and plots response (IIR & FIR across filtfilt, filt_zerophase, filt)

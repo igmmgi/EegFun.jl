@@ -63,7 +63,7 @@ function read_data(filepath::AbstractString)::Union{EegFunData,Vector{<:EegFunDa
         @minimal_warning "File does not exist: $path"
         return nothing
     end
-    jldopen(path, "r") do file
+    jldopen(path, "r"; typemap = _eegfun_jld2_typemap) do file
         if haskey(file, "format_version")
             v = file["format_version"]
             if v > EEGFUN_FORMAT_VERSION
@@ -88,7 +88,7 @@ Find and load EEG data from `.jld2` files in `dirname(path_pattern)` whose names
 function read_all_data(path_pattern::AbstractString, @nospecialize(participant_selection = participants()))
     input_dir, pattern = _split_path_pattern(String(path_pattern))
     files = _find_batch_files(pattern, input_dir, participant_selection)
-    data = _read_all_data_core(EegData, files, input_dir)
+    data = _read_all_data_core(EegFunData, files, input_dir)
     isempty(data) && return data
     T = typeof(data[1])
     return all(x -> x isa T, data) ? Vector{T}(data) : data
@@ -149,6 +149,65 @@ function batch_process(
     return _log_batch_summary(results, output_dir)
 end
 
+function JLD2.rconvert(::Type{AnalysisInfo}, nt::NamedTuple)
+    rep = collect(Symbol, get(nt, :repaired_channels, Symbol[]))
+    return AnalysisInfo(;
+        reference = get(nt, :reference, :none),
+        hp_filter = Float64(get(nt, :hp_filter, 0.0)),
+        lp_filter = Float64(get(nt, :lp_filter, 0.0)),
+        sample_rate = Float64(get(nt, :sample_rate, 0.0)),
+        n_ica_components_removed = Int(get(nt, :n_ica_components_removed, 0)),
+        n_channels_repaired = Int(get(nt, :n_channels_repaired, length(rep))),
+        repaired_channels = rep,
+    )
+end
+
+function JLD2.rconvert(::Type{LmmStatsResult}, nt::NamedTuple)
+    tp = collect(Float64, nt.time_points)
+    default_sr = length(tp) > 1 && tp[2] > tp[1] ? 1.0 / (tp[2] - tp[1]) : 100.0
+    if hasproperty(nt, :epochs) && !hasproperty(nt, :layout)
+        ep = nt.epochs
+        fname = isnothing(ep) ? "LMM" : String(ep.file)
+        lay = isnothing(ep) ? nothing : ep.layout
+        sr = isnothing(ep) ? default_sr : Float64(ep.sample_rate)
+        ainfo = isnothing(ep) ? nothing : ep.analysis_info
+    else
+        fname = String(get(nt, :file, "LMM"))
+        lay = get(nt, :layout, nothing)
+        sr = Float64(get(nt, :sample_rate, default_sr))
+        ainfo = get(nt, :analysis_info, nothing)
+    end
+    return LmmStatsResult(
+        fname,
+        nt.coefficients,
+        nt.channels,
+        tp,
+        nt.beta,
+        nt.se,
+        nt.z_values,
+        nt.p_parametric,
+        nt.p_corrected,
+        nt.null_max,
+        nt.tested,
+        nt.singular_fits,
+        nt.fit_status,
+        nt.inference,
+        lay,
+        sr,
+        ainfo,
+    )
+end
+
+function JLD2.rconvert(::Type{EegConfig}, nt::NamedTuple)
+    return EegConfig(;
+        artifact_value_abs_criterion = Float64(get(nt, :artifact_value_abs_criterion, 100.0)),
+        artifact_value_z_criterion = Float64(get(nt, :artifact_value_z_criterion, 0.0)),
+        extreme_value_abs_criterion = Float64(get(nt, :extreme_value_abs_criterion, 500.0)),
+        artifact_interval_start = get(nt, :artifact_interval_start, nothing),
+        artifact_interval_end = get(nt, :artifact_interval_end, nothing),
+    )
+end
+
 ######################################
 ######### Internal Functions #########
 ######################################
@@ -203,6 +262,15 @@ _find_batch_files(pattern::String, dir::String, ids::Int) = _find_batch_files(pa
 _find_batch_files(pattern::String, dir::String, ids::Vector{Int}) = _find_batch_files(pattern, dir, x -> [id in ids for id in x])
 
 _find_batch_files(pattern::String, dir::String, ::Nothing) = _find_batch_files(pattern, dir, x -> trues(length(x)))
+
+function _eegfun_jld2_typemap(f, path::AbstractString, params)
+    path == "EegFun.LmmStatsResult" && return JLD2.Upgrade(LmmStatsResult)
+    path == "EegFun.AnalysisInfo" && return JLD2.Upgrade(AnalysisInfo)
+    path == "EegFun.RideResult" && return JLD2.Upgrade(RideResult)
+    path == "EegFun.FilterInfo" && return JLD2.Upgrade(FilterInfo)
+    path == "EegFun.EegConfig" && return JLD2.Upgrade(EegConfig)
+    return JLD2.default_typemap(f, path, params)
+end
 
 function _read_data(data::Vector{Any})::Union{Vector{<:EegFunData},Nothing}
     (isempty(data) || !all(x -> x isa EegFunData, data)) && return nothing
@@ -399,9 +467,11 @@ end
 
 function _cleanup_logging(log_file::String, output_dir::Union{String,Nothing})
     close_global_logging()
-    if !isnothing(output_dir) && isfile(log_file)
+    if !isnothing(output_dir) && isdir(output_dir) && isfile(log_file)
         dest = joinpath(output_dir, basename(log_file))
         abspath(log_file) != abspath(dest) && mv(log_file, dest, force = true)
+    elseif isfile(log_file)
+        rm(log_file; force = true)
     end
 end
 

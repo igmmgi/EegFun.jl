@@ -26,7 +26,11 @@ function compute_noise_ceiling(rsa_data_list::AbstractVector{<:RsaData}; correla
     for (idx, rsa_data) in enumerate(rsa_data_list)
         length(rsa_data.condition_names) != n_conditions &&
             @minimal_error("Participant $idx has $(length(rsa_data.condition_names)) conditions, expected $n_conditions")
+        rsa_data.condition_names != first_rsa.condition_names &&
+            @minimal_error("Participant $idx condition_names $(rsa_data.condition_names) do not match $(first_rsa.condition_names)")
         length(rsa_data.times) != n_times && @minimal_error("Participant $idx has $(length(rsa_data.times)) time points, expected $n_times")
+        isapprox(rsa_data.times, first_rsa.times; atol = 1e-6) ||
+            @minimal_error("Participant $idx time vector does not match participant 1")
     end
 
     n_participants = length(rsa_data_list)

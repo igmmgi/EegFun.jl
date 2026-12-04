@@ -6,8 +6,8 @@ using CairoMakie
 using EegFun
 
 @testset "plot_topography" begin
-    erp1 = EegFun.create_test_erp_data(n_channels = 6, condition = 1)
-    erp2 = EegFun.create_test_erp_data(n_channels = 6, condition = 2)
+    erp1 = EegFun._create_test_erp_data(n_channels = 6, condition = 1)
+    erp2 = EegFun._create_test_erp_data(n_channels = 6, condition = 2)
     for erp in (erp1, erp2)
         erp.layout.data.inc = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0]
         erp.layout.data.azi = [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
@@ -32,8 +32,8 @@ using EegFun
     end
 
     @testset "EpochData and Vector{EpochData} forward kwargs" begin
-        ep1 = EegFun.create_test_epoch_data(n_channels = 6, n_epochs = 4, condition = 1)
-        ep2 = EegFun.create_test_epoch_data(n_channels = 6, n_epochs = 4, condition = 2)
+        ep1 = EegFun._create_test_epoch_data(n_channels = 6, n_epochs = 4, condition = 1)
+        ep2 = EegFun._create_test_epoch_data(n_channels = 6, n_epochs = 4, condition = 2)
         for ep in (ep1, ep2)
             ep.layout.data.inc = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0]
             ep.layout.data.azi = [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]

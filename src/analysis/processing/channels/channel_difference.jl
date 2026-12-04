@@ -96,11 +96,11 @@ function calculate_eog_channels!(dat::AbstractVector{<:EegData}, eog_cfg)
 end
 
 """
-    detect_eog_onsets!(dat::EegData, eog_cfg::EogConfig) -> EegData
+    detect_eog_onsets!(dat::ContinuousData, eog_cfg::EogConfig) -> ContinuousData
 
 Detect vertical and horizontal EOG step onsets in place using the criteria and channel names in `eog_cfg`.
 """
-function detect_eog_onsets!(dat::EegData, eog_cfg::EogConfig)
+function detect_eog_onsets!(dat::ContinuousData, eog_cfg::EogConfig)
     v_out = eog_cfg.vEOG_channels[3][1]
     detect_eog_onsets!(dat, eog_cfg.vEOG_criterion, Symbol(v_out), Symbol("is_" * v_out))
 

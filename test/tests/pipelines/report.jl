@@ -39,12 +39,12 @@ using EegFun
             EegFun.polar_to_cartesian_xy!(topo_layout)
             EegFun.polar_to_cartesian_xyz!(topo_layout)
 
-            cdat1 = EegFun.create_test_continuous_data(n = 600, fs = 250, n_channels = 6, seed = 101)
+            cdat1 = EegFun._create_test_continuous_data(n = 600, fs = 250, n_channels = 6, seed = 101)
             cdat1.layout = copy(topo_layout)
             ica1 = EegFun.run_ica(cdat1; params = EegFun.IcaPrms(max_iter = 5))
             erps1 = [
-                EegFun.create_test_erp_data(participant = 1, condition = 1, n_channels = 6),
-                EegFun.create_test_erp_data(participant = 1, condition = 2, n_channels = 6),
+                EegFun._create_test_erp_data(participant = 1, condition = 1, n_channels = 6),
+                EegFun._create_test_erp_data(participant = 1, condition = 2, n_channels = 6),
             ]
             erps1[1].layout = copy(topo_layout)
             erps1[2].layout = copy(topo_layout)
@@ -114,8 +114,8 @@ using EegFun
 
             # Participant 2: Flagged dataset (skipped channel + <70% retention in Target + HTML-special condition name)
             erps2 = [
-                EegFun.create_test_erp_data(participant = 2, condition = 1, n_channels = 6),
-                EegFun.create_test_erp_data(participant = 2, condition = 2, n_channels = 6),
+                EegFun._create_test_erp_data(participant = 2, condition = 1, n_channels = 6),
+                EegFun._create_test_erp_data(participant = 2, condition = 2, n_channels = 6),
             ]
             erps2[1].layout = copy(cdat1.layout)
             erps2[2].layout = copy(cdat1.layout)
@@ -179,8 +179,8 @@ using EegFun
 
             # Cohort-level ICA % and truncated trial count review flags (≥3 participants)
             erps3 = [
-                EegFun.create_test_erp_data(participant = 3, condition = 1, n_channels = 6),
-                EegFun.create_test_erp_data(participant = 3, condition = 2, n_channels = 6),
+                EegFun._create_test_erp_data(participant = 3, condition = 1, n_channels = 6),
+                EegFun._create_test_erp_data(participant = 3, condition = 2, n_channels = 6),
             ]
             erps3[1].layout = copy(topo_layout)
             erps3[2].layout = copy(topo_layout)
@@ -295,7 +295,7 @@ using EegFun
 
     @testset "Partial output directory (epochs-only and coordinate-less layout fallback)" begin
         mktempdir() do out_dir
-            ep = EegFun.create_test_epoch_data_vector(n = 50, n_epochs = 6, n_channels = 4)
+            ep = EegFun._create_test_epoch_data_vector(n = 50, n_epochs = 6, n_channels = 4)
             EegFun.save_data(joinpath(out_dir, "p1_epochs.jld2"), ep)
             p = EegFun.pipeline_report(out_dir; include_plots = true)
             @test isfile(p)

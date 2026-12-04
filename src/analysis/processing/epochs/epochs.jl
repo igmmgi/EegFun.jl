@@ -782,7 +782,7 @@ end
 
 function _build_base_epochs_df(epochs::AbstractVector{<:EpochData})::DataFrame
     return DataFrame(
-        file = [filename(epoch) for epoch in epochs],
+        file = [file_name(epoch) for epoch in epochs],
         condition = [condition_number(epoch) for epoch in epochs],
         condition_name = [condition_name(epoch) for epoch in epochs],
     )
@@ -794,12 +794,12 @@ function _raw_condition_matches(triggers::Vector, condition::EpochCondition)
 end
 
 function _kept_indices_from_info(dat::EpochData, info::EpochRejectionInfo)::Union{Nothing,Vector{Int}}
-    if isempty(info.rejected)
+    rejected_indices = _unrepaired_rejected_epochs(info)
+    if isempty(rejected_indices)
         @info "No epochs to reject"
         return nothing
     end
     n_eps = n_epochs(dat)
-    rejected_indices = unique(Int[r.epoch for r in info.rejected])
     keep_mask = trues(n_eps)
     for ep in rejected_indices
         1 <= ep <= n_eps && (keep_mask[ep] = false)

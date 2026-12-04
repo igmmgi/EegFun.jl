@@ -283,7 +283,7 @@ using EegFun
     end
 
     @testset "plot_tf with ylim" begin
-        tf = EegFun.create_test_tf_data(frequencies = collect(4.0:2.0:30.0))
+        tf = EegFun._create_test_tf_data(frequencies = collect(4.0:2.0:30.0))
         res_single = EegFun.plot_tf(tf; xlim = (-0.1, 0.3), ylim = (8.0, 20.0), display_plot = false)
         @test res_single.fig isa Figure
         res_vec = EegFun.plot_tf([tf, tf]; xlim = (-0.1, 0.3), ylim = (8.0, 20.0), display_plot = false)
@@ -291,7 +291,7 @@ using EegFun
     end
 
     @testset "plot_tf labels ITC data" begin
-        ep = EegFun.create_test_epoch_data(n = 500, fs = 250, n_epochs = 12, n_channels = 2, seed = 5)
+        ep = EegFun._create_test_epoch_data(n = 500, fs = 250, n_epochs = 12, n_channels = 2, seed = 5)
         itc = EegFun.tf_morlet(ep; frequencies = [6.0, 10.0, 14.0], cycles = 5, output = :itc)
         res = EegFun.plot_tf(itc; display_plot = false)
         cbs = [b for b in res.fig.content if b isa Colorbar]

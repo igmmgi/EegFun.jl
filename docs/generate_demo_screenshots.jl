@@ -69,7 +69,7 @@ end
 
 function generate_plot_erp()
     # Create synthetic ERP data
-    dat = EegFun.create_test_erp_data()
+    dat = EegFun._create_test_erp_data()
 
     # Basic ERP plot
     result = EegFun.plot_erp([dat], channel_selection = EegFun.channels(:Ch1), display_plot = false)

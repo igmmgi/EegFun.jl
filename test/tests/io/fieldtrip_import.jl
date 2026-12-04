@@ -44,7 +44,7 @@ using EegFun
 
     @testset "cfg.event Dict extraction and epoched Status channel stripping" begin
         mktempdir() do tmpdir
-            lay2 = EegFun.create_test_layout(n_channels = 2)
+            lay2 = EegFun._create_test_layout(n_channels = 2)
             cont_mat = joinpath(tmpdir, "ft_events.mat")
             ft_cont = Dict{String,Any}(
                 "label" => Any["Ch1", "Ch2", "Status"],

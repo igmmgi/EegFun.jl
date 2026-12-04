@@ -12,7 +12,7 @@ using CSV
     @testset "channel_summary" begin
 
         @testset "_channel_summary_impl core function" begin
-            dat = EegFun.create_test_continuous_data()
+            dat = EegFun._create_test_continuous_data()
 
             # Test basic functionality
             result = EegFun._channel_summary_impl(dat.data, collect(1:50), [:Ch1, :Ch2])
@@ -43,7 +43,7 @@ using CSV
         end
 
         @testset "_channel_summary_impl input validation" begin
-            dat = EegFun.create_test_continuous_data(n_channels = 4)
+            dat = EegFun._create_test_continuous_data(n_channels = 4)
 
             @test_throws Exception EegFun._channel_summary_impl(dat.data, Int[], [:Ch1, :Ch2])
             @test_throws Exception EegFun._channel_summary_impl(dat.data, [1, 2, 3], Symbol[])
@@ -54,7 +54,7 @@ using CSV
         end
 
         @testset "_channel_summary_impl edge cases" begin
-            dat = EegFun.create_test_continuous_data(n_channels = 4)
+            dat = EegFun._create_test_continuous_data(n_channels = 4)
 
             # Test single sample
             result = EegFun._channel_summary_impl(dat.data, [1], [:Ch1])
@@ -75,7 +75,7 @@ using CSV
         end
 
         @testset "channel_summary SingleDataFrameEeg" begin
-            dat = EegFun.create_test_continuous_data(n_channels = 4)
+            dat = EegFun._create_test_continuous_data(n_channels = 4)
 
             # Test basic functionality with defaults
             result = EegFun.channel_summary(dat)
@@ -117,7 +117,7 @@ using CSV
         end
 
         @testset "channel_summary MultiDataFrameEeg" begin
-            epoch_dat = EegFun.create_test_epoch_data()
+            epoch_dat = EegFun._create_test_epoch_data()
 
             # Test basic functionality
             result = EegFun.channel_summary(epoch_dat)
@@ -156,7 +156,7 @@ using CSV
         end
 
         @testset "channel_summary statistical properties" begin
-            dat = EegFun.create_test_continuous_data(n_channels = 4)
+            dat = EegFun._create_test_continuous_data(n_channels = 4)
             dat.data[!, :Ch4] .= 1.0
             result = EegFun.channel_summary(dat)
 
@@ -181,7 +181,7 @@ using CSV
         end
 
         @testset "channel_summary consistency" begin
-            dat = EegFun.create_test_continuous_data()
+            dat = EegFun._create_test_continuous_data()
 
             # Test that results are consistent between calls
             result1 = EegFun.channel_summary(dat)
@@ -201,7 +201,7 @@ using CSV
         end
 
         @testset "channel_summary integration with selection functions" begin
-            dat = EegFun.create_test_continuous_data(n_channels = 4)
+            dat = EegFun._create_test_continuous_data(n_channels = 4)
 
             # Test with different selection functions
             result_all = EegFun.channel_summary(dat, channel_selection = EegFun.channels())
@@ -218,7 +218,7 @@ using CSV
             @test nrow(result_half) == 4  # Same number of channels
 
             # MultiDataFrameEeg preserves :epoch column IDs (e.g. [2, 5] after rejection)
-            ep_nonseq = EegFun.create_test_epoch_data(n = 30, n_epochs = 2, n_channels = 2)
+            ep_nonseq = EegFun._create_test_epoch_data(n = 30, n_epochs = 2, n_channels = 2)
             ep_nonseq.data[1].epoch .= 2
             ep_nonseq.data[2].epoch .= 5
             res_nonseq = EegFun.channel_summary(ep_nonseq)
@@ -236,7 +236,7 @@ end # EegFun testset
 @testset "Batch Channel Summary" begin
     mktempdir() do test_dir
         for p in (1, 2)
-            jldsave(joinpath(test_dir, "$(p)_erps_unrejected.jld2"); data = EegFun.create_test_batch_erp_data(n_conditions = 2))
+            jldsave(joinpath(test_dir, "$(p)_erps_unrejected.jld2"); data = EegFun._create_test_batch_erp_data(n_conditions = 2))
         end
 
         @testset "Basic CSV schema, logging, existing dir & overwrite" begin
@@ -307,7 +307,7 @@ end # EegFun testset
             @test !isfile(joinpath(oor_dir, "channel_summary.csv"))
 
             pdir = mkpath(joinpath(test_dir, "partial_in"))
-            jldsave(joinpath(pdir, "1_erps_unrejected.jld2"); data = EegFun.create_test_batch_erp_data(n_conditions = 2))
+            jldsave(joinpath(pdir, "1_erps_unrejected.jld2"); data = EegFun._create_test_batch_erp_data(n_conditions = 2))
             jldsave(joinpath(pdir, "2_erps_unrejected.jld2"); data = "invalid_data")
             pout = joinpath(test_dir, "partial_out")
             EegFun.channel_summary("erps_unrejected"; input_dir = pdir, output_dir = pout)
@@ -345,8 +345,8 @@ end # EegFun testset
             jldsave(
                 joinpath(cdir, "1_erps_nonseq.jld2");
                 data = [
-                    EegFun.create_test_erp_data(participant = 1, condition = 2, n_channels = 2),
-                    EegFun.create_test_erp_data(participant = 1, condition = 5, n_channels = 2),
+                    EegFun._create_test_erp_data(participant = 1, condition = 2, n_channels = 2),
+                    EegFun._create_test_erp_data(participant = 1, condition = 5, n_channels = 2),
                 ],
             )
             nout = joinpath(test_dir, "summary_nonseq")

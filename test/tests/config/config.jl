@@ -263,8 +263,8 @@ using EegFun
             )
             @test p_full.files.input.directory == "./raw_dir" && p_full.preprocess.channel_repair_method == :spherical_spline
 
-            @test EegFun.EegConfig().rereference == :avg
-            @test EegFun.EegConfig(Dict("rereference" => ["M1", "M2"])).rereference == [:M1, :M2]
+            @test EegFun.EegConfig().artifact_value_abs_criterion == 100.0
+            @test EegFun.EegConfig(Dict("rereference" => ["M1", "M2"])).artifact_value_abs_criterion == 100.0
             ref_pcfg = EegFun.PipelineConfig(
                 load_toml_str(
                     "linked_ref",

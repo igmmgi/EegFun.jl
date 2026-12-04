@@ -12,7 +12,7 @@ using EegFun
 
     run_batch_jld2_contract_tests!(
         (pat; kwargs...) -> EegFun.condition_difference(pat, [(1, 2), (3, 4)]; kwargs...);
-        make_data = p -> [EegFun.create_test_erp_data(participant = p, condition = c) for c = 1:4],
+        make_data = p -> [EegFun._create_test_erp_data(participant = p, condition = c) for c = 1:4],
         pattern = "erps_unrejected",
         n_participants = 3,
         supports_condition_selection = false,
@@ -22,11 +22,11 @@ using EegFun
     )
 
     mktempdir() do test_dir
-        orig1 = [EegFun.create_test_erp_data(participant = 1, condition = c) for c = 1:4]
+        orig1 = [EegFun._create_test_erp_data(participant = 1, condition = c) for c = 1:4]
         jldsave(joinpath(test_dir, "1_erps_unrejected.jld2"); data = orig1)
         jldsave(
             joinpath(test_dir, "99_erps_unrejected.jld2");
-            data = [EegFun.create_test_erp_data(participant = 99, condition = c) for c = 1:2],
+            data = [EegFun._create_test_erp_data(participant = 99, condition = c) for c = 1:2],
         )
 
         # Vector pairs syntax, subtraction integrity, metadata & partial missing-condition handling
@@ -48,7 +48,7 @@ end
 @testset "In-Memory Difference Conditions" begin
 
     @testset "Basic difference wave" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         diff = EegFun.condition_difference(erps, [(1, 2)])
 
@@ -59,10 +59,10 @@ end
 
     @testset "Multiple difference pairs" begin
         erps = [
-            EegFun.create_test_erp_data(condition = 1),
-            EegFun.create_test_erp_data(condition = 2),
-            EegFun.create_test_erp_data(condition = 3),
-            EegFun.create_test_erp_data(condition = 4),
+            EegFun._create_test_erp_data(condition = 1),
+            EegFun._create_test_erp_data(condition = 2),
+            EegFun._create_test_erp_data(condition = 3),
+            EegFun._create_test_erp_data(condition = 4),
         ]
 
         diff = EegFun.condition_difference(erps, [(1, 2), (3, 4)])
@@ -73,7 +73,7 @@ end
     end
 
     @testset "Vector syntax" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         diff = EegFun.condition_difference(erps, [[1, 2]])
 
@@ -82,7 +82,7 @@ end
     end
 
     @testset "Data integrity" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         diff = EegFun.condition_difference(erps, [(1, 2)])
 
@@ -96,7 +96,7 @@ end
     end
 
     @testset "Metadata preservation" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         diff = EegFun.condition_difference(erps, [(1, 2)])
 
@@ -106,7 +106,7 @@ end
     end
 
     @testset "Missing condition skipping" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         # Pair (3, 4) should be skipped, but (1, 2) should succeed
         diff = EegFun.condition_difference(erps, [(1, 2), (3, 4)])
@@ -116,15 +116,15 @@ end
     end
 
     @testset "All conditions missing" begin
-        erps = [EegFun.create_test_erp_data(condition = 1), EegFun.create_test_erp_data(condition = 2)]
+        erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
         # No valid pairs → should throw
         @test_throws Exception EegFun.condition_difference(erps, [(5, 6)])
     end
 
     @testset "Non-contiguous .condition numbers matched by .condition field" begin
-        e2 = EegFun.create_test_erp_data(condition = 2)
-        e5 = EegFun.create_test_erp_data(condition = 5)
+        e2 = EegFun._create_test_erp_data(condition = 2)
+        e5 = EegFun._create_test_erp_data(condition = 5)
         e2.data.Ch1 .= 30.0
         e5.data.Ch1 .= 10.0
         diff = EegFun.condition_difference([e2, e5], [(2, 5)])
@@ -136,7 +136,7 @@ end
 @testset "TF Condition Difference" begin
 
     @testset "Basic difference" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         diff = EegFun.condition_difference(tfs, [(1, 2)])
 
@@ -148,10 +148,10 @@ end
 
     @testset "Multiple difference pairs" begin
         tfs = [
-            EegFun.create_test_tf_data(condition = 1),
-            EegFun.create_test_tf_data(condition = 2),
-            EegFun.create_test_tf_data(condition = 3),
-            EegFun.create_test_tf_data(condition = 4),
+            EegFun._create_test_tf_data(condition = 1),
+            EegFun._create_test_tf_data(condition = 2),
+            EegFun._create_test_tf_data(condition = 3),
+            EegFun._create_test_tf_data(condition = 4),
         ]
 
         diff = EegFun.condition_difference(tfs, [(1, 2), (3, 4)])
@@ -162,7 +162,7 @@ end
     end
 
     @testset "Vector syntax" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         diff = EegFun.condition_difference(tfs, [[1, 2]])
 
@@ -172,8 +172,8 @@ end
 
     @testset "Power data integrity" begin
         tfs = [
-            EegFun.create_test_tf_data(condition = 1, power_offset = 6.0, noise = 0.0),
-            EegFun.create_test_tf_data(condition = 2, power_offset = 4.0, noise = 0.0),
+            EegFun._create_test_tf_data(condition = 1, power_offset = 6.0, noise = 0.0),
+            EegFun._create_test_tf_data(condition = 2, power_offset = 4.0, noise = 0.0),
         ]
 
         diff = EegFun.condition_difference(tfs, [(1, 2)])
@@ -185,7 +185,7 @@ end
     end
 
     @testset "Phase data integrity" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         diff = EegFun.condition_difference(tfs, [(1, 2)])
 
@@ -197,7 +197,7 @@ end
     end
 
     @testset "Metadata preservation" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         diff = EegFun.condition_difference(tfs, [(1, 2)])
 
@@ -212,7 +212,7 @@ end
     end
 
     @testset "Missing condition skipping" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         # Pair (3, 4) should be skipped, but (1, 2) should succeed
         diff = EegFun.condition_difference(tfs, [(1, 2), (3, 4)])
@@ -222,7 +222,7 @@ end
     end
 
     @testset "All conditions missing" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         # No valid pairs → should throw
         @test_throws Exception EegFun.condition_difference(tfs, [(5, 6)])
@@ -236,10 +236,10 @@ end
         # Create test TF files
         for participant = 1:2
             tfs = [
-                EegFun.create_test_tf_data(participant = participant, condition = 1),
-                EegFun.create_test_tf_data(participant = participant, condition = 2),
-                EegFun.create_test_tf_data(participant = participant, condition = 3),
-                EegFun.create_test_tf_data(participant = participant, condition = 4),
+                EegFun._create_test_tf_data(participant = participant, condition = 1),
+                EegFun._create_test_tf_data(participant = participant, condition = 2),
+                EegFun._create_test_tf_data(participant = participant, condition = 3),
+                EegFun._create_test_tf_data(participant = participant, condition = 4),
             ]
 
             file_path = joinpath(test_dir, "$(participant)_tf_morlet.jld2")
@@ -282,18 +282,18 @@ end
 
     @testset "Multi-participant in-memory Vector{ErpData}" begin
         mp = [
-            EegFun.create_test_erp_data(participant = 1, condition = 1),
-            EegFun.create_test_erp_data(participant = 1, condition = 2),
-            EegFun.create_test_erp_data(participant = 2, condition = 1),
-            EegFun.create_test_erp_data(participant = 2, condition = 2),
+            EegFun._create_test_erp_data(participant = 1, condition = 1),
+            EegFun._create_test_erp_data(participant = 1, condition = 2),
+            EegFun._create_test_erp_data(participant = 2, condition = 1),
+            EegFun._create_test_erp_data(participant = 2, condition = 2),
         ]
         diffs = EegFun.condition_difference(mp, [(1, 2)])
         @test length(diffs) == 2
         @test [d.file for d in diffs] == [mp[1].file, mp[3].file]
 
         # Derived extra float channels (:vEOG / channel_difference!) are subtracted, single-pair batch works, invalid pairs error
-        d1 = EegFun.create_test_erp_data(participant = 1, condition = 1)
-        d2 = EegFun.create_test_erp_data(participant = 1, condition = 2)
+        d1 = EegFun._create_test_erp_data(participant = 1, condition = 1)
+        d2 = EegFun._create_test_erp_data(participant = 1, condition = 2)
         d1.data[!, :vEOG] = fill(25.0, nrow(d1.data))
         d2.data[!, :vEOG] = fill(10.0, nrow(d2.data))
         diff_ex = EegFun.condition_difference([d1, d2], (1, 2))

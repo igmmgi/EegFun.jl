@@ -39,12 +39,17 @@ function prepare_stats(
     cond1_stacked = _extract_baselined_erp_array(condition1, display_electrodes, display_rows, bl_range)
     cond2_stacked = _extract_baselined_erp_array(condition2, display_electrodes, display_rows, bl_range)
 
+    is_jk = all(_is_jackknife_subaverage, condition1) && all(_is_jackknife_subaverage, condition2)
     epochs1 = sum(erp.n_epochs for erp in condition1)
     epochs2 = sum(erp.n_epochs for erp in condition2)
-    condition1_avg = _grand_avg_from_stacked!(ref1, cond1_stacked, display_electrodes, selected_cond_nums[1], epochs1)
-    condition2_avg = _grand_avg_from_stacked!(ref2, cond2_stacked, display_electrodes, selected_cond_nums[2], epochs2)
+    if is_jk
+        epochs1 = div(epochs1, max(1, length(condition1) - 1))
+        epochs2 = div(epochs2, max(1, length(condition2) - 1))
+    end
+    condition1_avg = _grand_avg_from_stacked!(ref1, cond1_stacked, display_electrodes, selected_cond_nums[1], epochs1; is_jackknife = is_jk)
+    condition2_avg = _grand_avg_from_stacked!(ref2, cond2_stacked, display_electrodes, selected_cond_nums[2], epochs2; is_jackknife = is_jk)
 
-    se_cond1, se_cond2, se_diff = _compute_display_se(cond1_stacked, cond2_stacked, design)
+    se_cond1, se_cond2, se_diff = _compute_display_se(cond1_stacked, cond2_stacked, design; is_jackknife = is_jk)
 
     if isnothing(analysis_interval) || analysis_interval isa AllSelection
         time_points = copy(condition1_avg.data[!, :time])
@@ -180,7 +185,19 @@ function _extract_baselined_erp_array(
     return data
 end
 
-function _grand_avg_from_stacked!(ref::ErpData, stacked::Array{Float64,3}, electrodes::Vector{Symbol}, cond_num::Int, total_epochs::Int)
+_is_jackknife_subaverage(erp::ErpData)::Bool = occursin(r"_jackknife_\d+$", erp.condition_name)
+
+_is_jackknife_prepared(prepared::StatisticalData)::Bool =
+    length(prepared.data) >= 2 && all(e -> endswith(e.condition_name, "_jackknife"), prepared.data)
+
+function _grand_avg_from_stacked!(
+    ref::ErpData,
+    stacked::Array{Float64,3},
+    electrodes::Vector{Symbol},
+    cond_num::Int,
+    total_epochs::Int;
+    is_jackknife::Bool = false,
+)
     n_p, _, n_t = size(stacked)
     inv_n = 1.0 / n_p
     df = ref.data
@@ -195,19 +212,11 @@ function _grand_avg_from_stacked!(ref::ErpData, stacked::Array{Float64,3}, elect
         end
         df[!, el] = col
     end
-    return ErpData(
-        "grand_avg",
-        cond_num,
-        "grand_avg_$(ref.condition_name)",
-        df,
-        ref.layout,
-        ref.sample_rate,
-        ref.analysis_info,
-        total_epochs,
-    )
+    cname = is_jackknife ? replace(ref.condition_name, r"_jackknife_\d+$" => "_jackknife") : ref.condition_name
+    return ErpData("grand_avg", cond_num, "grand_avg_$(cname)", df, ref.layout, ref.sample_rate, ref.analysis_info, total_epochs)
 end
 
-function _compute_display_se(cond1::Array{Float64,3}, cond2::Array{Float64,3}, design::Symbol)
+function _compute_display_se(cond1::Array{Float64,3}, cond2::Array{Float64,3}, design::Symbol; is_jackknife::Bool = false)
     n1, n_e, n_t = size(cond1)
     n2 = size(cond2, 1)
     se1 = Matrix{Float64}(undef, n_e, n_t)
@@ -255,6 +264,19 @@ function _compute_display_se(cond1::Array{Float64,3}, cond2::Array{Float64,3}, d
             se_diff[e, t] = sqrt(v1 + v2)
         end
     end
+    if is_jackknife
+        jk1 = Float64(n1 - 1)
+        jk2 = Float64(n2 - 1)
+        se1 .*= jk1
+        se2 .*= jk2
+        if design == :paired
+            se_diff .*= jk1
+        else
+            @inbounds for i in eachindex(se_diff)
+                se_diff[i] = hypot(se1[i], se2[i])
+            end
+        end
+    end
     return se1, se2, se_diff
 end
 
@@ -263,7 +285,8 @@ function _t_stat_kernel!(
     se_flat::Union{Nothing,AbstractVector{Float64}},
     d1_flat::AbstractMatrix{Float64},
     d2_flat::AbstractMatrix{Float64},
-    design::Symbol,
+    design::Symbol;
+    is_jackknife::Bool = false,
 )
     n_voxels = size(d1_flat, 2)
     store_se = !isnothing(se_flat)
@@ -273,6 +296,7 @@ function _t_stat_kernel!(
         df = Float64(n_p - 1)
         inv_n = 1.0 / n_p
         inv_var_se = 1.0 / (df * n_p)
+        jk_scale = is_jackknife ? df : 1.0
 
         @inbounds for v = 1:n_voxels
             sum_diff = 0.0
@@ -287,7 +311,7 @@ function _t_stat_kernel!(
                 ss_diff += d * d
             end
 
-            se = sqrt(max(ss_diff * inv_var_se, 0.0))
+            se = sqrt(max(ss_diff * inv_var_se, 0.0)) * jk_scale
             t_flat[v] = se == 0.0 ? (mean_diff == 0.0 ? NaN : copysign(Inf, mean_diff)) : (mean_diff / se)
             if store_se
                 se_flat[v] = se
@@ -301,6 +325,8 @@ function _t_stat_kernel!(
         inv_A = 1.0 / n_A
         inv_B = 1.0 / n_B
         se_scale = (inv_A + inv_B) / df
+        jk_w1 = is_jackknife ? Float64((n_A - 1)^2) : 1.0
+        jk_w2 = is_jackknife ? Float64((n_B - 1)^2) : 1.0
 
         @inbounds for v = 1:n_voxels
             sum1 = 0.0
@@ -325,7 +351,7 @@ function _t_stat_kernel!(
                 ss2 += d2 * d2
             end
 
-            se = sqrt(max((ss1 + ss2) * se_scale, 0.0))
+            se = sqrt(max((jk_w1 * ss1 + jk_w2 * ss2) * se_scale, 0.0))
             diff_mean = mean1 - mean2
             t_flat[v] = se == 0.0 ? (diff_mean == 0.0 ? NaN : copysign(Inf, diff_mean)) : (diff_mean / se)
             if store_se
@@ -344,6 +370,7 @@ function _compute_t_matrix(
     t_matrix_buffer::Union{Nothing,Array{Float64}} = nothing,
     compute_p_values::Bool = true,
     compute_se::Bool = true,
+    is_jackknife::Bool = false,
 ) where {M}
     grid_dims = Base.tail(size(data1))
     empty_dims = ntuple(_ -> 0, Val(M - 1))
@@ -357,7 +384,8 @@ function _compute_t_matrix(
         compute_se ? vec(se_matrix) : nothing,
         reshape(data1, size(data1, 1), n_voxels),
         reshape(data2, size(data2, 1), n_voxels),
-        design,
+        design;
+        is_jackknife = is_jackknife,
     )
 
     p_matrix = compute_p_values ? _compute_p_matrix(t_matrix, df, tail) : Array{Float64,M - 1}(undef, empty_dims)
@@ -365,6 +393,7 @@ function _compute_t_matrix(
 end
 
 function _compute_t_matrix(prepared::StatisticalData; tail::Symbol = :both, compute_p_values::Bool = true, compute_se::Bool = true)
+    is_jk = _is_jackknife_prepared(prepared)
     return _compute_t_matrix(
         prepared.analysis.data[1],
         prepared.analysis.data[2],
@@ -372,6 +401,7 @@ function _compute_t_matrix(prepared::StatisticalData; tail::Symbol = :both, comp
         tail = tail,
         compute_p_values = compute_p_values,
         compute_se = compute_se,
+        is_jackknife = is_jk,
     )
 end
 

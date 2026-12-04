@@ -19,6 +19,9 @@ public BaselineInfo
 public BatchResult
 public ChannelRepairInfo
 public CleanLineConfig
+public Cluster
+public ClusterInfo
+public Clusters
 public ConfigParameter
 public ContinuousData
 public ContinuousRepairInfo
@@ -49,10 +52,12 @@ public Interval
 public Layout
 public LMM_FIT_STATUS
 public LmmStatsResult
+public Masks
 public MultiDataFrameEeg
 public Neighbors
 public NoiseCeiling
 public OutputFilesConfig
+public PermutationDistribution
 public PermutationResult
 public PipelineConfig
 public PipelineTemplateOptions
@@ -66,11 +71,17 @@ public RsaData
 public SingleDataFrameEeg
 public SpectrumData
 public StatisticalData
+public StatMatrix
 public StatsResult
 public TemporalCluster
+public TestInfo
 public TFAnalyticResult
+public TFCluster
 public TFClusterPermutationResult
+public TFClusters
+public TFMasks
 public TFStatisticalData
+public TFStatMatrix
 public TFStatsResult
 public TimeFreqData
 public TimeFreqEpochData
@@ -101,7 +112,6 @@ public epochs_not
 public extra_data
 public extra_labels
 public file_name
-public filename
 public filter_info
 public frequency_vector
 public group_by_condition
@@ -312,7 +322,6 @@ public summarize_ica_components
 public calculate_trigger_interval
 public calculate_trigger_interval!
 public erp_measurements
-public erp_measurements!
 public extract_ride
 public find_nearest_peak
 public gfp
@@ -447,21 +456,6 @@ public setup_logging
 
 # === Synthetic signal and test data generation ===
 public create_synthetic_epochs
-public create_test_batch_erp_data
-public create_test_continuous_data
-public create_test_continuous_data_empty_triggers
-public create_test_continuous_data_with_artifacts
-public create_test_continuous_data_with_triggers
-public create_test_epoch_data
-public create_test_epoch_data_vector
-public create_test_epoch_data_with_artifacts
-public create_test_erp_data
-public create_test_layout
-public create_test_lrp_data
-public create_test_summary_data
-public create_test_summary_data_with_epochs
-public create_test_tf_data
-public create_test_tf_epoch_data
 public generate_signal
 public signal_to_data
 

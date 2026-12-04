@@ -298,8 +298,24 @@ function signal_example_ica_separation()
 
     dummy_layout = Layout(DataFrame(label = [:E1, :E2], inc = [0, 0], azi = [0, 0]), nothing, nothing, nothing)
     on(btn_unmix.clicks) do _
+        if abs(1.0 - slider_mix.value[]^2) < 1e-4
+            fill!(ica_c1_buf, 0.0)
+            fill!(ica_c2_buf, 0.0)
+            unmixed[] = true
+            update()
+            return
+        end
         dat = vcat(mix1_obs[]', mix2_obs[]')
-        res = infomax_ica(dat, dummy_layout, "demo"; n_components = 2)
+        res = try
+            infomax_ica(dat, dummy_layout, "demo"; n_components = 2)
+        catch e
+            e isa EegFunError || rethrow()
+            fill!(ica_c1_buf, 0.0)
+            fill!(ica_c2_buf, 0.0)
+            unmixed[] = true
+            update()
+            return
+        end
         rec = res.unmixing * ((dat .- res.mean) ./ res.scale)
         s1r, s2r = src1_obs[], src2_obs[]
         swap = abs(cor(vec(rec[2, :]), s1r)) > abs(cor(vec(rec[1, :]), s1r))

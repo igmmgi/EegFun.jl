@@ -208,6 +208,7 @@ end
 function _bids_electrodes_to_layout(elec_df::DataFrame)::Layout
     layout = Layout(_build_bids_layout_df(elec_df.name, elec_df.x, elec_df.y, elec_df.z), nothing, nothing, nothing)
     polar_to_cartesian_xy!(layout)
+    polar_to_cartesian_xyz!(layout)
     return layout
 end
 
@@ -243,6 +244,10 @@ _inject_bids_events!(dat, ::DataFrame) = nothing
 
 function _inject_bids_events!(dat::ContinuousData, events_df::DataFrame)
     hasproperty(events_df, :onset) || return
+    onsets = events_df.onset
+    n_ev = length(onsets)
+    n_ev == 0 && return
+
     n = nrow(dat.data)
     if !hasproperty(dat.data, :trigger)
         dat.data[!, :trigger] = zeros(Int, n)
@@ -257,12 +262,10 @@ function _inject_bids_events!(dat::ContinuousData, events_df::DataFrame)
 
     trig_col = dat.data.trigger
     info_col = dat.data.trigger_info
-    onsets = events_df.onset
     vals = hasproperty(events_df, :value) ? events_df.value : nothing
     tts = hasproperty(events_df, :trial_type) ? events_df.trial_type : nothing
     sr = sample_rate(dat)
-
-    n_ev = length(onsets)
+    time_col = hasproperty(dat.data, :time) ? dat.data.time : nothing
     explicit_codes = Vector{Union{Int,Nothing}}(undef, n_ev)
     labels = Vector{String}(undef, n_ev)
     used_codes = Set{Int}()
@@ -299,7 +302,16 @@ function _inject_bids_events!(dat::ContinuousData, events_df::DataFrame)
         ismissing(raw_onset) && continue
         onset_val = raw_onset isa Number ? Float64(raw_onset) : tryparse(Float64, strip(string(raw_onset)))
         (isnothing(onset_val) || isnan(onset_val)) && continue
-        samp_idx = round(Int, onset_val * sr) + 1
+        samp_idx = if !isnothing(time_col) && !isempty(time_col)
+            idx = clamp(searchsortedfirst(time_col, onset_val), 1, n)
+            if idx > 1 && abs(time_col[idx-1] - onset_val) < abs(time_col[idx] - onset_val)
+                idx - 1
+            else
+                idx
+            end
+        else
+            round(Int, onset_val * sr) + 1
+        end
         (1 <= samp_idx <= n) || continue
 
         c = explicit_codes[i]

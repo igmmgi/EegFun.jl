@@ -9,7 +9,7 @@ using DataFrames
 
     @testset "subset with interval_selection" begin
         # Create test ERP data
-        erp = EegFun.create_test_erp_data()
+        erp = EegFun._create_test_erp_data()
 
         # Test interval_selection with tuple
         @testset "Tuple interval" begin
@@ -34,7 +34,7 @@ using DataFrames
     end
 
     @testset "subset with sample_selection" begin
-        erp = EegFun.create_test_erp_data()
+        erp = EegFun._create_test_erp_data()
 
         # Test sample_selection with predicate function
         @testset "Predicate function" begin
@@ -45,7 +45,7 @@ using DataFrames
 
         # Test sample_selection with samples() helper
         @testset "samples() helper with column" begin
-            erp = EegFun.create_test_erp_data()
+            erp = EegFun._create_test_erp_data()
             # Use column-based filtering (samples() is for boolean predicates, not time)
             result = EegFun.subset(erp, sample_selection = x -> x.time .>= 0.1 .&& x.time .<= 0.3)
             @test nrow(result.data) < nrow(erp.data)
@@ -54,7 +54,7 @@ using DataFrames
     end
 
     @testset "Combining sample_selection and interval_selection" begin
-        erp = EegFun.create_test_erp_data()
+        erp = EegFun._create_test_erp_data()
 
         # Both should work together with AND logic
         @testset "Both parameters together" begin
@@ -75,7 +75,7 @@ using DataFrames
 
     @testset "subset with different data types" begin
         @testset "ErpData" begin
-            erp = EegFun.create_test_erp_data()
+            erp = EegFun._create_test_erp_data()
             result = EegFun.subset(erp, interval_selection = (0.2, 0.4))
             @test result isa EegFun.ErpData
             @test nrow(result.data) < nrow(erp.data)
@@ -83,7 +83,7 @@ using DataFrames
         end
 
         @testset "EpochData" begin
-            epochs = EegFun.create_test_epoch_data()
+            epochs = EegFun._create_test_epoch_data()
 
             # Test interval_selection
             @testset "Interval selection" begin
@@ -129,7 +129,7 @@ using DataFrames
         end
 
         @testset "ContinuousData" begin
-            continuous = EegFun.create_test_continuous_data()
+            continuous = EegFun._create_test_continuous_data()
 
             # Test interval_selection
             @testset "Interval selection" begin
@@ -167,7 +167,7 @@ using DataFrames
         end
 
         @testset "TimeFreqData" begin
-            tf = EegFun.create_test_tf_data(n_channels = 3)
+            tf = EegFun._create_test_tf_data(n_channels = 3)
 
             @testset "Channel selection" begin
                 result = EegFun.subset(tf, channel_selection = EegFun.channels([:Ch1]))
@@ -197,9 +197,9 @@ using DataFrames
 
         @testset "Vector{TimeFreqData}" begin
             tfs = [
-                EegFun.create_test_tf_data(condition = 1),
-                EegFun.create_test_tf_data(condition = 2),
-                EegFun.create_test_tf_data(condition = 3),
+                EegFun._create_test_tf_data(condition = 1),
+                EegFun._create_test_tf_data(condition = 2),
+                EegFun._create_test_tf_data(condition = 3),
             ]
 
             @testset "Condition selection" begin
@@ -220,7 +220,7 @@ using DataFrames
     end
 
     @testset "subset with channel_selection" begin
-        erp = EegFun.create_test_erp_data()
+        erp = EegFun._create_test_erp_data()
 
         @testset "Channel and interval selection" begin
             result = EegFun.subset(erp, channel_selection = EegFun.channels([:Ch1, :Ch2]), interval_selection = (0.1, 0.3))
@@ -237,7 +237,7 @@ using DataFrames
     end
 
     @testset "Edge cases" begin
-        erp = EegFun.create_test_erp_data()
+        erp = EegFun._create_test_erp_data()
 
         @testset "Empty interval" begin
             # Interval outside data range
@@ -287,12 +287,12 @@ using DataFrames
     end
 
     @testset "Ergonomic selectors" begin
-        erp = EegFun.create_test_erp_data(n_channels = 4)
-        epochs = EegFun.create_test_epoch_data(n_epochs = 4, n_channels = 4)
+        erp = EegFun._create_test_erp_data(n_channels = 4)
+        epochs = EegFun._create_test_epoch_data(n_epochs = 4, n_channels = 4)
         erp_vec = [
-            EegFun.create_test_erp_data(condition = 1),
-            EegFun.create_test_erp_data(condition = 2),
-            EegFun.create_test_erp_data(condition = 3),
+            EegFun._create_test_erp_data(condition = 1),
+            EegFun._create_test_erp_data(condition = 2),
+            EegFun._create_test_erp_data(condition = 3),
         ]
 
         @testset "Single Symbol channel" begin
@@ -416,7 +416,7 @@ using DataFrames
     end
 
     @testset "SpectrumData subsetting, epoch_to_continuous copy isolation, and 0-epoch guards" begin
-        layout = EegFun.create_test_layout(n_channels = 3)
+        layout = EegFun._create_test_layout(n_channels = 3)
         spec_df =
             DataFrame(freq = [2.0, 4.0, 8.0, 12.0], Ch1 = [1.0, 2.0, 3.0, 4.0], Ch2 = [5.0, 6.0, 7.0, 8.0], Ch3 = [9.0, 10.0, 11.0, 12.0])
         spec1 = EegFun.SpectrumData("p1", 1, "cond_1", spec_df, copy(layout), 250, :welch, EegFun.AnalysisInfo())
@@ -433,7 +433,7 @@ using DataFrames
         @test EegFun.channel_labels(sub_specs[1]) == [:Ch2]
 
         # Copy isolation in epoch_to_continuous
-        epochs = EegFun.create_test_epoch_data(n_epochs = 2, n_channels = 2)
+        epochs = EegFun._create_test_epoch_data(n_epochs = 2, n_channels = 2)
         orig_val = epochs.data[1][1, :Ch1]
         orig_ref = epochs.analysis_info.reference
         cont = EegFun.epoch_to_continuous(epochs, 1)
@@ -453,14 +453,14 @@ using DataFrames
         @test EegFun.channel_labels(sub_empty) == [:Ch1]
 
         # Boolean mask selectors (BitVector / Vector{Bool}) and batch subset on Vector{ErpData}
-        erp_b = EegFun.create_test_erp_data(n_channels = 3)
+        erp_b = EegFun._create_test_erp_data(n_channels = 3)
         smask = erp_b.data.time .> 0.0
         sub_b = EegFun.subset(erp_b; sample_selection = smask, channel_selection = [true, false, true])
         @test nrow(sub_b.data) == count(smask)
         @test EegFun.channel_labels(sub_b) == [:Ch1, :Ch3]
         @test_throws EegFun.EegFunError EegFun.subset(erp_b; sample_selection = [true, false])
 
-        ep_b = EegFun.create_test_epoch_data(n = 20, n_epochs = 3, n_channels = 2)
+        ep_b = EegFun._create_test_epoch_data(n = 20, n_epochs = 3, n_channels = 2)
         sub_ep_b = EegFun.subset(ep_b; epoch_selection = [false, true, true])
         @test EegFun.n_epochs(sub_ep_b) == 2
 
@@ -479,7 +479,7 @@ using DataFrames
         end
 
         # Channel reordering keeps data columns and layout.data.label synchronized
-        erp_ord = EegFun.create_test_erp_data(n_channels = 3)
+        erp_ord = EegFun._create_test_erp_data(n_channels = 3)
         sub_ord = EegFun.subset(erp_ord; channel_selection = EegFun.channels([:Ch3, :Ch1]))
         @test sub_ord.layout.data.label == [:Ch3, :Ch1]
         @test [c for c in propertynames(sub_ord.data) if c ∉ EegFun.meta_labels(sub_ord)] == [:Ch3, :Ch1]
@@ -488,13 +488,13 @@ using DataFrames
         @test sub_perm.layout.data.label == [:Ch3, :Ch2, :Ch1]
 
         # Multi-participant & non-1-based condition_selection via get_selected_conditions / subset / _condition_select
-        mp_p1_c2 = EegFun.create_test_erp_data(participant = 1, condition = 2)
+        mp_p1_c2 = EegFun._create_test_erp_data(participant = 1, condition = 2)
         mp_p1_c2.condition_name = "cars"
-        mp_p1_c5 = EegFun.create_test_erp_data(participant = 1, condition = 5)
+        mp_p1_c5 = EegFun._create_test_erp_data(participant = 1, condition = 5)
         mp_p1_c5.condition_name = "faces"
-        mp_p2_c2 = EegFun.create_test_erp_data(participant = 2, condition = 2)
+        mp_p2_c2 = EegFun._create_test_erp_data(participant = 2, condition = 2)
         mp_p2_c2.condition_name = "cars"
-        mp_p2_c5 = EegFun.create_test_erp_data(participant = 2, condition = 5)
+        mp_p2_c5 = EegFun._create_test_erp_data(participant = 2, condition = 5)
         mp_p2_c5.condition_name = "faces"
         mp_erps = [mp_p1_c2, mp_p1_c5, mp_p2_c2, mp_p2_c5]
 
@@ -527,7 +527,7 @@ using DataFrames
         @test EegFun.extra_labels(sub_ex) == [:vEOG]
 
         # Single-timepoint times(t) on TimeFreqData snaps and retains ALL frequency rows
-        tf_256 = EegFun.create_test_tf_data(fs = 256, n_channels = 2)
+        tf_256 = EegFun._create_test_tf_data(fs = 256, n_channels = 2)
         n_f = length(EegFun.frequency_vector(tf_256))
         sub_tf_pt = EegFun.subset(tf_256; interval_selection = EegFun.times(0.1))
         @test nrow(sub_tf_pt.data_power) == n_f

@@ -83,11 +83,11 @@ n_values(dat::AbstractVector{<:EegData}, column::Symbol) = sum(n_values(d, colum
 ######### Internal Functions #########
 ######################################
 
-_is_extreme_value(signal::AbstractVector{<:Real}, threshold::Real) = abs.(signal) .> threshold
+_is_extreme_value(signal::AbstractVector{<:Real}, threshold::Real) = (.!isfinite.(signal)) .| (abs.(signal) .> threshold)
 
 function _is_extreme_value!(mask::AbstractVector{Bool}, signal::AbstractVector{<:Real}, threshold::Real)
     length(mask) == length(signal) ||
         @minimal_error("Mask and signal must have the same length (mask: $(length(mask)), signal: $(length(signal)))")
-    mask .= abs.(signal) .> threshold
+    mask .= (.!isfinite.(signal)) .| (abs.(signal) .> threshold)
     return nothing
 end

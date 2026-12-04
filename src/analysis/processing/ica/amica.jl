@@ -285,7 +285,8 @@ function amica_ica(
         end
     end
 
-    W_final = inv(A)
+    W_final = _safe_inv_amica(A)
+    any(!isfinite, W_final) && (W_final = Matrix{Float64}(pinv(A)))
     U = dat_ica_t * transpose(W_final)
     is_sub_gaussian = falses(n_components)
     inv_samples = 1.0 / n_samples
@@ -326,6 +327,15 @@ end
 ######################################
 ######### Internal Functions #########
 ######################################
+
+@inline function _safe_inv_amica(A::AbstractMatrix{T}) where {T<:Real}
+    try
+        return inv(A)
+    catch e
+        (e isa LinearAlgebra.SingularException || e isa LinearAlgebra.LAPACKException) && return fill(T(NaN), size(A))
+        rethrow()
+    end
+end
 
 function _reset_accumulators!(wa::AmicaWorkArrays{T}) where {T}
     fill!(wa.g_times_sources, zero(T))
@@ -411,12 +421,14 @@ function _update_amica_parameters!(
 ) where {T<:Real}
     N, n = size(data)
     ldet = -logabsdet(A)[1]
+    isfinite(ldet) || return T(-Inf)
 
     for wa_i in wa_threads
         _reset_accumulators!(wa_i)
     end
 
-    W = inv(A)
+    W = _safe_inv_amica(A)
+    any(!isfinite, W) && return T(-Inf)
     n_workers = _process_amica_blocks!(wa_threads, data, W, qconsts, scale, location, shape, proportions, newton_active, block_size)
 
     wa = wa_threads[1]
@@ -870,7 +882,14 @@ function _amica_optimize_gpu!(
         last_iter = iter
         _save_amica_snap!(cur_snap, A_cpu, scale_cpu, location_cpu, shape_cpu, proportions_cpu)
 
-        W_cpu .= Float32.(inv(A_cpu))
+        W_inv = _safe_inv_amica(A_cpu)
+        if any(!isfinite, W_inv)
+            @minimal_warning "AMICA encountered singular mixing matrix at iteration $iter. Rolling back to best model."
+            aborted_nonfinite = true
+            _restore_amica_snap!(A_cpu, scale_cpu, location_cpu, shape_cpu, proportions_cpu, best_snap)
+            break
+        end
+        W_cpu .= Float32.(W_inv)
         copyto!(W, W_cpu)
         mul!(source_signals, dat_gpu, transpose(W))
 

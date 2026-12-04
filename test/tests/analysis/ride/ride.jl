@@ -146,16 +146,20 @@ using Random
         n_samples = 50
         n_trials = 5
         n_channels = 3
-        epochs = EegFun.create_test_epoch_data(n = n_samples, fs = 100, n_epochs = n_trials, n_channels = n_channels, seed = 1)
+        epochs = EegFun._create_test_epoch_data(n = n_samples, fs = 100, n_epochs = n_trials, n_channels = n_channels, seed = 1)
 
         comps = [EegFun.RideComponent(:S, zeros(Int, n_trials))]
-        ride_dict = EegFun.extract_ride(epochs, comps; outer_iters = 1, inner_iters = 5)
+        ride_res = EegFun.extract_ride(epochs, comps; outer_iters = 1, inner_iters = 5)
 
-        @test haskey(ride_dict, :S)
-        @test ride_dict[:S] isa EegFun.ErpData
-        @test length(EegFun.channel_labels(ride_dict[:S])) == n_channels
-        @test nrow(ride_dict[:S].data) == n_samples
-        @test occursin("RIDE_S", ride_dict[:S].condition_name)
+        @test ride_res isa EegFun.RideResult
+        @test ride_res isa EegFun.EegFunData
+        @test haskey(ride_res, :S)
+        @test ride_res[:S] isa EegFun.ErpData
+        @test ride_res.erps isa Vector{EegFun.ErpData} && length(ride_res.erps) == 1
+        @test size(ride_res.latencies) == (n_trials, 1)
+        @test length(EegFun.channel_labels(ride_res[:S])) == n_channels
+        @test nrow(ride_res[:S].data) == n_samples
+        @test occursin("RIDE_S", ride_res[:S].condition_name)
 
         # Empty epochs
         empty_epochs = copy(epochs)
@@ -237,7 +241,7 @@ using Random
         @test all(isfinite, res_1.templates)
 
         # extract_ride copies layout and analysis_info independently
-        epochs_meta = EegFun.create_test_epoch_data(n = 40, fs = 100, n_epochs = 4, n_channels = 2, seed = 3)
+        epochs_meta = EegFun._create_test_epoch_data(n = 40, fs = 100, n_epochs = 4, n_channels = 2, seed = 3)
         epochs_meta.analysis_info.reference = :avg
         ride_erps = EegFun.extract_ride(
             epochs_meta,

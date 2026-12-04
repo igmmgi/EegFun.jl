@@ -7,7 +7,7 @@ using LinearAlgebra
 
 @testset "Current Source Density (CSD)" begin
     # 1. ContinuousData
-    c_dat = EegFun.create_test_continuous_data(n = 500, fs = 256, n_channels = 4, seed = 1)
+    c_dat = EegFun._create_test_continuous_data(n = 500, fs = 256, n_channels = 4, seed = 1)
     c_orig = copy(c_dat)
 
     # Out-of-place
@@ -28,7 +28,7 @@ using LinearAlgebra
     @test c_mut.data == csd_c.data
 
     # 2. EpochData
-    ep_dat = EegFun.create_test_epoch_data(n = 256, fs = 256, n_epochs = 4, n_channels = 4, seed = 1)
+    ep_dat = EegFun._create_test_epoch_data(n = 256, fs = 256, n_epochs = 4, n_channels = 4, seed = 1)
     ep_orig = copy(ep_dat)
 
     csd_ep = EegFun.compute_csd(ep_dat)
@@ -43,7 +43,7 @@ using LinearAlgebra
     @test ep_mut.data[1] == csd_ep.data[1]
 
     # 3. ErpData
-    erp_dat = EegFun.create_test_erp_data(n_channels = 4, seed = 1)
+    erp_dat = EegFun._create_test_erp_data(n_channels = 4, seed = 1)
     erp_orig = copy(erp_dat)
 
     csd_erp = EegFun.compute_csd(erp_dat)
@@ -112,7 +112,7 @@ using LinearAlgebra
     @test dot(cap_coords[1, :], cap_coords[2, :]) ≈ 0.0 atol = 1e-12
 
     # 6. Restrict compute_csd! to Union{ContinuousData,ErpData,EpochData}
-    tf_dat = EegFun.create_test_tf_data()
+    tf_dat = EegFun._create_test_tf_data()
     @test_throws MethodError EegFun.compute_csd!(tf_dat)
     @test_throws MethodError EegFun.compute_csd(tf_dat)
 end

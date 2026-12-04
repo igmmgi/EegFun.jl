@@ -36,6 +36,22 @@ struct StatisticalData <: EegFunData
     se_diff::Array{Float64,2}
 end
 
+"""
+    Cluster
+
+Detected spatiotemporal or temporal ERP cluster (`id`, `electrodes`, `time_indices`, `time_range`, `cluster_stat`, `p_value`, `is_significant`, `polarity`, `members`).
+
+# Fields
+- `id::Int`: 1-based cluster identifier
+- `electrodes::Vector{Symbol}`: Electrode labels participating in the cluster
+- `time_indices::Vector{Int}`: Time sample indices spanned by the cluster
+- `time_range::Tuple{Float64,Float64}`: `(start_time, end_time)` in seconds
+- `cluster_stat::Float64`: Summed cluster t-statistic mass
+- `p_value::Float64`: Permutation FWER-corrected p-value
+- `is_significant::Bool`: Whether `p_value <= alpha`
+- `polarity::Symbol`: Cluster sign (`:positive` or `:negative`)
+- `members::Vector{Tuple{Int,Int}}`: `(electrode_idx, time_idx)` pixel coordinates
+"""
 struct Cluster
     id::Int
     electrodes::Vector{Symbol}
@@ -48,6 +64,17 @@ struct Cluster
     members::Vector{Tuple{Int,Int}}
 end
 
+"""
+    ClusterInfo
+
+Cluster-forming configuration metadata stored inside [`TestInfo`](@ref).
+
+# Fields
+- `threshold_method::Symbol`: Cluster-forming threshold method (`:parametric` or `:nonparametric_individual`/`:nonparametric_common`)
+- `cluster_type::Symbol`: Adjacency topology (`:temporal`, `:spatial`, or `:spatiotemporal`)
+- `n_permutations::Int`: Number of sign-flip/label permutations evaluated
+- `cluster_alpha::Float64`: Two-sided or one-sided cluster-forming alpha threshold
+"""
 struct ClusterInfo
     threshold_method::Symbol
     cluster_type::Symbol
@@ -55,6 +82,19 @@ struct ClusterInfo
     cluster_alpha::Float64
 end
 
+"""
+    TestInfo
+
+Statistical design, degrees of freedom, significance threshold, tail, and multiple-comparison metadata.
+
+# Fields
+- `type::Symbol`: Test design (`:paired`, `:independent`, or `:LMM`)
+- `df::Float64`: Degrees of freedom
+- `alpha::Float64`: Family-wise or point-wise significance threshold
+- `tail::Symbol`: Alternative hypothesis tail (`:both`, `:left`, or `:right`)
+- `correction_method::Symbol`: Multiple-comparison method (`:none`, `:bonferroni`, `:cluster_permutation`, `:maxt`, `:tfce`)
+- `cluster_info::Union{ClusterInfo,Nothing}`: Cluster permutation metadata (`nothing` for analytic tests)
+"""
 struct TestInfo
     type::Symbol
     df::Float64
@@ -64,21 +104,57 @@ struct TestInfo
     cluster_info::Union{ClusterInfo,Nothing}
 end
 
+"""
+    StatMatrix
+
+2D `[electrodes × time]` t-statistic and optional p-value matrices for ERP statistical tests.
+
+# Fields
+- `t::Array{Float64,2}`: T-statistic (or Wald z) matrix `[electrodes × time]`
+- `p::Union{Array{Float64,2},Nothing}`: Point-wise p-value matrix (`nothing` for cluster-level tests)
+"""
 struct StatMatrix
     t::Array{Float64,2}
     p::Union{Array{Float64,2},Nothing}
 end
 
+"""
+    Masks
+
+2D `[electrodes × time]` boolean significance masks separated by polarity.
+
+# Fields
+- `positive::BitArray{2}`: Significant positive-polarity points `[electrodes × time]`
+- `negative::BitArray{2}`: Significant negative-polarity points `[electrodes × time]`
+"""
 struct Masks
     positive::BitArray{2}
     negative::BitArray{2}
 end
 
+"""
+    Clusters
+
+Positive and negative [`Cluster`](@ref) lists from an ERP cluster-permutation test.
+
+# Fields
+- `positive::Vector{Cluster}`: Detected positive-polarity clusters
+- `negative::Vector{Cluster}`: Detected negative-polarity clusters
+"""
 struct Clusters
     positive::Vector{Cluster}
     negative::Vector{Cluster}
 end
 
+"""
+    PermutationDistribution
+
+Empirical null distributions of extreme positive and negative statistics across permutations.
+
+# Fields
+- `positive::Vector{Float64}`: Maximum positive cluster/test statistics across permutations
+- `negative::Vector{Float64}`: Minimum/extreme negative cluster/test statistics across permutations
+"""
 struct PermutationDistribution
     positive::Vector{Float64}
     negative::Vector{Float64}
@@ -174,6 +250,7 @@ Result of a mass-univariate linear mixed model fit across a channels × time gri
 (see [`fit_mass_lmm`](@ref)).
 
 # Fields
+- `file::String`: Source filename (`"LMM"` for raw 3D array inputs)
 - `coefficients::Vector{String}`: Fixed-effect names (e.g. "(Intercept)", "condition: B")
 - `channels::Vector{Symbol}`: Electrode labels
 - `time_points::Vector{Float64}`: Time points
@@ -200,9 +277,12 @@ Result of a mass-univariate linear mixed model fit across a channels × time gri
 - `inference::NamedTuple`: Settings and auxiliary statistics used for inference (`correction`, `n_perms`,
   `exhaustive`, `flip_by`, `n_blocks`, `cluster_threshold`, `tfce`, `spatial_connectivity`, `REML`,
   `contrasts`, `n_obs`, `formula`, `df_parametric`, `z_perm_obs`)
-- `epochs::Union{EpochData,Nothing}`: The input epochs (EpochData method only; used for plotting)
+- `layout::Union{Layout,Nothing}`: Electrode layout (`nothing` when fitted from a raw 3D array without `layout`)
+- `sample_rate::Float64`: Sampling rate in Hz
+- `analysis_info::Union{AnalysisInfo,Nothing}`: Preprocessing metadata (`nothing` for raw 3D array inputs)
 """
 struct LmmStatsResult{IT<:NamedTuple} <: EegFunData
+    file::String
     coefficients::Vector{String}
     channels::Vector{Symbol}
     time_points::Vector{Float64}
@@ -216,7 +296,9 @@ struct LmmStatsResult{IT<:NamedTuple} <: EegFunData
     singular_fits::Matrix{Bool}
     fit_status::Matrix{UInt8}
     inference::IT
-    epochs::Union{EpochData,Nothing}
+    layout::Union{Layout,Nothing}
+    sample_rate::Float64
+    analysis_info::Union{AnalysisInfo,Nothing}
 end
 
 ######################################

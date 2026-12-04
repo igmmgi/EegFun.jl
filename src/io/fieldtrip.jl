@@ -41,13 +41,14 @@ function read_fieldtrip(filepath::AbstractString, layout::Layout)
         time_vec = vec(ft["time"])
         length(time_vec) > 1 ||
             @minimal_error("Invalid ERP data: time vector has only $(length(time_vec)) point(s). Cannot infer sample rate.")
-        sample_rate = round(Int, 1.0 / (time_vec[2] - time_vec[1]))
+        raw_sr = 1.0 / (Float64(time_vec[2]) - Float64(time_vec[1]))
+        sample_rate = abs(raw_sr - round(raw_sr)) < 1e-4 ? round(raw_sr) : raw_sr
         @info "Detected averaged ERP data, inferred sample rate: $sample_rate Hz"
         return _fieldtrip_to_erpdata(ft, filepath_str, layout, sample_rate)
     end
 
     n_trials = length(ft["trial"])
-    sample_rate = round(Int, ft["fsample"])
+    sample_rate = Float64(ft["fsample"])
     @info "Found $n_trials trial(s), sample rate: $sample_rate Hz"
     if n_trials == 1
         @info "Detected continuous data"
@@ -141,11 +142,10 @@ function _extract_ft_events!(trigger_vec::Vector{Int}, trigger_info_vec::Vector{
     return nothing
 end
 
-function _fieldtrip_to_continuousdata(ft::AbstractDict, filepath::String, layout::Layout, sample_rate::Int)
+function _fieldtrip_to_continuousdata(ft::AbstractDict, filepath::String, layout::Layout, sample_rate::Real)
     ch_names = _extract_ft_channel_names(vec(ft["label"]))
     data_matrix = ft["trial"][1]
-    time_raw = vec(ft["time"][1])
-    time_vec = time_raw isa Vector{Float64} ? copy(time_raw) : [Float64(x) for x in time_raw]
+    time_vec = _extract_time_vector(ft["time"])
 
     n_channels = length(ch_names)
     n_timepoints = size(data_matrix, 2)
@@ -163,7 +163,7 @@ function _fieldtrip_to_continuousdata(ft::AbstractDict, filepath::String, layout
     return continuous_data
 end
 
-function _fieldtrip_to_epochdata(ft::AbstractDict, filepath::String, layout::Layout, sample_rate::Int)
+function _fieldtrip_to_epochdata(ft::AbstractDict, filepath::String, layout::Layout, sample_rate::Real)
     ch_names = _extract_ft_channel_names(vec(ft["label"]))
     trials = ft["trial"]
     n_trials = length(trials)
@@ -179,10 +179,13 @@ function _fieldtrip_to_epochdata(ft::AbstractDict, filepath::String, layout::Lay
     trigger_info = fill("", n_trials)
     if !isnothing(trial_triggers)
         for i = 1:min(n_trials, length(trial_triggers))
-            code = round(Int, trial_triggers[i])
-            if code != 0
-                trigger_codes[i] = code
-                trigger_info[i] = string(code)
+            raw_ti = trial_triggers[i]
+            if raw_ti isa Real && isfinite(raw_ti)
+                code = round(Int, raw_ti)
+                if code != 0
+                    trigger_codes[i] = code
+                    trigger_info[i] = string(code)
+                end
             end
         end
     end
@@ -203,7 +206,7 @@ function _fieldtrip_to_epochdata(ft::AbstractDict, filepath::String, layout::Lay
     return epoch_data
 end
 
-function _fieldtrip_to_erpdata(ft::AbstractDict, filepath::String, layout::Layout, sample_rate::Int)
+function _fieldtrip_to_erpdata(ft::AbstractDict, filepath::String, layout::Layout, sample_rate::Real)
     ch_names = _extract_ft_channel_names(vec(ft["label"]))
     data_matrix = ft["avg"]
     time_raw = vec(ft["time"])

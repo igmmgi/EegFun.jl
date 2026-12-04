@@ -99,9 +99,11 @@ function check_raw_data(directory::String; raw_data_files::String = "\\.(bdf|edf
             duration_sec = num_records * hdr.duration_data_records
         else
             dat = create_eegfun_data(read_raw_data(f))
-            chans = channel_labels(dat)
-            sr = Float64(sample_rate(dat))
-            duration_sec = size(dat.data, 1) / sr
+            dat1 = dat isa AbstractVector ? first(dat) : dat
+            chans = channel_labels(dat1)
+            sr = Float64(sample_rate(dat1))
+            duration_sec =
+                dat isa AbstractVector ? sum(n_epochs(d) * n_samples(d) / sr for d in dat) : n_epochs(dat1) * n_samples(dat1) / sr
         end
 
         n_chans[idx] = length(chans)

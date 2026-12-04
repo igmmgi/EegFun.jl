@@ -10,7 +10,7 @@ using Statistics
     fs = 256
     n_samples = 6 * fs
     t = range(0, stop = 6, length = n_samples)
-    dat = EegFun.create_test_continuous_data(n = n_samples, fs = fs, n_channels = 3, seed = 42)
+    dat = EegFun._create_test_continuous_data(n = n_samples, fs = fs, n_channels = 3, seed = 42)
 
     ch_labels = EegFun.channel_labels(dat)
     ch1 = ch_labels[1]
@@ -108,7 +108,7 @@ using Statistics
         # Non-multiple length: 5.5s with win_length=2.0, win_step=1.0 leaves 0.5s tail after last regular step
         n_tail = Int(round(5.5 * fs))
         t_tail = (0:(n_tail-1)) ./ fs
-        tail_dat = EegFun.create_test_continuous_data(n = n_tail, fs = fs, n_channels = 1, seed = 7)
+        tail_dat = EegFun._create_test_continuous_data(n = n_tail, fs = fs, n_channels = 1, seed = 7)
         tail_ch = EegFun.channel_labels(tail_dat)[1]
         tail_dat.data[!, tail_ch] .= 15.0 .* sin.(2π .* 50.0 .* t_tail)
 

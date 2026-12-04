@@ -40,16 +40,16 @@ using DataFrames
     end
 
     # 1. ContinuousData & ErpData (SingleDataFrameEeg: Time × Channel)
-    cont = EegFun.create_test_continuous_data(n = 10, n_channels = 3)
+    cont = EegFun._create_test_continuous_data(n = 10, n_channels = 3)
     da_cont = dim_array(cont)
     @test size(da_cont.data) == (10, 3)
 
-    erp = EegFun.create_test_erp_data(n_channels = 2)
+    erp = EegFun._create_test_erp_data(n_channels = 2)
     da_erp = dim_array(erp)
     @test size(da_erp.data) == (EegFun.n_samples(erp), 2)
 
     # 2. EpochData (MultiDataFrameEeg: Epoch × Time × Channel) + 0-epoch guard
-    ep = EegFun.create_test_epoch_data(n_epochs = 4, n_channels = 2)
+    ep = EegFun._create_test_epoch_data(n_epochs = 4, n_channels = 2)
     da_ep = dim_array(ep)
     @test size(da_ep.data) == (4, EegFun.n_samples(ep), 2)
 
@@ -58,7 +58,7 @@ using DataFrames
     @test size(da_empty_ep.data) == (0, 0, 2)
 
     # 3. SpectrumData (Freq × Channel)
-    spec_lay = EegFun.create_test_layout(n_channels = 2)
+    spec_lay = EegFun._create_test_layout(n_channels = 2)
     spec_df = DataFrame(freq = [2.0, 4.0, 8.0], Ch1 = [1.0, 2.0, 3.0], Ch2 = [4.0, 5.0, 6.0])
     spec = EegFun.SpectrumData("spec", 1, "cond_1", spec_df, spec_lay, 250, :welch, EegFun.AnalysisInfo())
     da_spec = dim_array(spec)
@@ -66,7 +66,7 @@ using DataFrames
     @test da_spec.data[:, 1] == [1.0, 2.0, 3.0]
 
     # 4. TimeFreqData (Freq × Time × Channel)
-    tf = EegFun.create_test_tf_data(n_channels = 2, frequencies = [4.0, 8.0, 12.0], time_points = [0.0, 0.1, 0.2, 0.3])
+    tf = EegFun._create_test_tf_data(n_channels = 2, frequencies = [4.0, 8.0, 12.0], time_points = [0.0, 0.1, 0.2, 0.3])
     da_tf = dim_array(tf)
     @test size(da_tf.data) == (3, 4, 2)
     # First timepoint across all 3 frequencies matches first 3 rows of data_power
@@ -74,7 +74,7 @@ using DataFrames
 
     # 5. TimeFreqEpochData (Epoch × Freq × Time × Channel) + 0-epoch guard
     tf_ep =
-        EegFun.create_test_tf_epoch_data(n_epochs = 3, n_channels = 2, frequencies = [4.0, 8.0, 12.0], time_points = [0.0, 0.1, 0.2, 0.3])
+        EegFun._create_test_tf_epoch_data(n_epochs = 3, n_channels = 2, frequencies = [4.0, 8.0, 12.0], time_points = [0.0, 0.1, 0.2, 0.3])
     da_tf_ep = dim_array(tf_ep)
     @test size(da_tf_ep.data) == (3, 3, 4, 2)
     @test da_tf_ep.data[2, :, 1, 1] == tf_ep.data_power[2].Ch1[1:3]

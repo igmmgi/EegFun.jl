@@ -54,6 +54,8 @@ compressed by `(N - 1)^2` relative to single-participant variance:
 """
 function jackknife_average(erps::AbstractVector{<:ErpData}; condition_selection = conditions(), pseudovalues::Bool = false)::Vector{ErpData}
     isempty(erps) && @minimal_error("Cannot create jackknife averages from empty ERP list")
+    pseudovalues &&
+        @minimal_warning "Pseudovalue transformation is linear on waveforms and equals the original ERPs; for nonlinear latency/peak jackknifing (Smulders, 2010), compute leave-one-out subaverages first (`jackknife_average(erps)`), run `erp_measurements`, and then call `jackknife_average(measurements; pseudovalues = true)`."
     @info "Starting jackknife averaging"
 
     data_by_condition = group_by_condition(erps)
@@ -84,6 +86,8 @@ end
 
 function jackknife_average(measurements::ErpMeasurementsResult; pseudovalues::Bool = true)::ErpMeasurementsResult
     df = copy(measurements.data)
+    hasproperty(df, :epoch) &&
+        @minimal_error("jackknife_average requires participant-level ERP measurements, not single-trial epoch measurements")
     !pseudovalues &&
         return ErpMeasurementsResult(df, measurements.analysis_type, measurements.analysis_interval, measurements.baseline_interval)
 

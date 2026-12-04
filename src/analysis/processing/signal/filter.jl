@@ -4,26 +4,28 @@
 ######### Types & Constants ##########
 ######################################
 
+const _TimeDomainEeg = Union{ContinuousData,ErpData,EpochData}
+
 """
     FilterInfo
 
 Metadata and DSP filter object for a configured digital EEG filter.
 
 # Fields
-- `filter_type::Symbol`: `:hp` (highpass) or `:lp` (lowpass)
+- `filter_type::Symbol`: `:hp` (highpass), `:lp` (lowpass), `:bp` (bandpass), or `:bs` (bandstop)
 - `filter_object::Union{ZeroPoleGain,Vector{Float64}}`: `ZeroPoleGain` for IIR or tap vector for FIR
 - `filter_method::Symbol`: `:iir` or `:fir`
-- `cutoff_freq::Float64`: Cutoff frequency in Hz
+- `cutoff_freq::Union{Float64,Tuple{Float64,Float64}}`: Cutoff frequency (or `(f_low, f_high)` pair) in Hz
 - `sample_rate::Float64`: Sampling rate in Hz
 - `order::Int`: Filter order (for IIR filters)
 - `n_taps::Union{Nothing,Int}`: Tap count for FIR filters (`nothing` for IIR)
 - `transition_band::Float64`: Transition band width in Hz
 """
-struct FilterInfo{F<:Union{ZeroPoleGain,Vector{Float64}}}
+struct FilterInfo{F<:Union{ZeroPoleGain,Vector{Float64}},C<:Union{Float64,Tuple{Float64,Float64}}}
     filter_type::Symbol
     filter_object::F
     filter_method::Symbol
-    cutoff_freq::Float64
+    cutoff_freq::C
     sample_rate::Float64
     order::Int
     n_taps::Union{Nothing,Int}
@@ -39,11 +41,31 @@ FilterInfo(
     order::Integer,
     n_taps::Union{Nothing,Integer},
     transition_band::Real,
-) where {F<:Union{ZeroPoleGain,Vector{Float64}}} = FilterInfo{F}(
+) where {F<:Union{ZeroPoleGain,Vector{Float64}}} = FilterInfo{F,Float64}(
     filter_type,
     filter_object,
     filter_method,
     Float64(cutoff_freq),
+    Float64(sample_rate),
+    Int(order),
+    isnothing(n_taps) ? nothing : Int(n_taps),
+    Float64(transition_band),
+)
+
+FilterInfo(
+    filter_type::Symbol,
+    filter_object::F,
+    filter_method::Symbol,
+    cutoff_freq::Tuple{Real,Real},
+    sample_rate::Real,
+    order::Integer,
+    n_taps::Union{Nothing,Integer},
+    transition_band::Real,
+) where {F<:Union{ZeroPoleGain,Vector{Float64}}} = FilterInfo{F,Tuple{Float64,Float64}}(
+    filter_type,
+    filter_object,
+    filter_method,
+    (Float64(cutoff_freq[1]), Float64(cutoff_freq[2])),
     Float64(sample_rate),
     Int(order),
     isnothing(n_taps) ? nothing : Int(n_taps),
@@ -56,7 +78,7 @@ FilterInfo(
 
 """
     create_lowpass_filter(cutoff_freq::Real, sample_rate::Real; filter_method::Symbol = :iir,
-                          order::Integer = 2, transition_width = nothing,
+                          order::Integer = 3, transition_width = nothing,
                           transition_band_hz = nothing, min_taps::Int = 101) -> FilterInfo
 
 Create a lowpass digital filter specification (`:iir` Butterworth or `:fir` Hamming-windowed).
@@ -66,7 +88,7 @@ create_lowpass_filter(
     cutoff_freq::Real,
     sample_rate::Real;
     filter_method::Symbol = :iir,
-    order::Integer = 2,
+    order::Integer = 3,
     transition_width::Union{Nothing,Real} = nothing,
     transition_band_hz::Union{Nothing,Real} = nothing,
     min_taps::Int = 101,
@@ -83,7 +105,7 @@ create_lowpass_filter(
 
 """
     create_highpass_filter(cutoff_freq::Real, sample_rate::Real; filter_method::Symbol = :iir,
-                           order::Integer = 2, transition_width = nothing,
+                           order::Integer = 1, transition_width = nothing,
                            transition_band_hz = nothing, min_taps::Int = 101) -> FilterInfo
 
 Create a highpass digital filter specification (`:iir` Butterworth or `:fir` Hamming-windowed).
@@ -93,7 +115,7 @@ create_highpass_filter(
     cutoff_freq::Real,
     sample_rate::Real;
     filter_method::Symbol = :iir,
-    order::Integer = 2,
+    order::Integer = 1,
     transition_width::Union{Nothing,Real} = nothing,
     transition_band_hz::Union{Nothing,Real} = nothing,
     min_taps::Int = 101,
@@ -119,9 +141,9 @@ Apply a digital lowpass filter to a copy of `dat` (or a `Vector` of `EegData`, o
 `filter_func` supports `:filtfilt` (two-pass zero-phase, default), `:filt_zerophase`
 (one-pass delay-compensated zero-phase FIR, MNE/EEGLAB style), and `:filt` (one-pass causal).
 """
-lowpass_filter(dat::EegData, args...; kwargs...) = lowpass_filter!(copy(dat), args...; kwargs...)
+lowpass_filter(dat::_TimeDomainEeg, args...; kwargs...) = lowpass_filter!(copy(dat), args...; kwargs...)
 
-lowpass_filter(dat::AbstractVector{<:EegData}, args...; kwargs...) = [lowpass_filter(d, args...; kwargs...) for d in dat]
+lowpass_filter(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) = [lowpass_filter(d, args...; kwargs...) for d in dat]
 
 """
     lowpass_filter!(dat::EegData, cutoff_freq::Real; kwargs...)
@@ -130,7 +152,7 @@ lowpass_filter(dat::AbstractVector{<:EegData}, args...; kwargs...) = [lowpass_fi
 In-place mutating version of [`lowpass_filter`](@ref).
 """
 lowpass_filter!(
-    dat::EegData,
+    dat::_TimeDomainEeg,
     cutoff_freq::Real;
     order::Int = 3,
     transition_width::Union{Nothing,Real} = nothing,
@@ -148,13 +170,14 @@ lowpass_filter!(
     filter_func = filter_func,
 )
 
-function lowpass_filter!(dat::EegData, filter_cfg::FilterConfig; section::Symbol = :lowpass)
+function lowpass_filter!(dat::_TimeDomainEeg, filter_cfg::FilterConfig; section::Symbol = :lowpass)
     sec = getfield(filter_cfg, section)
     sec.apply && lowpass_filter!(dat, sec.freq; order = sec.order, filter_method = sec.method, filter_func = sec.func)
     return dat
 end
 
-lowpass_filter!(dat::AbstractVector{<:EegData}, args...; kwargs...) = (foreach(d -> lowpass_filter!(d, args...; kwargs...), dat); dat)
+lowpass_filter!(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) =
+    (foreach(d -> lowpass_filter!(d, args...; kwargs...), dat); dat)
 
 lowpass_filter(
     file_pattern::String,
@@ -184,9 +207,9 @@ Apply a digital highpass filter to a copy of `dat` (or a `Vector` of `EegData`, 
 `filter_func` supports `:filtfilt` (two-pass zero-phase, default), `:filt_zerophase`
 (one-pass delay-compensated zero-phase FIR, MNE/EEGLAB style), and `:filt` (one-pass causal).
 """
-highpass_filter(dat::EegData, args...; kwargs...) = highpass_filter!(copy(dat), args...; kwargs...)
+highpass_filter(dat::_TimeDomainEeg, args...; kwargs...) = highpass_filter!(copy(dat), args...; kwargs...)
 
-highpass_filter(dat::AbstractVector{<:EegData}, args...; kwargs...) = [highpass_filter(d, args...; kwargs...) for d in dat]
+highpass_filter(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) = [highpass_filter(d, args...; kwargs...) for d in dat]
 
 """
     highpass_filter!(dat::EegData, cutoff_freq::Real; kwargs...)
@@ -195,7 +218,7 @@ highpass_filter(dat::AbstractVector{<:EegData}, args...; kwargs...) = [highpass_
 In-place mutating version of [`highpass_filter`](@ref).
 """
 highpass_filter!(
-    dat::EegData,
+    dat::_TimeDomainEeg,
     cutoff_freq::Real;
     order::Int = 1,
     transition_width::Union{Nothing,Real} = nothing,
@@ -213,13 +236,14 @@ highpass_filter!(
     filter_func = filter_func,
 )
 
-function highpass_filter!(dat::EegData, filter_cfg::FilterConfig; section::Symbol = :highpass)
+function highpass_filter!(dat::_TimeDomainEeg, filter_cfg::FilterConfig; section::Symbol = :highpass)
     sec = getfield(filter_cfg, section)
     sec.apply && highpass_filter!(dat, sec.freq; order = sec.order, filter_method = sec.method, filter_func = sec.func)
     return dat
 end
 
-highpass_filter!(dat::AbstractVector{<:EegData}, args...; kwargs...) = (foreach(d -> highpass_filter!(d, args...; kwargs...), dat); dat)
+highpass_filter!(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) =
+    (foreach(d -> highpass_filter!(d, args...; kwargs...), dat); dat)
 
 highpass_filter(
     file_pattern::String,
@@ -332,6 +356,19 @@ function print_filter_characteristics(filter_info::FilterInfo; npoints::Int = 10
         @info "Single-pass characteristics: Group delay = $(round(chars.group_delay * 1000/filter_info.sample_rate, digits=1)) ms, Phase delay = $(round(chars.phase_delay * 1000/filter_info.sample_rate, digits=1)) ms "
     end
     return nothing
+end
+
+function JLD2.rconvert(::Type{FilterInfo}, nt::NamedTuple)
+    return FilterInfo(
+        nt.filter_type,
+        nt.filter_object,
+        nt.filter_method,
+        nt.cutoff_freq,
+        nt.sample_rate,
+        nt.order,
+        nt.n_taps,
+        nt.transition_band,
+    )
 end
 
 ######################################

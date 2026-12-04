@@ -11,7 +11,7 @@ using EegFun
     @testset "In-memory jackknife_average function" begin
         @testset "Basic jackknife averaging" begin
             # Create test ERP data for 4 participants
-            erps = [EegFun.create_test_erp_data(participant = i, condition = 1) for i = 1:4]
+            erps = [EegFun._create_test_erp_data(participant = i, condition = 1) for i = 1:4]
 
             # Create jackknife averages
             jackknife_results = EegFun.jackknife_average(erps)
@@ -29,7 +29,7 @@ using EegFun
 
         @testset "Jackknife calculation verification" begin
             # Create simple test data with known values
-            erps = [EegFun.create_test_erp_data(participant = i, condition = 1, fs = 50) for i = 1:3]
+            erps = [EegFun._create_test_erp_data(participant = i, condition = 1, fs = 50) for i = 1:3]
 
             jackknife_results = EegFun.jackknife_average(erps)
 
@@ -55,7 +55,7 @@ using EegFun
 
         @testset "Jackknife with different channels" begin
             # Test that all channels are processed correctly
-            erps = [EegFun.create_test_erp_data(participant = i, condition = 1, fs = 50, n_channels = 3) for i = 1:3]
+            erps = [EegFun._create_test_erp_data(participant = i, condition = 1, fs = 50, n_channels = 3) for i = 1:3]
 
             jackknife_results = EegFun.jackknife_average(erps)
 
@@ -69,14 +69,14 @@ using EegFun
 
         @testset "Error handling: insufficient participants" begin
             # Only 1 participant - should throw error
-            erps = [EegFun.create_test_erp_data(participant = 1, condition = 1)]
+            erps = [EegFun._create_test_erp_data(participant = 1, condition = 1)]
             @test_throws Exception EegFun.jackknife_average(erps)
         end
 
         @testset "Error handling: mismatched sample rates" begin
             # Create ERPs with different sample rates
-            erp1 = EegFun.create_test_erp_data(participant = 1, condition = 1)
-            erp2 = EegFun.create_test_erp_data(participant = 2, condition = 1)
+            erp1 = EegFun._create_test_erp_data(participant = 1, condition = 1)
+            erp2 = EegFun._create_test_erp_data(participant = 2, condition = 1)
             erp2 = EegFun.ErpData(
                 erp2.file,
                 erp2.condition,
@@ -93,14 +93,14 @@ using EegFun
 
         @testset "Error handling: mismatched time points" begin
             # Create ERPs with different numbers of time points
-            erp1 = EegFun.create_test_erp_data(participant = 1, condition = 1, fs = 100)
-            erp2 = EegFun.create_test_erp_data(participant = 2, condition = 1, fs = 50)
+            erp1 = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100)
+            erp2 = EegFun._create_test_erp_data(participant = 2, condition = 1, fs = 50)
 
             @test_throws Exception EegFun.jackknife_average([erp1, erp2])
         end
 
         @testset "Metadata preservation" begin
-            erps = [EegFun.create_test_erp_data(participant = i, condition = 1) for i = 1:3]
+            erps = [EegFun._create_test_erp_data(participant = i, condition = 1) for i = 1:3]
 
             jackknife_results = EegFun.jackknife_average(erps)
 
@@ -116,7 +116,7 @@ using EegFun
 
         @testset "n_epochs calculation" begin
             # Create ERPs with specific n_epochs
-            erps = [EegFun.create_test_erp_data(participant = i, condition = 1) for i = 1:4]
+            erps = [EegFun._create_test_erp_data(participant = i, condition = 1) for i = 1:4]
             for (i, erp) in enumerate(erps)
                 erps[i] = EegFun.ErpData(
                     erp.file,
@@ -149,10 +149,10 @@ using EegFun
     @testset "Batch jackknife_average function" begin
         mktempdir() do test_dir
             for p = 1:4
-                jldsave(joinpath(test_dir, "$(p)_single_lrp.jld2"); data = EegFun.create_test_erp_data(participant = p, condition = 1))
+                jldsave(joinpath(test_dir, "$(p)_single_lrp.jld2"); data = EegFun._create_test_erp_data(participant = p, condition = 1))
                 jldsave(
                     joinpath(test_dir, "$(p)_multi_lrp.jld2");
-                    data = [EegFun.create_test_erp_data(participant = p, condition = c) for c in (1, 2)],
+                    data = [EegFun._create_test_erp_data(participant = p, condition = c) for c in (1, 2)],
                 )
             end
 
@@ -198,9 +198,9 @@ using EegFun
         end
 
         @testset "Excluded file metadata, missing-condition participant alignment, and pseudovalues" begin
-            e1 = EegFun.create_test_erp_data(participant = 1, condition = 1, n_channels = 2)
-            e2 = EegFun.create_test_erp_data(participant = 2, condition = 1, n_channels = 2)
-            e3 = EegFun.create_test_erp_data(participant = 3, condition = 1, n_channels = 2)
+            e1 = EegFun._create_test_erp_data(participant = 1, condition = 1, n_channels = 2)
+            e2 = EegFun._create_test_erp_data(participant = 2, condition = 1, n_channels = 2)
+            e3 = EegFun._create_test_erp_data(participant = 3, condition = 1, n_channels = 2)
             e1.file, e2.file, e3.file = "sub01_custom", "sub02_custom", "sub03_custom"
             e1.data.Ch1 .= 10.0
             e2.data.Ch1 .= 20.0
@@ -218,11 +218,11 @@ using EegFun
             mktempdir() do align_dir
                 out_align = joinpath(align_dir, "out")
                 out_align_pv = joinpath(align_dir, "out_pv")
-                p1_c1 = EegFun.create_test_erp_data(participant = 1, condition = 1, n_channels = 2)
-                p1_c2 = EegFun.create_test_erp_data(participant = 1, condition = 2, n_channels = 2)
-                p2_c2 = EegFun.create_test_erp_data(participant = 2, condition = 2, n_channels = 2)
-                p3_c1 = EegFun.create_test_erp_data(participant = 3, condition = 1, n_channels = 2)
-                p3_c2 = EegFun.create_test_erp_data(participant = 3, condition = 2, n_channels = 2)
+                p1_c1 = EegFun._create_test_erp_data(participant = 1, condition = 1, n_channels = 2)
+                p1_c2 = EegFun._create_test_erp_data(participant = 1, condition = 2, n_channels = 2)
+                p2_c2 = EegFun._create_test_erp_data(participant = 2, condition = 2, n_channels = 2)
+                p3_c1 = EegFun._create_test_erp_data(participant = 3, condition = 1, n_channels = 2)
+                p3_c2 = EegFun._create_test_erp_data(participant = 3, condition = 2, n_channels = 2)
                 p1_c1.data.Ch1 .= 100.0
                 p3_c1.data.Ch1 .= 200.0
 
@@ -249,7 +249,7 @@ using EegFun
         multi_erps = EegFun.ErpData[]
         for (p, v1, v2) in ((1, 10.0, 1000.0), (2, 20.0, 2000.0), (3, 30.0, 3000.0))
             for (c, cname, v) in ((1, "cond_1", v1), (2, "cond_2", v2))
-                e = EegFun.create_test_erp_data(participant = p, condition = c, n_channels = 2)
+                e = EegFun._create_test_erp_data(participant = p, condition = c, n_channels = 2)
                 e.condition_name = cname
                 e.data.Ch1 .= v
                 push!(multi_erps, e)

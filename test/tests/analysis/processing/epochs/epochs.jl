@@ -132,7 +132,7 @@ using Random
     end
 
     @testset "extract_epochs basic and constraints" begin
-        dat = EegFun.create_test_continuous_data_with_triggers()
+        dat = EegFun._create_test_continuous_data_with_triggers()
         win = (-0.01, 0.02)  # 10 ms pre, 20 ms post
 
         # Single sequence [1,2,3], reference=2
@@ -204,7 +204,7 @@ using Random
 
     @testset "extract_epochs masks" begin
         # Create a custom continuous data with our triggers
-        dat = EegFun.create_test_continuous_data(n_channels = 2, n = 500, fs = 1000)
+        dat = EegFun._create_test_continuous_data(n_channels = 2, n = 500, fs = 1000)
 
         # Scenario 1: Stray invalid triggers to hide. 
         # Stream: 101, 50, 111, 127
@@ -225,7 +225,7 @@ using Random
 
         # Scenario 2: Hiding triggers between two block endpoints.
         # Stream: 1 (start block 1), 101, 111, 127 (valid), 2 (end block 1), 15 (start block 2 practice), 101, 111, 127 (practice trial), 16 (end block 2)
-        dat2 = EegFun.create_test_continuous_data(n_channels = 2, n = 500, fs = 1000)
+        dat2 = EegFun._create_test_continuous_data(n_channels = 2, n = 500, fs = 1000)
 
         # Valid blocks
         dat2.data.trigger[10] = 1
@@ -260,7 +260,7 @@ using Random
     end
 
     @testset "average_epochs" begin
-        dat = EegFun.create_test_continuous_data_with_triggers()
+        dat = EegFun._create_test_continuous_data_with_triggers()
         win = (-0.01, 0.02)
         ec = EegFun.EpochCondition(name = "seq123", trigger_sequences = [[1, 2, 3]], reference_index = 2)
         eps = EegFun.extract_epochs(dat, 10, ec, win)
@@ -295,7 +295,7 @@ using Random
     end
 
     @testset "reject_epochs" begin
-        dat = EegFun.create_test_continuous_data_with_triggers()
+        dat = EegFun._create_test_continuous_data_with_triggers()
         win = (-0.01, 0.02)
         ec = EegFun.EpochCondition(name = "seq123", trigger_sequences = [[1, 2, 3]], reference_index = 2)
         eps = EegFun.extract_epochs(dat, 20, ec, win)
@@ -331,7 +331,7 @@ using Random
     end
 
     @testset "mark_epoch_intervals! (simple triggers)" begin
-        dat = EegFun.create_test_continuous_data_with_triggers()
+        dat = EegFun._create_test_continuous_data_with_triggers()
 
         # Basic functionality - mark windows around trigger 1
         EegFun.mark_epoch_intervals!(dat, [1], [-0.005, 0.005])
@@ -350,29 +350,29 @@ using Random
         end
 
         # Custom column name
-        dat2 = EegFun.create_test_continuous_data_with_triggers()
+        dat2 = EegFun._create_test_continuous_data_with_triggers()
         EegFun.mark_epoch_intervals!(dat2, [1], [-0.005, 0.005], channel_out = :custom_window)
         @test :custom_window in propertynames(dat2.data)
         @test any(dat2.data.custom_window)
 
         # Multiple triggers
-        dat3 = EegFun.create_test_continuous_data_with_triggers()
+        dat3 = EegFun._create_test_continuous_data_with_triggers()
         EegFun.mark_epoch_intervals!(dat3, [1, 2], [-0.005, 0.005])
         @test any(dat3.data.epoch_interval)
 
         # Non-existent trigger should give warning but not error
-        dat4 = EegFun.create_test_continuous_data_with_triggers()
+        dat4 = EegFun._create_test_continuous_data_with_triggers()
         EegFun.mark_epoch_intervals!(dat4, [999], [-0.005, 0.005])
         @test !any(dat4.data.epoch_interval)  # Should be all false
 
         # Test input validation
-        dat5 = EegFun.create_test_continuous_data_with_triggers()
+        dat5 = EegFun._create_test_continuous_data_with_triggers()
         @test_throws EegFun.EegFunError EegFun.mark_epoch_intervals!(dat5, [1], [-0.005])  # Wrong window length
         @test_throws EegFun.EegFunError EegFun.mark_epoch_intervals!(dat5, [1], [0.005, -0.005])  # Wrong order
     end
 
     @testset "mark_epoch_intervals! (epoch conditions)" begin
-        dat = EegFun.create_test_continuous_data_with_triggers()
+        dat = EegFun._create_test_continuous_data_with_triggers()
 
         # Create epoch condition for sequence [1,2,3]
         ec = EegFun.EpochCondition(name = "test_condition", trigger_sequences = [[1, 2, 3]], reference_index = 2)
@@ -383,27 +383,27 @@ using Random
         @test any(dat.data.epoch_interval)
 
         # Wildcard condition
-        dat2 = EegFun.create_test_continuous_data_with_triggers()
+        dat2 = EegFun._create_test_continuous_data_with_triggers()
         ec_wild = EegFun.EpochCondition(name = "wildcard", trigger_sequences = [[1, :any, 3]], reference_index = 2)
         EegFun.mark_epoch_intervals!(dat2, [ec_wild], [-0.005, 0.005])
         @test any(dat2.data.epoch_interval)
 
         # Multiple conditions
-        dat3 = EegFun.create_test_continuous_data_with_triggers()
+        dat3 = EegFun._create_test_continuous_data_with_triggers()
         ec1 = EegFun.EpochCondition(name = "c1", trigger_sequences = [[1, 2, 3]], reference_index = 2)
         ec2 = EegFun.EpochCondition(name = "c2", trigger_sequences = [[1, :any, 3]], reference_index = 1)
         EegFun.mark_epoch_intervals!(dat3, [ec1, ec2], [-0.005, 0.005])
         @test any(dat3.data.epoch_interval)
 
         # Condition with constraints
-        dat4 = EegFun.create_test_continuous_data_with_triggers()
+        dat4 = EegFun._create_test_continuous_data_with_triggers()
         ec_constrained =
             EegFun.EpochCondition(name = "constrained", trigger_sequences = [[1, 2, 3]], reference_index = 2, mask_before_trigger = 9)
         EegFun.mark_epoch_intervals!(dat4, [ec_constrained], [-0.005, 0.005])
         @test any(dat4.data.epoch_interval)  # Should find constrained sequences
 
         # Non-matching condition
-        dat5 = EegFun.create_test_continuous_data_with_triggers()
+        dat5 = EegFun._create_test_continuous_data_with_triggers()
         ec_nomatch = EegFun.EpochCondition(name = "nomatch", trigger_sequences = [[7, 7, 7]], reference_index = 1)
         EegFun.mark_epoch_intervals!(dat5, [ec_nomatch], [-0.005, 0.005])
         @test !any(dat5.data.epoch_interval)  # Should be all false
@@ -411,7 +411,7 @@ using Random
 
 
     @testset "get_selected_epochs" begin
-        dat = EegFun.create_test_continuous_data_with_triggers()
+        dat = EegFun._create_test_continuous_data_with_triggers()
         win = (-0.01, 0.02)
         ec = EegFun.EpochCondition(name = "seq123", trigger_sequences = [[1, 2, 3]], reference_index = 2)
         eps = EegFun.extract_epochs(dat, 1, ec, win)
@@ -443,7 +443,7 @@ using Random
     end
 
     @testset "_validate_epoch_interval_params" begin
-        dat = EegFun.create_test_continuous_data_with_triggers()
+        dat = EegFun._create_test_continuous_data_with_triggers()
 
         # Valid parameters should not throw
         @test isnothing(EegFun._validate_epoch_interval_params(dat, [-0.1, 0.1]))
@@ -475,24 +475,24 @@ using Random
         @test isempty(selected_empty)
 
         # Very short time intervals for mark_epoch_intervals!
-        dat = EegFun.create_test_continuous_data_with_triggers()
+        dat = EegFun._create_test_continuous_data_with_triggers()
         EegFun.mark_epoch_intervals!(dat, [1], [-0.001, 0.001])  # 2ms window
         @test any(dat.data.epoch_interval)
 
         # Zero-width window
-        dat2 = EegFun.create_test_continuous_data_with_triggers()
+        dat2 = EegFun._create_test_continuous_data_with_triggers()
         EegFun.mark_epoch_intervals!(dat2, [1], [0.0, 0.0])
         @test any(dat2.data.epoch_interval)  # Should still mark the exact sample
 
         # Large time intervals (should not cause issues if within data bounds)
-        dat3 = EegFun.create_test_continuous_data_with_triggers(n = 10000)  # Longer data
+        dat3 = EegFun._create_test_continuous_data_with_triggers(n = 10000)  # Longer data
         EegFun.mark_epoch_intervals!(dat3, [1], [-0.05, 0.05])  # 100ms window
         @test any(dat3.data.epoch_interval)
     end
 
     @testset "additional edge cases and stress tests" begin
         # Test very large epochs (performance)
-        dat_large = EegFun.create_test_continuous_data_with_triggers(n = 50000)  # 50s at 1kHz
+        dat_large = EegFun._create_test_continuous_data_with_triggers(n = 50000)  # 50s at 1kHz
         ec = EegFun.EpochCondition(name = "large", trigger_sequences = [[1, 2, 3]], reference_index = 2)
         large_epochs = EegFun.extract_epochs(dat_large, 1, ec, (-0.1, 0.1))
         @test EegFun.n_epochs(large_epochs) >= 1
@@ -512,18 +512,18 @@ using Random
         @test erp_single.n_epochs == 1
 
         # Test epoch extraction with very short windows
-        dat_short = EegFun.create_test_continuous_data_with_triggers()
+        dat_short = EegFun._create_test_continuous_data_with_triggers()
         short_epochs = EegFun.extract_epochs(dat_short, 1, ec, (-0.001, 0.001))  # 2ms window
         @test EegFun.n_epochs(short_epochs) >= 1
         @test all(epoch -> nrow(epoch) >= 1, short_epochs.data)  # At least one sample per epoch
 
         # Test with unsorted time vector (should fail validation)
-        dat_unsorted = EegFun.create_test_continuous_data_with_triggers()
+        dat_unsorted = EegFun._create_test_continuous_data_with_triggers()
         dat_unsorted.data.time = reverse(dat_unsorted.data.time)
         @test_throws EegFun.EegFunError EegFun.mark_epoch_intervals!(dat_unsorted, [1], [-0.01, 0.01])
 
         # Test reject_epochs with non-boolean columns (should work but warn)
-        dat_nonbool = EegFun.create_test_continuous_data_with_triggers()
+        dat_nonbool = EegFun._create_test_continuous_data_with_triggers()
         eps_nonbool = EegFun.extract_epochs(dat_nonbool, 1, ec, (-0.01, 0.02))
         # Add boolean columns (since any() requires boolean context)
         n_samples_1 = nrow(eps_nonbool.data[1])
@@ -536,14 +536,14 @@ using Random
         @test EegFun.n_epochs(cleaned_nonbool) == 2  # One epoch should be removed
 
         # Test overlapping epoch intervals
-        dat_overlap = EegFun.create_test_continuous_data_with_triggers()
+        dat_overlap = EegFun._create_test_continuous_data_with_triggers()
         EegFun.mark_epoch_intervals!(dat_overlap, [1], [-0.01, 0.01], channel_out = :window1)
         EegFun.mark_epoch_intervals!(dat_overlap, [2], [-0.01, 0.01], channel_out = :window2)
         @test :window1 in propertynames(dat_overlap.data)
         @test :window2 in propertynames(dat_overlap.data)
 
         # Test get_selected_epochs with edge cases
-        dat_edge = EegFun.create_test_continuous_data_with_triggers()
+        dat_edge = EegFun._create_test_continuous_data_with_triggers()
         eps_edge = EegFun.extract_epochs(dat_edge, 1, ec, (-0.01, 0.02))
 
         # Function that tries to access beyond the input range (should error)
@@ -571,7 +571,7 @@ using Random
 
     @testset "mark_epoch_intervals! edge cases and constraints" begin
         # Create test data with edge cases
-        dat = EegFun.create_test_continuous_data(n_channels = 3, n = 1000, fs = 100)
+        dat = EegFun._create_test_continuous_data(n_channels = 3, n = 1000, fs = 100)
 
         # Out-of-bounds reference indices - set up triggers near end of data
         # Add trigger sequence at position where reference will be out of bounds
@@ -589,7 +589,7 @@ using Random
         @test_logs match_mode = :any EegFun.mark_epoch_intervals!(dat, [ec_oob], [-0.1, 0.1], channel_out = :test_oob)
 
         # before constraint filtering - sequence exists but constraint fails
-        dat2 = EegFun.create_test_continuous_data(n_channels = 2, n = 500, fs = 100)
+        dat2 = EegFun._create_test_continuous_data(n_channels = 2, n = 500, fs = 100)
         # Set up triggers: 1, 2, 3 (without trigger 99 after it)
         dat2.data.trigger[10] = 1
         dat2.data.trigger[11] = 2
@@ -607,7 +607,7 @@ using Random
         @test any(dat2.data.test_before)  # Samples are marked because absent trigger = no filtering
 
         # Timing constraints with various edge cases 
-        dat3 = EegFun.create_test_continuous_data(n_channels = 2, n = 500, fs = 1000)
+        dat3 = EegFun._create_test_continuous_data(n_channels = 2, n = 500, fs = 1000)
         # Set up triggers with specific timing
         dat3.data.trigger[100] = 1
         dat3.data.trigger[101] = 2  # 1ms apart
@@ -625,7 +625,7 @@ using Random
         @test_logs (:warn,) match_mode = :any EegFun.mark_epoch_intervals!(dat3, [ec_timing], [-0.01, 0.01], channel_out = :test_timing)
 
         # Reference index out of bounds warning - sequence exists but reference is beyond length
-        dat4 = EegFun.create_test_continuous_data(n_channels = 2, n = 100, fs = 100)
+        dat4 = EegFun._create_test_continuous_data(n_channels = 2, n = 100, fs = 100)
         dat4.data.trigger[10] = 1
         dat4.data.trigger[11] = 2
         dat4.data.trigger[12] = 3
@@ -639,7 +639,7 @@ using Random
         @test_logs (:warn,) match_mode = :any EegFun.mark_epoch_intervals!(dat4, [ec_ref_oob], [-0.01, 0.01], channel_out = :test_ref_oob)
     end
     @testset "extract_epochs constraint error messages" begin
-        dat = EegFun.create_test_continuous_data_with_triggers()
+        dat = EegFun._create_test_continuous_data_with_triggers()
 
         # mask_before_trigger = 999: trigger 999 absent means no masking occurs - all sequences match, no exception
         ec_after_only = EegFun.EpochCondition(
@@ -662,7 +662,7 @@ using Random
         @test EegFun.n_epochs(result_before_only) >= 1  # All sequences survive since 999 is never found
 
         # Test with valid sequence but failing timing constraints
-        dat_timing = EegFun.create_test_continuous_data(n_channels = 2, n = 500, fs = 1000)
+        dat_timing = EegFun._create_test_continuous_data(n_channels = 2, n = 500, fs = 1000)
         dat_timing.data.trigger[100] = 1
         dat_timing.data.trigger[101] = 2
         dat_timing.data.trigger[102] = 3
@@ -683,7 +683,7 @@ using Random
 
         run_batch_jld2_contract_tests!(
             (pat; kwargs...) -> EegFun.average_epochs(pat; kwargs...);
-            make_data = _ -> EegFun.create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5),
+            make_data = _ -> EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5),
             pattern = "epochs_unrejected",
             out_filename = p -> "$(p)_erps_unrejected.jld2",
             log_file = "average_epochs.log",
@@ -691,7 +691,7 @@ using Random
         )
 
         mktempdir() do test_dir
-            orig = EegFun.create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5)
+            orig = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5)
             jldsave(joinpath(test_dir, "1_epochs_unrejected.jld2"); data = orig)
             jldsave(joinpath(test_dir, "2_epochs_uncorrected.jld2"); data = orig)
 
@@ -710,14 +710,14 @@ using Random
             @test erps[1].data.Ch1 ≈ mean([df.Ch1 for df in orig[1].data])
 
             # Variable epoch counts across conditions & single-epoch identity
-            ep_c1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 3)
-            ep_c2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 7)
+            ep_c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 3)
+            ep_c2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 7)
             jldsave(joinpath(test_dir, "1_epochs_var.jld2"); data = [ep_c1, ep_c2])
             var_out = joinpath(test_dir, "var_out")
             @test EegFun.average_epochs("epochs_var"; input_dir = test_dir, output_dir = var_out).success == 1
             @test [e.n_epochs for e in load(joinpath(var_out, "1_erps_var.jld2"), "data")] == [3, 7]
 
-            ep_1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 1)
+            ep_1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 1)
             jldsave(joinpath(test_dir, "1_epochs_single.jld2"); data = [ep_1])
             s_out = joinpath(test_dir, "s_out")
             @test EegFun.average_epochs("epochs_single"; input_dir = test_dir, output_dir = s_out).success == 1
@@ -739,7 +739,7 @@ using Random
 
     @testset "Artifact Detection" begin
         @testset "Basic detection and rejection" begin
-            epoch_data, bad_indices = EegFun.create_test_epoch_data_with_artifacts(
+            epoch_data, bad_indices = EegFun._create_test_epoch_data_with_artifacts(
                 participant = 1,
                 condition = 1,
                 n_epochs = 3,
@@ -763,7 +763,7 @@ using Random
         end
 
         @testset "In-place rejection" begin
-            epoch_data, bad_indices = EegFun.create_test_epoch_data_with_artifacts(
+            epoch_data, bad_indices = EegFun._create_test_epoch_data_with_artifacts(
                 participant = 1,
                 condition = 1,
                 n_epochs = 3,
@@ -783,7 +783,7 @@ using Random
         end
 
         @testset "Different z-criteria" begin
-            epoch_data, bad_indices = EegFun.create_test_epoch_data_with_artifacts(
+            epoch_data, bad_indices = EegFun._create_test_epoch_data_with_artifacts(
                 participant = 1,
                 condition = 1,
                 n_epochs = 3,
@@ -801,7 +801,7 @@ using Random
         end
 
         @testset "EpochRejectionInfo structure" begin
-            epoch_data, bad_indices = EegFun.create_test_epoch_data_with_artifacts(
+            epoch_data, bad_indices = EegFun._create_test_epoch_data_with_artifacts(
                 participant = 1,
                 condition = 1,
                 n_epochs = 20,
@@ -834,7 +834,7 @@ using Random
             @test_throws Exception EegFun.detect_bad_epochs_automatic(empty_epochs, z_criterion = 2.0)
 
             # Test with invalid z-criterion
-            epoch_data, _ = EegFun.create_test_epoch_data_with_artifacts(
+            epoch_data, _ = EegFun._create_test_epoch_data_with_artifacts(
                 participant = 1,
                 condition = 1,
                 n_epochs = 5,
@@ -916,7 +916,7 @@ using Random
         @test propertynames(ep_2meta.data[1])[1:3] == [:time, :trigger, :epoch]
 
         # 3. reject_epochs! with Symbol / Vector{Symbol} flag columns and Vector{EpochData}
-        ep_flag = EegFun.create_test_epoch_data(n = 50, n_epochs = 4, n_channels = 2)
+        ep_flag = EegFun._create_test_epoch_data(n = 50, n_epochs = 4, n_channels = 2)
         for (idx, df) in enumerate(ep_flag.data)
             df[!, :bad_a] = fill(idx == 2, nrow(df))
             df[!, :bad_b] = fill(idx == 4, nrow(df))
@@ -930,8 +930,8 @@ using Random
         @test EegFun.n_epochs(ep_flag_multi) == 2
 
         # Vector{EpochData} with Vector{EpochRejectionInfo} and with Symbol flag
-        ep_v1, _ = EegFun.create_test_epoch_data_with_artifacts(condition = 1, n_epochs = 5, n_bad_epochs = 1)
-        ep_v2, _ = EegFun.create_test_epoch_data_with_artifacts(condition = 2, n_epochs = 5, n_bad_epochs = 1)
+        ep_v1, _ = EegFun._create_test_epoch_data_with_artifacts(condition = 1, n_epochs = 5, n_bad_epochs = 1)
+        ep_v2, _ = EegFun._create_test_epoch_data_with_artifacts(condition = 2, n_epochs = 5, n_bad_epochs = 1)
         vec_ep = [ep_v1, ep_v2]
         rejs = EegFun.detect_bad_epochs_automatic(vec_ep, z_criterion = 2.0)
         expected_v = EegFun.reject_epochs(vec_ep, rejs)

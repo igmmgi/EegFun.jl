@@ -24,14 +24,14 @@ using EegFun
     @testset "_find_batch_files" begin
         # Create test files
         for participant = 1:5
-            erps = [EegFun.create_test_erp_data(participant = participant, condition = 1)]
+            erps = [EegFun._create_test_erp_data(participant = participant, condition = 1)]
             file_path = joinpath(test_dir, "$(participant)_erps_unrejected.jld2")
             jldsave(file_path; data = erps)
         end
 
         # Create some non-matching files
         for participant = 1:3
-            erps = [EegFun.create_test_erp_data(participant = participant, condition = 1)]
+            erps = [EegFun._create_test_erp_data(participant = participant, condition = 1)]
             file_path = joinpath(test_dir, "$(participant)_epochs_unrejected.jld2")
             jldsave(file_path; data = erps)
         end
@@ -65,7 +65,7 @@ using EegFun
 
     @testset "read_data" begin
         # Create test files with different variable names
-        erps = [EegFun.create_test_erp_data(participant = 1, condition = 1)]
+        erps = [EegFun._create_test_erp_data(participant = 1, condition = 1)]
 
         # Test with "erps" variable
         erps_file = joinpath(test_dir, "test_erps.jld2")
@@ -111,12 +111,12 @@ using EegFun
 
         # JLD2 with Vector of mixed types (some EEG, some not)
         mixed_file = joinpath(test_dir, "test_mixed.jld2")
-        jldsave(mixed_file; data = Any[EegFun.create_test_erp_data(), "not_eeg", 123])
+        jldsave(mixed_file; data = Any[EegFun._create_test_erp_data(), "not_eeg", 123])
         @test isnothing(EegFun.read_data(mixed_file))  # not all elements are EegFunData
 
         # TimeFreqData round-trip
         tf_file = joinpath(test_dir, "test_tf.jld2")
-        tf_data = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tf_data = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
         jldsave(tf_file; data = tf_data)
         result = EegFun.read_data(tf_file)
         @test !isnothing(result)
@@ -126,7 +126,7 @@ using EegFun
 
         # Single EegFunData (not wrapped in vector)
         single_file = joinpath(test_dir, "test_single.jld2")
-        single_erp = EegFun.create_test_erp_data()
+        single_erp = EegFun._create_test_erp_data()
         jldsave(single_file; data = single_erp)
         result = EegFun.read_data(single_file)
         @test !isnothing(result)
@@ -135,7 +135,7 @@ using EegFun
         # Dict with multiple keys — some valid, some not
         multi_key_file = joinpath(test_dir, "test_multikey.jld2")
         jldopen(multi_key_file, "w") do f
-            f["erps"] = [EegFun.create_test_erp_data()]
+            f["erps"] = [EegFun._create_test_erp_data()]
             f["metadata"] = "some metadata string"
         end
         result = EegFun.read_data(multi_key_file)
@@ -149,7 +149,7 @@ using EegFun
 
     @testset "_condition_select" begin
         # Create test data
-        data = [EegFun.create_test_erp_data(participant = 1, condition = i) for i = 1:5]
+        data = [EegFun._create_test_erp_data(participant = 1, condition = i) for i = 1:5]
 
         # Test with nothing (should return original)
         result = EegFun._condition_select(data, nothing)
@@ -238,7 +238,7 @@ using EegFun
     @testset "_run_batch_operation" begin
         # Create test files
         for i = 1:3
-            erps = [EegFun.create_test_erp_data(participant = i, condition = 1)]
+            erps = [EegFun._create_test_erp_data(participant = i, condition = 1)]
             file_path = joinpath(test_dir, "test_$i.jld2")
             jldsave(file_path; data = erps)
         end
@@ -387,7 +387,7 @@ using EegFun
         @testset "Full batch workflow simulation" begin
             # Create test files
             for participant = 1:3
-                erps = [EegFun.create_test_erp_data(participant = participant, condition = 1)]
+                erps = [EegFun._create_test_erp_data(participant = participant, condition = 1)]
                 file_path = joinpath(test_dir, "$(participant)_test_erps.jld2")
                 jldsave(file_path; data = erps)
             end

@@ -7,7 +7,7 @@ using EegFun
 @testset "Decoding Preparation" begin
     # Helper to generate mock participant epoch files
     function make_mock_epoch(sub::Int, cond::Int; fs = 256, n_samples = 100, n_channels = 3)
-        ep = EegFun.create_test_epoch_data(
+        ep = EegFun._create_test_epoch_data(
             n = n_samples,
             fs = fs,
             n_epochs = 4,
@@ -51,7 +51,7 @@ using EegFun
 
     # 3. TimeFreqEpochData preparation
     function make_mock_tf_epoch(sub::Int, cond::Int)
-        return EegFun.create_test_tf_epoch_data(participant = sub, file = "tf_cond_$(cond)_sub_$(sub).jld2", condition = cond)
+        return EegFun._create_test_tf_epoch_data(participant = sub, file = "tf_cond_$(cond)_sub_$(sub).jld2", condition = cond)
     end
 
     tf_p1_c1 = make_mock_tf_epoch(1, 1)
@@ -96,8 +96,8 @@ using EegFun
 
     # 6. In-memory EpochData sharing placeholder .file ("test_data") do not collapse N participants to 1
     inmem_no_col = vcat(
-        [EegFun.create_test_epoch_data(n = 50, fs = 100, n_epochs = 4, condition = 1, seed = p) for p = 1:4],
-        [EegFun.create_test_epoch_data(n = 50, fs = 100, n_epochs = 4, condition = 2, seed = 10 + p) for p = 1:4],
+        [EegFun._create_test_epoch_data(n = 50, fs = 100, n_epochs = 4, condition = 1, seed = p) for p = 1:4],
+        [EegFun._create_test_epoch_data(n = 50, fs = 100, n_epochs = 4, condition = 2, seed = 10 + p) for p = 1:4],
     )
     prep_pos = EegFun.prepare_decoding(inmem_no_col)
     @test length(prep_pos) == 4
@@ -105,7 +105,7 @@ using EegFun
 
     # In-memory EpochData with :participant metadata column align shuffled conditions and reject mismatches
     function make_inmem_with_col(sub::Int, cond::Int)
-        ep = EegFun.create_test_epoch_data(n = 50, fs = 100, n_epochs = 3, condition = cond, seed = 100 * sub + cond)
+        ep = EegFun._create_test_epoch_data(n = 50, fs = 100, n_epochs = 3, condition = cond, seed = 100 * sub + cond)
         for df in ep.data
             insertcols!(df, 1, :participant => fill(sub, size(df, 1)))
         end

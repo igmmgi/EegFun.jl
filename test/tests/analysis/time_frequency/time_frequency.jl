@@ -13,7 +13,7 @@ using EegFun
         mktempdir() do tmpdir
             # Create test epoch files (2 participants, 2 conditions each)
             for i = 1:2
-                epochs = EegFun.create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
+                epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
                 jldsave(joinpath(tmpdir, "$(i)_epochs.jld2"); data = epochs)
             end
 
@@ -37,7 +37,7 @@ using EegFun
         mktempdir() do tmpdir
             # Create test epoch files
             for i = 1:2
-                epochs = EegFun.create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
+                epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
                 jldsave(joinpath(tmpdir, "$(i)_epochs.jld2"); data = epochs)
             end
 
@@ -67,7 +67,7 @@ using EegFun
         mktempdir() do tmpdir
             # Create test epoch files
             for i = 1:2
-                epochs = EegFun.create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
+                epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
                 jldsave(joinpath(tmpdir, "$(i)_epochs.jld2"); data = epochs)
             end
 
@@ -91,7 +91,7 @@ using EegFun
         mktempdir() do tmpdir
             # Create files for 3 participants
             for i = 1:3
-                epochs = EegFun.create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
+                epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
                 jldsave(joinpath(tmpdir, "$(i)_epochs.jld2"); data = epochs)
             end
 
@@ -117,7 +117,7 @@ using EegFun
     @testset "Condition selection" begin
         mktempdir() do tmpdir
             # Create file with 3 conditions
-            epochs = EegFun.create_test_epoch_data_vector(conditions = 1:3, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
+            epochs = EegFun._create_test_epoch_data_vector(conditions = 1:3, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
             jldsave(joinpath(tmpdir, "1_epochs.jld2"); data = epochs)
 
             output_dir = joinpath(tmpdir, "tf_cond_select")
@@ -138,7 +138,7 @@ using EegFun
     end
 
     @testset "Direct tf_stft and tf_multitaper Execution" begin
-        test_epochs = EegFun.create_test_epoch_data(n = 200, fs = 256, condition = 1, n_epochs = 4, n_channels = 3, seed = 42)
+        test_epochs = EegFun._create_test_epoch_data(n = 200, fs = 256, condition = 1, n_epochs = 4, n_channels = 3, seed = 42)
 
         # STFT fixed window
         res_stft_fixed = EegFun.tf_stft(test_epochs; window_length = 0.2, frequencies = 5:5:25, time_steps = 0.05)
@@ -194,7 +194,7 @@ end
 @testset "TF decompositions are thread-safe (all channels vs. one at a time)" begin
     # Many channels so several threads process channels concurrently with their own buffers;
     # each channel must match the result of decomposing that channel alone.
-    ep = EegFun.create_test_epoch_data(n = 500, fs = 250, n_epochs = 20, n_channels = 16, seed = 11)
+    ep = EegFun._create_test_epoch_data(n = 500, fs = 250, n_epochs = 20, n_channels = 16, seed = 11)
     freqs = 4:2:30
     methods = (
         (d; kw...) -> EegFun.tf_morlet(d; frequencies = freqs, cycles = 5, kw...),
@@ -217,7 +217,7 @@ end
     # 1. Sample-rate Parseval consistency across fs=250 and fs=500 for pure 12 Hz tone
     function make_tone_epoch(fs::Int)
         n = 2 * fs
-        ep = EegFun.create_test_epoch_data(n = n, fs = fs, n_epochs = 2, n_channels = 1, seed = 1)
+        ep = EegFun._create_test_epoch_data(n = n, fs = fs, n_epochs = 2, n_channels = 1, seed = 1)
         t = ep.data[1].time
         for df in ep.data
             df.Ch1 .= 4.0 .* cos.(2π * 12.0 .* t)
@@ -238,7 +238,7 @@ end
     @test isapprox(mid500 / mid250, 2.0; rtol = 0.05)
 
     # 2. Linear FFT padding in STFT & multitaper prevents circular wrap-around from end impulse
-    ep_imp = EegFun.create_test_epoch_data(n = 256, fs = 256, n_epochs = 1, n_channels = 1, seed = 2)
+    ep_imp = EegFun._create_test_epoch_data(n = 256, fs = 256, n_epochs = 1, n_channels = 1, seed = 2)
     ep_imp.data[1].Ch1 .= 0.0
     ep_imp.data[1].Ch1[end] = 1000.0
 
@@ -268,7 +268,7 @@ end
     # Ch1: identical 10 Hz phase on every trial (ITC ≈ 1); Ch2: random 10 Hz phase per trial (ITC ≈ chance)
     rng = MersenneTwister(3)
     n_ep = 40
-    ep = EegFun.create_test_epoch_data(n = 500, fs = 250, n_epochs = n_ep, n_channels = 2, seed = 3)
+    ep = EegFun._create_test_epoch_data(n = 500, fs = 250, n_epochs = n_ep, n_channels = 2, seed = 3)
     t = ep.data[1].time
     for df in ep.data
         df.Ch1 .= cos.(2π * 10.0 .* t) .+ 0.2 .* randn(rng, length(t))
@@ -330,7 +330,7 @@ end
     itc_auto = EegFun.tf_baseline(itc, (0.5, 0.7))
     @test itc_auto.baseline.method == :absolute
 
-    ep_zero = EegFun.create_test_epoch_data(n = 128, fs = 128, n_epochs = 12, n_channels = 1)
+    ep_zero = EegFun._create_test_epoch_data(n = 128, fs = 128, n_epochs = 12, n_channels = 1)
     for df in ep_zero.data
         df.Ch1 .= 0.0
     end
@@ -342,7 +342,7 @@ end
     @test all(==(0.0), itc_from_trials_z.data_power.Ch1)
 
     # tf_itc after single-trial tf_baseline! does not drop below-baseline (pw <= 0) trials
-    ep_lock = EegFun.create_test_epoch_data(n = 200, fs = 200, n_epochs = 12, n_channels = 1)
+    ep_lock = EegFun._create_test_epoch_data(n = 200, fs = 200, n_epochs = 12, n_channels = 1)
     t_lock = collect(range(-0.4, 0.595; length = 200))
     for (tr_i, df) in enumerate(ep_lock.data)
         df.time = copy(t_lock)
@@ -360,7 +360,7 @@ end
     @test itc_bl_lock.data_power.Ch1[post_idx] ≈ 1.0 atol = 1e-6
 
     # Even-window phase alignment in tf_stft and tf_multitaper (n_win = 40 at fs = 200, f = 25 Hz)
-    ep_phase = EegFun.create_test_epoch_data(n = 201, fs = 200, n_epochs = 4, n_channels = 1)
+    ep_phase = EegFun._create_test_epoch_data(n = 201, fs = 200, n_epochs = 4, n_channels = 1)
     t_phase = collect((-0.5):(1/200):0.5)
     for df in ep_phase.data
         df.time = copy(t_phase)
@@ -375,7 +375,7 @@ end
     @test abs(mt_even.data_phase.Ch1[t0_mt]) < 1e-3
 
     # freq_spectrum subsets .layout to match selected_channels
-    ep_spec = EegFun.create_test_epoch_data(n = 256, fs = 256, n_epochs = 3, n_channels = 4)
+    ep_spec = EegFun._create_test_epoch_data(n = 256, fs = 256, n_epochs = 3, n_channels = 4)
     spec_sub = EegFun.freq_spectrum(ep_spec; channel_selection = EegFun.channels([:Ch2, :Ch4]))
     @test EegFun.channel_labels(spec_sub) == [:Ch2, :Ch4]
     @test spec_sub.layout.data.label == [:Ch2, :Ch4]

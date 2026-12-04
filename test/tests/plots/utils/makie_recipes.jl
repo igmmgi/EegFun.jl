@@ -7,7 +7,7 @@ using EegFun
 
 @testset "Makie Recipes" begin
     @testset "ErpData recipes" begin
-        erp = EegFun.create_test_erp_data(n_channels = 3)
+        erp = EegFun._create_test_erp_data(n_channels = 3)
         fig = Figure()
         ax1 = Axis(fig[1, 1])
         plt_line_pos = lines!(ax1, erp, :Ch1)
@@ -19,7 +19,7 @@ using EegFun
     end
 
     @testset "SpectrumData recipes use freq column" begin
-        cdat = EegFun.create_test_continuous_data(n = 1024, fs = 256, n_channels = 3, seed = 1)
+        cdat = EegFun._create_test_continuous_data(n = 1024, fs = 256, n_channels = 3, seed = 1)
         spec = EegFun.freq_spectrum(cdat; max_freq = 50.0)
 
         pts_tuple = Makie.convert_arguments(Makie.PointBased(), spec, :Ch1)
@@ -37,7 +37,7 @@ using EegFun
     end
 
     @testset "TimeFreqData throws clear error directing to plot_tf" begin
-        ep = EegFun.create_test_epoch_data(n_epochs = 4, n_channels = 2)
+        ep = EegFun._create_test_epoch_data(n_epochs = 4, n_channels = 2)
         tf = EegFun.tf_morlet(ep; frequencies = [8.0, 12.0], cycles = 3)
         @test_throws EegFun.EegFunError Makie.convert_arguments(Makie.PointBased(), tf)
         @test_throws EegFun.EegFunError Makie.convert_arguments(Makie.PointBased(), tf, :Ch1)

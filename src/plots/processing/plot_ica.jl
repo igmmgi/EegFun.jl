@@ -824,7 +824,9 @@ function _update_components!(state)
 
     all_data, x_bounds, y_bounds =
         _prepare_ica_topo_data(state.ica, valid_comp_indices, state.plot_kwargs[:method], state.plot_kwargs[:gridscale])
-    levels_result = _calculate_ica_topo_levels(all_data, state.use_global_scale[], state.plot_kwargs[:num_levels])
+    has_explicit_cr = !isnothing(get(state.plot_kwargs, :colorrange, nothing))
+    levels_result =
+        has_explicit_cr ? nothing : _calculate_ica_topo_levels(all_data, state.use_global_scale[], state.plot_kwargs[:num_levels])
 
     for (k, i) in enumerate(plot_indices)
         comp_idx = valid_comp_indices[k]
@@ -834,7 +836,7 @@ function _update_components!(state)
         end
         if i <= length(state.topo_axs)
             topo_ax = state.topo_axs[i]
-            level_to_use = state.use_global_scale[] ? levels_result : levels_result[k]
+            level_to_use = isnothing(levels_result) ? nothing : (state.use_global_scale[] ? levels_result : levels_result[k])
             empty!(topo_ax)
             _plot_ica_topo_in_viewer!(
                 state.fig,

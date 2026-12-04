@@ -125,7 +125,6 @@ function extract_predictor_stats(result::LmmStatsResult, coef; alpha = 0.05)
     isnothing(result.p_corrected) && @minimal_error "No permutation inference in this result: run fit_mass_lmm with n_permutations > 0."
     coef_idx in result.tested || @minimal_error "Coefficient '$coef_str' was not permutation-tested. Include it in `tested_coefs` " *
                    "(or set `test_intercept = true`) when calling fit_mass_lmm."
-    isnothing(result.epochs) && @minimal_error "extract_predictor_stats requires a result from the EpochData method of fit_mass_lmm."
 
     inf = result.inference
     n_electrodes = length(result.channels)
@@ -140,8 +139,11 @@ function extract_predictor_stats(result::LmmStatsResult, coef; alpha = 0.05)
 
     pos_clusters, neg_clusters = Cluster[], Cluster[]
     if inf.correction === :cluster
+        if isnothing(inf.spatial_connectivity) && isnothing(result.layout)
+            @minimal_error "extract_predictor_stats with :cluster correction requires either `layout` or `spatial_connectivity`."
+        end
         spatial_connectivity =
-            isnothing(inf.spatial_connectivity) ? _build_connectivity_matrix(result.channels, result.epochs.layout, :spatiotemporal) :
+            isnothing(inf.spatial_connectivity) ? _build_connectivity_matrix(result.channels, result.layout, :spatiotemporal) :
             inf.spatial_connectivity
         raw_pos, raw_neg =
             _find_clusters(z_clean .> thr, z_clean .< -thr, result.channels, result.time_points, spatial_connectivity, :spatiotemporal)
@@ -171,27 +173,13 @@ function extract_predictor_stats(result::LmmStatsResult, coef; alpha = 0.05)
         df_beta[!, ch] = Float64[result.beta[ch_i, t_i, coef_idx] for t_i = 1:n_time_points]
         df_zero[!, ch] = zeros(Float64, n_time_points)
     end
-    n_ep = length(result.epochs.data)
-    erp_beta = ErpData(
-        result.epochs.file,
-        coef_idx,
-        coef_str,
-        df_beta,
-        copy(result.epochs.layout),
-        result.epochs.sample_rate,
-        copy(result.epochs.analysis_info),
-        n_ep,
-    )
-    erp_zero = ErpData(
-        result.epochs.file,
-        0,
-        "0",
-        df_zero,
-        copy(result.epochs.layout),
-        result.epochs.sample_rate,
-        copy(result.epochs.analysis_info),
-        n_ep,
-    )
+    n_ep = get(inf, :n_obs, 0)
+    lay =
+        !isnothing(result.layout) ? copy(result.layout) :
+        Layout(DataFrame(label = copy(result.channels), inc = zeros(n_electrodes), azi = zeros(n_electrodes)), nothing, nothing, nothing)
+    ainfo = !isnothing(result.analysis_info) ? copy(result.analysis_info) : AnalysisInfo(sample_rate = result.sample_rate)
+    erp_beta = ErpData(result.file, coef_idx, coef_str, df_beta, lay, result.sample_rate, ainfo, n_ep)
+    erp_zero = ErpData(result.file, 0, "0", df_zero, copy(lay), result.sample_rate, copy(ainfo), n_ep)
     p_mat = inf.correction === :cluster ? nothing : copy(result.p_corrected[:, :, coef_idx])
 
     return PermutationResult(

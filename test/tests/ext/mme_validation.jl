@@ -96,7 +96,7 @@ end
     plain = sprint(show, MIME"text/plain"(), res_p)
     @test occursin("sign flipping by :subject", plain)
     @test occursin("Significant points (corrected", plain)
-    @test res_p.epochs === epochs
+    @test !hasfield(typeof(res_p), :epochs) && res_p.file == epochs.file && res_p.layout.data == epochs.layout.data
 end
 
 @testset "fit_mass_lmm: closed-form pivotal CR2 sign-flip null equals dense GLS + CR2" begin

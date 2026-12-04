@@ -18,7 +18,7 @@ using EegFun
         high_thresh::Real,
         inject_epoch!::Function,
     )
-        dat = EegFun.create_test_continuous_data_with_artifacts()
+        dat = EegFun._create_test_continuous_data_with_artifacts()
         orig_cols = names(dat.data)
 
         # Combined & separate non-mutating
@@ -73,7 +73,7 @@ using EegFun
         @test_throws Exception n_fn(dat, thresh; channel_selection = EegFun.channels(Symbol[]))
 
         # EpochData & Vector{EpochData}
-        epochs = EegFun.create_test_epoch_data(n_epochs = 5, n_channels = 3)
+        epochs = EegFun._create_test_epoch_data(n_epochs = 5, n_channels = 3)
         inject_epoch!(epochs.data[1], :Ch1)
         inject_epoch!(epochs.data[3], :Ch2)
         is_mut_fn!(epochs, 100; mode = :combined)
@@ -81,26 +81,26 @@ using EegFun
         @test all(df -> ep_col in propertynames(df), epochs.data)
         @test any(epochs.data[1][!, ep_col]) && any(epochs.data[3][!, ep_col])
 
-        ep_sep = EegFun.create_test_epoch_data(n_epochs = 3, n_channels = 2)
+        ep_sep = EegFun._create_test_epoch_data(n_epochs = 3, n_channels = 2)
         inject_epoch!(ep_sep.data[1], :Ch1)
         is_mut_fn!(ep_sep, 100; mode = :separate)
         @test Symbol("$(prefix)_Ch1_100") in propertynames(ep_sep.data[1])
 
-        ep_sel = EegFun.create_test_epoch_data(n_epochs = 5, n_channels = 2)
+        ep_sel = EegFun._create_test_epoch_data(n_epochs = 5, n_channels = 2)
         inject_epoch!(ep_sel.data[1], :Ch1)
         is_mut_fn!(ep_sel, 100; epoch_selection = EegFun.epochs([1, 3]))
         @test ep_col in propertynames(ep_sel.data[1]) && ep_col in propertynames(ep_sel.data[3])
         @test_throws Exception is_mut_fn!(epochs, 100; channel_selection = EegFun.channels(Symbol[]))
         @test_throws Exception is_mut_fn!(epochs, 100; epoch_selection = EegFun.epochs(Int[]))
 
-        ep_list = [EegFun.create_test_epoch_data(n_epochs = 3, n_channels = 2) for _ = 1:2]
+        ep_list = [EegFun._create_test_epoch_data(n_epochs = 3, n_channels = 2) for _ = 1:2]
         inject_epoch!(ep_list[1].data[1], :Ch1)
         is_mut_fn!(ep_list, 100)
         @test all(ep -> ep_col in propertynames(ep.data[1]), ep_list)
     end
 
     @testset "detect_eog_onsets!" begin
-        dat = EegFun.create_test_continuous_data_with_artifacts()
+        dat = EegFun._create_test_continuous_data_with_artifacts()
         EegFun.detect_eog_onsets!(dat, 75, :Ch2, :is_eog_onset)
         @test sum(dat.data.is_eog_onset) == 3 && all(abs.(dat.data.Ch2[dat.data.is_eog_onset]) .>= 75)
         @test dat.data.is_eog_onset[100] && dat.data.is_eog_onset[500] && dat.data.is_eog_onset[800]
@@ -134,7 +134,7 @@ using EegFun
         @test mask_ext == [false, false, true, false, true, false, false]
         @test EegFun._is_step_value(sig, 10.0) == [false, false, true, true, true, true, false]
 
-        dat_art = EegFun.create_test_continuous_data_with_artifacts()
+        dat_art = EegFun._create_test_continuous_data_with_artifacts()
         ext20 = EegFun.is_extreme_value(dat_art, 20)
         @test all(ext20[100:110]) && all(ext20[500:505]) && all(ext20[800:802])
         @test EegFun.n_extreme_value(dat_art, 20) == 20 && EegFun.n_extreme_value(dat_art, 101) == 17
@@ -166,7 +166,7 @@ using EegFun
         @test length(EegFun.unique_rejections(rejs)) == 2
         @test EegFun.unique_channels(rejs) == [:Ch1, :Ch2] && EegFun.unique_epochs(rejs) == [1, 2]
 
-        epochs = EegFun.create_test_epoch_data(n_epochs = 15, n_channels = 3)
+        epochs = EegFun._create_test_epoch_data(n_epochs = 15, n_channels = 3)
         epochs.data[2][!, :Ch1] .= 200.0
         epochs.data[5][!, :Ch2] .= -200.0
         epochs.data[7][!, :Ch1] .= randn(nrow(epochs.data[7])) .* 100.0
@@ -210,7 +210,7 @@ using EegFun
             nothing,
             nothing,
         )
-        epochs = EegFun.create_test_epoch_data(n_epochs = 4, n_channels = 3)
+        epochs = EegFun._create_test_epoch_data(n_epochs = 4, n_channels = 3)
         epochs.layout = lay3
         epochs.data[2][!, :Ch1] .= 200.0
         rej = EegFun.detect_bad_epochs_automatic(epochs; abs_criterion = 150.0, z_criterion = 0)
@@ -241,7 +241,7 @@ using EegFun
             nothing,
             nothing,
         )
-        ep_fresh = EegFun.create_test_epoch_data(n_epochs = 2, n_channels = 5)
+        ep_fresh = EegFun._create_test_epoch_data(n_epochs = 2, n_channels = 5)
         ep_fresh.layout = fresh_lay
         ep_fresh.data[1][!, :Ch1] .= 200.0
         rej_fresh = EegFun.detect_bad_epochs_automatic(ep_fresh; abs_criterion = 150.0, z_criterion = 0)
@@ -254,7 +254,7 @@ using EegFun
             nothing,
             nothing,
         )
-        ep_none = EegFun.create_test_epoch_data(n_epochs = 3, n_channels = 2)
+        ep_none = EegFun._create_test_epoch_data(n_epochs = 3, n_channels = 2)
         ep_none.layout = lay_none
         ep_none.data[1][!, :Ch1] .= 200.0
         rej_none = EegFun.detect_bad_epochs_automatic(ep_none; abs_criterion = 150.0, z_criterion = 0)
@@ -263,7 +263,7 @@ using EegFun
     end
 
     @testset "Flatline, peak-to-peak, bridged channels & empty-signal guards" begin
-        dat = EegFun.create_test_continuous_data_with_artifacts()
+        dat = EegFun._create_test_continuous_data_with_artifacts()
         dat.data[1:Int(0.5*dat.sample_rate), :Ch1] .= 0.0
         EegFun.is_flatline!(dat, 0.1, 0.2)
         EegFun.is_flatline!(dat, 0.1, 0.2; mode = :separate, channel_selection = EegFun.channels([:Ch1, :Ch2]))
@@ -276,7 +276,7 @@ using EegFun
         @test dat.data[500, :is_peak_to_peak] && EegFun.n_peak_to_peak(dat, 800.0, 0.2) > 0
 
         # EpochData flatline & peak-to-peak (:combined & :separate)
-        ep_fp = EegFun.create_test_epoch_data(n = 200, n_epochs = 3, n_channels = 3)
+        ep_fp = EegFun._create_test_epoch_data(n = 200, n_epochs = 3, n_channels = 3)
         ep_fp.data[2][!, :Ch1] .= 5.0
         ep_fp.data[1][50, :Ch1] = 500.0
         ep_fp.data[1][51, :Ch1] = -500.0
@@ -288,11 +288,11 @@ using EegFun
         @test count(ep_fp.data[1].is_peak_to_peak) > 0 && count(ep_fp.data[1].is_peak_to_peak_Ch1) > 0
 
         # Bridged channels on ContinuousData, EpochData, <2 channels & Vector{EpochData}
-        dat_br = EegFun.create_test_continuous_data_with_artifacts()
+        dat_br = EegFun._create_test_continuous_data_with_artifacts()
         dat_br.data[!, :Ch2] = dat_br.data.Ch1 .+ 0.001 .* randn(nrow(dat_br.data))
         @test nrow(EegFun.find_bridged_channels(dat_br, 0.99)) >= 1
 
-        ep_br = EegFun.create_test_epoch_data(n = 200, n_epochs = 4, n_channels = 3)
+        ep_br = EegFun._create_test_epoch_data(n = 200, n_epochs = 4, n_channels = 3)
         for ep in ep_br
             ep[!, :Ch2] = ep.Ch1 .+ 0.001 .* randn(nrow(ep))
         end
@@ -312,7 +312,7 @@ using EegFun
     end
 
     @testset "Spherical spline repair, subset_bad_data & MultiDataFrameEeg overloads" begin
-        dat_sp = EegFun.create_test_epoch_data(n = 80, n_epochs = 3, n_channels = 4)
+        dat_sp = EegFun._create_test_epoch_data(n = 80, n_epochs = 3, n_channels = 4)
         dat_sp.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
         dat_sp.layout.data.y3 = [0.1, 0.0, -0.1, 0.0]
         dat_sp.layout.data.z3 = [0.0, 0.0, 0.0, 0.0]
@@ -329,7 +329,7 @@ using EegFun
         @test rej_sp.repaired[2] == [:Ch2] && length(rej_sp.skipped[3]) == 4 && !haskey(rej_sp.repaired, 3)
 
         mktempdir() do tmpdir
-            ep_a = EegFun.create_test_epoch_data_vector(conditions = 1:1, n_epochs = 2)
+            ep_a = EegFun._create_test_epoch_data_vector(conditions = 1:1, n_epochs = 2)
             for fn in ("1_epochs.jld2", "sub-1_epochs.jld2", "10_epochs.jld2", "21_epochs.jld2")
                 JLD2.jldsave(joinpath(tmpdir, fn); data = ep_a)
             end
@@ -344,7 +344,7 @@ using EegFun
             @test !isfile(joinpath(out_sub, "10_epochs.jld2")) && !isfile(joinpath(out_sub, "21_epochs.jld2"))
         end
 
-        ep_det = EegFun.create_test_epoch_data(n = 100, n_epochs = 4, n_channels = 2)
+        ep_det = EegFun._create_test_epoch_data(n = 100, n_epochs = 4, n_channels = 2)
         ep_det.data[1][10, :Ch1] = 500.0
         ep_det.data[1][11, :Ch1] = -500.0
         ep_det.data[2][!, :Ch2] .= 0.0
@@ -364,7 +364,7 @@ using EegFun
         @test nrow(EegFun.all_data(ep_schema)) == 400
         @test !any(ep_schema.data[3][!, Symbol("is_extreme_value_200.0")]) && !any(ep_schema.data[1].is_flatline)
 
-        ep_flat_z = EegFun.create_test_epoch_data(n = 100, n_epochs = 8, n_channels = 2, seed = 77)
+        ep_flat_z = EegFun._create_test_epoch_data(n = 100, n_epochs = 8, n_channels = 2, seed = 77)
         ep_flat_z.data[1][!, :Ch1] .= 0.0
         ep_flat_z.data[2][!, :Ch1] .= 0.01 .* randn(MersenneTwister(88), 100)
         ep_flat_z.data[2][50, :Ch1] = 250.0

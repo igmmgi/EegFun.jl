@@ -51,7 +51,8 @@ function plot_filter_response(filter_info::FilterInfo; filter_func::Union{Symbol
 
     xlim = plot_kwargs[:xlim]
     if isnothing(xlim)
-        xlim = filter_info.cutoff_freq < 2 ? (0.0, filter_info.cutoff_freq * 10) : (0.0, filter_info.sample_rate / 2)
+        fc_max = filter_info.cutoff_freq isa Tuple ? Float64(last(filter_info.cutoff_freq)) : Float64(filter_info.cutoff_freq)
+        xlim = fc_max < 2 ? (0.0, fc_max * 10) : (0.0, filter_info.sample_rate / 2)
     end
 
     xscale = plot_kwargs[:xscale]
@@ -106,8 +107,12 @@ function plot_filter_response(filter_info::FilterInfo; filter_func::Union{Symbol
         mag_db = _complex_to_db(freqresp(fobj, w), is_filtfilt)
     end
 
-    lines!(ax_db, freqs, mag_db, color = _resolve_theme_linecolor(ax_db, plot_kwargs[:color]), linewidth = plot_kwargs[:linewidth])
-    vlines!(ax_db, [filter_info.cutoff_freq], color = :red, linestyle = :dash, linewidth = 2)
+    use_log_f = plot_kwargs[:xscale] == :log10
+    f_plot = use_log_f ? @view(freqs[2:end]) : freqs
+    db_plot = use_log_f ? @view(mag_db[2:end]) : mag_db
+    lines!(ax_db, f_plot, db_plot, color = _resolve_theme_linecolor(ax_db, plot_kwargs[:color]), linewidth = plot_kwargs[:linewidth])
+    fc_lines = filter_info.cutoff_freq isa Tuple ? collect(Float64, filter_info.cutoff_freq) : Float64[filter_info.cutoff_freq]
+    vlines!(ax_db, fc_lines, color = :red, linestyle = :dash, linewidth = 2)
     hlines!(
         ax_db,
         plot_kwargs[:reference_lines],

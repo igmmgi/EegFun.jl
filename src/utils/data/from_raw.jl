@@ -12,8 +12,8 @@ into EegFun `ContinuousData`, `EpochData`, or `ErpData` (scaling V/mV channels t
 """
 function create_eegfun_data(dat::BiosemiDataFormat.BiosemiData, layout::Layout)::ContinuousData
     @info "Creating EEG DataFrame from Biosemi data"
-    sr = Int(dat.header.sample_rate[1])
-    return ContinuousData(filename(dat), _create_eegfun_dataframe(dat), copy(layout), sr, AnalysisInfo(sample_rate = Float64(sr)))
+    srate = Float64(dat.header.sample_rate[1])
+    return ContinuousData(file_name(dat), _create_eegfun_dataframe(dat), copy(layout), srate, AnalysisInfo(sample_rate = srate))
 end
 
 create_eegfun_data(dat::BiosemiDataFormat.BiosemiData) =
@@ -21,13 +21,13 @@ create_eegfun_data(dat::BiosemiDataFormat.BiosemiData) =
 
 function create_eegfun_data(dat::EuropeanDataFormat.EdfData, layout::Layout)::ContinuousData
     @info "Creating EEG DataFrame (*.edf)"
-    sr = Int(dat.header.sample_rate[1])
+    srate = _edf_primary_srate(dat)
     return ContinuousData(
         basename_without_ext(dat.filename),
         _create_eegfun_dataframe(dat),
         copy(layout),
-        sr,
-        AnalysisInfo(sample_rate = Float64(sr)),
+        srate,
+        AnalysisInfo(sample_rate = srate),
     )
 end
 
@@ -38,13 +38,13 @@ end
 
 function create_eegfun_data(dat::BrainVisionDataFormat.BrainVisionData, layout::Layout)::ContinuousData
     @info "Creating EEG DataFrame (*.vhdr/*.vmrk/*.eeg)"
-    sr = round(Int, dat.header.Fs)
+    srate = Float64(dat.header.Fs)
     return ContinuousData(
         basename_without_ext(dat.filename),
         _create_eegfun_dataframe(dat),
         copy(layout),
-        sr,
-        AnalysisInfo(sample_rate = Float64(dat.header.Fs)),
+        srate,
+        AnalysisInfo(sample_rate = srate),
     )
 end
 
@@ -53,13 +53,13 @@ create_eegfun_data(dat::BrainVisionDataFormat.BrainVisionData) =
 
 function create_eegfun_data(dat::FunctionalImageFormat.FifData, layout::Layout)::ContinuousData
     @info "Creating EEG DataFrame (*.fif)"
-    sr = round(Int, dat.header.sfreq)
+    srate = Float64(dat.header.sfreq)
     return ContinuousData(
         basename_without_ext(dat.filename),
         _create_eegfun_dataframe(dat),
         copy(layout),
-        sr,
-        AnalysisInfo(sample_rate = Float64(dat.header.sfreq)),
+        srate,
+        AnalysisInfo(sample_rate = srate),
     )
 end
 
@@ -71,7 +71,7 @@ function create_eegfun_data(dat::ExtensibleDataFormat.XdfData, layout::Layout)::
     df = _create_eegfun_dataframe(dat)
     eeg_streams = [s for s in values(dat.streams) if s.header.type == "EEG"]
     srate = !isempty(eeg_streams) ? _xdf_srate(eeg_streams[1]) : 1.0
-    return ContinuousData(basename_without_ext(dat.filename), df, copy(layout), round(Int, srate), AnalysisInfo(sample_rate = srate))
+    return ContinuousData(basename_without_ext(dat.filename), df, copy(layout), srate, AnalysisInfo(sample_rate = srate))
 end
 
 function create_eegfun_data(dat::ExtensibleDataFormat.XdfData)
@@ -84,7 +84,6 @@ end
 function create_eegfun_data(dat::FunctionalImageFormat.FifEpochs, layout::Layout)::Union{EpochData,ErpData,Vector{ErpData}}
     fname = basename_without_ext(dat.filename)
     dfs = _create_eegfun_epoch_dataframes(dat)
-    sr = round(Int, dat.header.sfreq)
     sfreq = Float64(dat.header.sfreq)
     cond_name = isempty(dat.comments) ? "FIF Epochs" : dat.comments[1]
 
@@ -94,7 +93,7 @@ function create_eegfun_data(dat::FunctionalImageFormat.FifEpochs, layout::Layout
             hasproperty(df, :epoch) && select!(df, Not(:epoch))
         end
         length(dfs) == 1 &&
-            return ErpData(fname, 1, cond_name, dfs[1], copy(layout), sr, AnalysisInfo(sample_rate = sfreq), Int(dat.nave[1]))
+            return ErpData(fname, 1, cond_name, dfs[1], copy(layout), sfreq, AnalysisInfo(sample_rate = sfreq), Int(dat.nave[1]))
         return ErpData[
             ErpData(
                 fname,
@@ -102,14 +101,14 @@ function create_eegfun_data(dat::FunctionalImageFormat.FifEpochs, layout::Layout
                 i <= length(dat.comments) && !isempty(dat.comments[i]) ? dat.comments[i] : "Condition $i",
                 dfs[i],
                 copy(layout),
-                sr,
+                sfreq,
                 AnalysisInfo(sample_rate = sfreq),
                 Int(dat.nave[i]),
             ) for i in eachindex(dfs)
         ]
     else
         @info "Creating EEG DataFrame (*.fif epochs)"
-        return EpochData(fname, 1, cond_name, dfs, copy(layout), sr, AnalysisInfo(sample_rate = sfreq))
+        return EpochData(fname, 1, cond_name, dfs, copy(layout), sfreq, AnalysisInfo(sample_rate = sfreq))
     end
 end
 
@@ -267,9 +266,15 @@ function _fill_idx_triggers!(trigger::Vector{Int}, trigger_info::Vector{String},
     end
 end
 
+function _edf_primary_srate(dat::EuropeanDataFormat.EdfData)::Float64
+    non_status = [i for (i, lbl) in enumerate(dat.header.channel_labels) if !_is_edf_status_label(lbl)]
+    idx = (!isempty(non_status) && non_status[1] <= length(dat.header.sample_rate)) ? non_status[1] : 1
+    return Float64(dat.header.sample_rate[idx])
+end
+
 function _create_eegfun_dataframe(dat::EuropeanDataFormat.EdfData)::DataFrame
     n_samples = size(dat.data, 1)
-    inv_sr = 1.0 / dat.header.sample_rate[1]
+    inv_sr = 1.0 / _edf_primary_srate(dat)
     time = Float64[(i - 1) * inv_sr for i = 1:n_samples]
     trigger = zeros(Int, n_samples)
     trigger_info = fill("", n_samples)

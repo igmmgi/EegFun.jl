@@ -19,7 +19,7 @@ using EegFun
 
     @testset "create_single_layout" begin
         channels = [:Ch1, :Ch2, :Ch3]
-        test_layout = EegFun.create_test_layout()
+        test_layout = EegFun._create_test_layout()
         layout = EegFun.create_layout(:single, channels, test_layout)
 
         @test layout.type == :single
@@ -31,7 +31,7 @@ using EegFun
 
     @testset "create_grid_layout" begin
         channels = [:Ch1, :Ch2, :Ch3, :Ch4]
-        test_layout = EegFun.create_test_layout()
+        test_layout = EegFun._create_test_layout()
 
         # Test auto-calculated grid
         layout = EegFun.create_layout(:grid, channels, test_layout)
@@ -55,7 +55,7 @@ using EegFun
     end
 
     @testset "create_topo_layout" begin
-        test_layout = EegFun.create_test_layout()
+        test_layout = EegFun._create_test_layout()
         channels = [:Ch1, :Ch2]
 
         layout = EegFun.create_layout(:topo, channels, test_layout)
@@ -69,7 +69,7 @@ using EegFun
 
     @testset "create_layout function" begin
         channels = [:Ch1, :Ch2, :Ch3, :Ch4]
-        test_layout = EegFun.create_test_layout()
+        test_layout = EegFun._create_test_layout()
 
         # Test symbol layouts
         @test EegFun.create_layout(:single, channels, test_layout).type == :single
@@ -90,7 +90,7 @@ using EegFun
     @testset "apply_layout! function" begin
         fig = Figure()
         channels = [:Ch1, :Ch2, :Ch3, :Ch4]
-        test_layout = EegFun.create_test_layout()
+        test_layout = EegFun._create_test_layout()
 
         # Test single layout
         layout = EegFun.create_layout(:single, channels, test_layout)
@@ -165,7 +165,7 @@ using EegFun
     @testset "Layout Axis Properties" begin
         fig = Figure()
         channels = [:Ch1, :Ch2]
-        test_layout = EegFun.create_test_layout()
+        test_layout = EegFun._create_test_layout()
         layout = EegFun.create_layout(:grid, channels, test_layout; grid_dims = (1, 2))
         axes, _ = EegFun._apply_layout!(fig, layout; xgrid = true, ygrid = true, xminorgrid = false, yminorgrid = false)
 
@@ -194,7 +194,7 @@ using EegFun
 
     @testset "Topographic Layout Properties" begin
         fig = Figure()
-        test_layout = EegFun.create_test_layout()
+        test_layout = EegFun._create_test_layout()
         channels = [:Ch1, :Ch2]
         layout = EegFun.create_layout(:topo, channels, test_layout)
         axes, _ = EegFun._apply_layout!(fig, layout; xgrid = true, ygrid = true, xminorgrid = false, yminorgrid = false)
@@ -210,7 +210,7 @@ using EegFun
     end
 
     @testset "Edge Cases" begin
-        test_layout = EegFun.create_test_layout()
+        test_layout = EegFun._create_test_layout()
 
         # Test empty channel list - should throw EegFunError for empty channels
         @test_throws EegFun.EegFunError EegFun.create_layout(:grid, Symbol[], test_layout; grid_dims = (1, 1))
@@ -227,7 +227,7 @@ using EegFun
 
     @testset "Integration with plot_erp" begin
         # Test that the layout system works with actual plotting
-        erp_data = EegFun.create_test_erp_data(participant = 1, condition = 1)
+        erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1)
 
         # Test single layout
         fig, axes = EegFun.plot_erp(erp_data, layout = :single, display_plot = false)
@@ -261,7 +261,7 @@ using EegFun
         res_cc = EegFun.plot_erp(erp_data, layout = custom_canvas, display_plot = false)
         @test length(res_cc.axes) == 3
 
-        ep_data = EegFun.create_test_epoch_data(n = 50, n_epochs = 3, n_channels = 3)
+        ep_data = EegFun._create_test_epoch_data(n = 50, n_epochs = 3, n_channels = 3)
         res_ep_cg = EegFun.plot_epochs(ep_data; layout = custom_grid, display_plot = false)
         @test length(res_ep_cg.axes) == 3
 
@@ -279,7 +279,7 @@ using EegFun
         @test res_skip.axes[2].xlabel[] != ""
 
         # plot_erp_measurements places local-peak marker at local peak rather than global boundary extremum
-        erp_loc = EegFun.create_test_erp_data(participant = 1, condition = 1, n_channels = 1)
+        erp_loc = EegFun._create_test_erp_data(participant = 1, condition = 1, n_channels = 1)
         t_loc = erp_loc.data.time
         # Rising ramp at window edge (global max at boundary) + genuine interior local peak around t = 0.2 s
         erp_loc.data.Ch1 = 2.0 .* exp.(-((t_loc .- 0.20) ./ 0.02) .^ 2) .+ 5.0 .* max.(0.0, (t_loc .- 0.35) ./ 0.05)

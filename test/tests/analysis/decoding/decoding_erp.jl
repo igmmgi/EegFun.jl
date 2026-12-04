@@ -12,8 +12,8 @@ using EegFun
     # ────────────────────────────────────────────────────────────
     @testset "_prepare_decoding_data (ERP)" begin
         Random.seed!(300)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 8, n_channels = 3, n = 100, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 8, n_channels = 3, n = 100, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 8, n_channels = 3, n = 100, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 8, n_channels = 3, n = 100, fs = 1000)
 
         data_arrays, n_trials = EegFun._prepare_decoding_data([cond1, cond2])
 
@@ -33,8 +33,8 @@ using EegFun
 
     @testset "_prepare_decoding_data (ERP) - unequal trials" begin
         Random.seed!(301)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 50, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 6, n_channels = 3, n = 50, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 50, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 6, n_channels = 3, n = 50, fs = 1000)
 
         data_arrays, n_trials = EegFun._prepare_decoding_data([cond1, cond2])
 
@@ -52,8 +52,8 @@ using EegFun
     @testset "decode_libsvm (ERP) - basic" begin
         Random.seed!(310)
         # Create epoch data with distinguishable conditions (amplitude differs by condition)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 20, n_channels = 3, n = 50, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 20, n_channels = 3, n = 50, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 20, n_channels = 3, n = 50, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 20, n_channels = 3, n = 50, fs = 1000)
 
         result = EegFun.decode_libsvm([cond1, cond2]; n_iterations = 2, n_folds = 2)
 
@@ -86,8 +86,8 @@ using EegFun
 
     @testset "decode_libsvm (ERP) - channel selection" begin
         Random.seed!(311)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
 
         result = EegFun.decode_libsvm([cond1, cond2]; channel_selection = EegFun.channels([:Ch1, :Ch2]), n_iterations = 2, n_folds = 2)
 
@@ -97,8 +97,8 @@ using EegFun
 
     @testset "decode_libsvm (ERP) - interval selection" begin
         Random.seed!(312)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 100, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 100, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 100, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 100, fs = 1000)
 
         # Select a subset of time points  
         result = EegFun.decode_libsvm([cond1, cond2]; interval_selection = EegFun.times(0.01, 0.05), n_iterations = 2, n_folds = 2)
@@ -109,9 +109,9 @@ using EegFun
 
     @testset "decode_libsvm (ERP) - multiclass (3 conditions)" begin
         Random.seed!(314)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 30, fs = 1000)
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 30, fs = 1000)
-        cond3 = EegFun.create_test_epoch_data(condition = 3, n_epochs = 12, n_channels = 3, n = 30, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 30, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 30, fs = 1000)
+        cond3 = EegFun._create_test_epoch_data(condition = 3, n_epochs = 12, n_channels = 3, n = 30, fs = 1000)
 
         result = EegFun.decode_libsvm([cond1, cond2, cond3]; n_iterations = 2, n_folds = 2)
 
@@ -136,7 +136,7 @@ using EegFun
 
     @testset "decode_libsvm (ERP) - multiclass (4 conditions) & save_raw_predictions=false" begin
         Random.seed!(315)
-        conds = [EegFun.create_test_epoch_data(condition = i, n_epochs = 12, n_channels = 3, n = 20, fs = 1000) for i = 1:4]
+        conds = [EegFun._create_test_epoch_data(condition = i, n_epochs = 12, n_channels = 3, n = 20, fs = 1000) for i = 1:4]
 
         result = EegFun.decode_libsvm(conds; n_iterations = 2, n_folds = 2, save_raw_predictions = false)
 
@@ -154,13 +154,13 @@ using EegFun
 
     @testset "decode_libsvm (ERP) - error cases" begin
         Random.seed!(313)
-        cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 50, fs = 1000)
+        cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 50, fs = 1000)
 
         # Need at least 2 conditions
         @test_throws Exception EegFun.decode_libsvm([cond1]; n_iterations = 2, n_folds = 2)
 
         # Need at least 2 folds
-        cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 50, fs = 1000)
+        cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 50, fs = 1000)
         @test_throws Exception EegFun.decode_libsvm([cond1, cond2]; n_iterations = 2, n_folds = 1)
 
         # Empty epochs
@@ -176,8 +176,8 @@ using EegFun
         # 2 participants, each with 2 conditions
         participants = Vector{Vector{EegFun.EpochData}}()
         for p = 1:2
-            cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
-            cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
+            cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
+            cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
             push!(participants, [cond1, cond2])
         end
 
@@ -197,8 +197,8 @@ using EegFun
         # Decode 3 participants
         all_decoded = EegFun.DecodedData[]
         for p = 1:3
-            cond1 = EegFun.create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
-            cond2 = EegFun.create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
+            cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
+            cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
             decoded = EegFun.decode_libsvm([cond1, cond2]; n_iterations = 2, n_folds = 2, show_progress = false)
             push!(all_decoded, decoded)
         end
@@ -237,8 +237,8 @@ using EegFun
     @testset "decode_libsvm - balanced accuracy, n_iterations=1 SE, and NaN guard" begin
         rng_imb = Random.Xoshiro(340)
         # Imbalanced classes (80% majority) with pure i.i.d. noise: balanced accuracy stays centered around 0.5 (not majority-class 0.8!)
-        c_maj = EegFun.create_test_epoch_data(condition = 1, n_epochs = 64, n_channels = 3, n = 20, fs = 1000, seed = 10)
-        c_min = EegFun.create_test_epoch_data(condition = 2, n_epochs = 16, n_channels = 3, n = 20, fs = 1000, seed = 20)
+        c_maj = EegFun._create_test_epoch_data(condition = 1, n_epochs = 64, n_channels = 3, n = 20, fs = 1000, seed = 10)
+        c_min = EegFun._create_test_epoch_data(condition = 2, n_epochs = 16, n_channels = 3, n = 20, fs = 1000, seed = 20)
         for ep_dat in (c_maj, c_min), df in ep_dat.data, ch in (:Ch1, :Ch2, :Ch3)
             df[!, ch] .= randn(rng_imb, 20)
         end
@@ -269,7 +269,7 @@ using EegFun
         @test ga_2.channels !== res_it1.channels
 
         # Structure and bounds validation in decode_libsvm & libsvm_classifier
-        c_short = EegFun.create_test_epoch_data(n = 20, fs = 100, n_epochs = 8, n_channels = 2)
+        c_short = EegFun._create_test_epoch_data(n = 20, fs = 100, n_epochs = 8, n_channels = 2)
         c_short.condition = 2
         @test_throws EegFun.EegFunError EegFun.decode_libsvm([c_maj, c_short]; n_iterations = 1, n_folds = 2, show_progress = false)
 

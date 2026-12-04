@@ -42,7 +42,7 @@ function _build_erp_test_data(;
                 df[!, ch] = offset .* sin.(2π * signal_freq .* time) .+ noise .* randn(n_time)
             end
 
-            layout = EegFun.create_test_layout(n_channels = n_channels)
+            layout = EegFun._create_test_layout(n_channels = n_channels)
             erp = EegFun.ErpData("participant$p", cond, "condition_$cond", df, layout, fs, EegFun.AnalysisInfo(), 20)
             push!(erps, erp)
         end
@@ -63,7 +63,7 @@ function _build_erp_independent_test_data(;
     erps = EegFun.ErpData[]
     time = collect(-0.2:(1/fs):0.8)
     n_time = length(time)
-    layout = EegFun.create_test_layout(n_channels = n_channels)
+    layout = EegFun._create_test_layout(n_channels = n_channels)
     channel_labels = [Symbol("Ch$i") for i = 1:n_channels]
 
     # Group 1: condition 1
@@ -148,7 +148,7 @@ end
     @testset "prepare_stats - requires 2 conditions" begin
         Random.seed!(43)
         # Build data with only 1 condition
-        erps_one = [EegFun.create_test_erp_data(participant = i, condition = 1) for i = 1:4]
+        erps_one = [EegFun._create_test_erp_data(participant = i, condition = 1) for i = 1:4]
         @test_throws Exception EegFun.prepare_stats(erps_one; design = :paired)
     end
 
@@ -1006,12 +1006,12 @@ end
         end
 
         # In-memory ERPs sharing placeholder .file ("test_data") resolve participant identity via :participant column
-        inmem_c1 = [EegFun.create_test_erp_data(participant = p, condition = 1, fs = 100, seed = 10 + p) for p = 1:3]
-        inmem_c2 = [EegFun.create_test_erp_data(participant = p, condition = 2, fs = 100, seed = 20 + p) for p = 1:3]
+        inmem_c1 = [EegFun._create_test_erp_data(participant = p, condition = 1, fs = 100, seed = 10 + p) for p = 1:3]
+        inmem_c2 = [EegFun._create_test_erp_data(participant = p, condition = 2, fs = 100, seed = 20 + p) for p = 1:3]
         prep_inmem_ord = EegFun.prepare_stats(vcat(inmem_c1, inmem_c2); design = :paired)
         prep_inmem_shuf = EegFun.prepare_stats(vcat(inmem_c1, reverse(inmem_c2)); design = :paired)
         @test prep_inmem_shuf.analysis.data[2] ≈ prep_inmem_ord.analysis.data[2]
-        inmem_c2_mismatch = [inmem_c2[1], inmem_c2[2], EegFun.create_test_erp_data(participant = 99, condition = 2, fs = 100, seed = 99)]
+        inmem_c2_mismatch = [inmem_c2[1], inmem_c2[2], EegFun._create_test_erp_data(participant = 99, condition = 2, fs = 100, seed = 99)]
         @test_throws EegFun.EegFunError EegFun.prepare_stats(vcat(inmem_c1, inmem_c2_mismatch); design = :paired)
     end
 

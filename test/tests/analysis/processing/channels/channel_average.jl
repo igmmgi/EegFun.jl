@@ -8,7 +8,7 @@ using Statistics
 
 @testset "channel_average" begin
 
-    dat = EegFun.create_test_continuous_data(n = 500)
+    dat = EegFun._create_test_continuous_data(n = 500)
 
     # Append averaged columns only (Symbols input)
     EegFun.channel_average!(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])])
@@ -17,7 +17,7 @@ using Statistics
     @test all(dat.data.Ch1_Ch2 .== (dat.data.Ch1 .+ dat.data.Ch2) ./ 2)
 
     # Reduce to only averages and create averaged layout
-    dat = EegFun.create_test_continuous_data(n = 500)
+    dat = EegFun._create_test_continuous_data(n = 500)
     dat = EegFun.channel_average(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])]; reduce = true)
     @test all(propertynames(dat.data) .== [:time, :sample, :trigger, :Ch1_Ch2])
     @test size(dat.layout.data, 1) == 1
@@ -25,30 +25,30 @@ using Statistics
     @test :azi ∈ propertynames(dat.layout.data)
 
     # Append averaged channels to layout
-    dat = EegFun.create_test_continuous_data(n = 500)
+    dat = EegFun._create_test_continuous_data(n = 500)
     dat = EegFun.channel_average(dat, channel_selections = [EegFun.channels([:Ch2, :Ch3])])
     @test :Ch2_Ch3 ∈ propertynames(dat.data)
     @test any(dat.layout.data.label .== :Ch2_Ch3)
 
     # Mutating version
-    dat = EegFun.create_test_continuous_data(n = 500)
+    dat = EegFun._create_test_continuous_data(n = 500)
     EegFun.channel_average!(dat, channel_selections = [EegFun.channels([:Ch1, :Ch3])])
     @test :Ch1_Ch3 ∈ propertynames(dat.data)
     @test :Ch1_Ch2 ∉ propertynames(dat.data)
 
     # Auto-label :avg for all channels
-    dat = EegFun.create_test_continuous_data(n = 500)
+    dat = EegFun._create_test_continuous_data(n = 500)
     dat = EegFun.channel_average(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2, :Ch3])]; reduce = true)
     @test :avg ∈ propertynames(dat.data)
 
     # Custom output_labels applied 
-    dat = EegFun.create_test_continuous_data(n = 500)
+    dat = EegFun._create_test_continuous_data(n = 500)
     EegFun.channel_average!(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])]; output_labels = [:output_label])
     @test :output_label ∈ propertynames(dat.data)
 
     # Duplicate labels in layout (should accumulate)
     # First add B_C, then add again to verify rows accumulate
-    dat = EegFun.create_test_continuous_data(n = 500)
+    dat = EegFun._create_test_continuous_data(n = 500)
     EegFun.channel_average!(dat, channel_selections = [EegFun.channels([:Ch2, :Ch3])])
     n1 = sum(dat.layout.data.label .== :Ch2_Ch3)
     EegFun.channel_average!(dat, channel_selections = [EegFun.channels([:Ch2, :Ch3])])
@@ -57,13 +57,13 @@ using Statistics
 
     # EpochData append and reduce
     # Create simple EpochData (2 epochs) from dat
-    dat = EegFun.create_test_epoch_data(n = 500)
+    dat = EegFun._create_test_epoch_data(n = 500)
     dat = EegFun.channel_average(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])])
 
     @test :Ch1_Ch2 ∈ propertynames(dat.data[1]) && :Ch1_Ch2 ∈ propertynames(dat.data[2])
     @test :Ch1_Ch2 ∈ propertynames(dat.data[3]) && :Ch1_Ch2 ∈ propertynames(dat.data[4])
 
-    dat = EegFun.create_test_epoch_data(n = 500)
+    dat = EegFun._create_test_epoch_data(n = 500)
     dat = EegFun.channel_average(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])]; reduce = true)
 
     # Expect meta columns (leading) + A_B only
@@ -72,7 +72,7 @@ using Statistics
     @test :Ch1 ∉ cols && :Ch2 ∉ cols && :Ch3 ∉ cols
 
     # ErpData reduce path
-    dat = EegFun.create_test_epoch_data(n = 500)
+    dat = EegFun._create_test_epoch_data(n = 500)
     dat = EegFun.channel_average(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])]; reduce = true)
     # condition and condition_name are in struct, not DataFrame
     @test all(propertynames(dat.data[1]) .== [:time, :sample, :epoch, :Ch1_Ch2])
@@ -81,14 +81,14 @@ using Statistics
     @test hasproperty(dat, :condition_name)
 
     # Test default behavior (average all channels)
-    dat = EegFun.create_test_epoch_data(n = 500)
+    dat = EegFun._create_test_epoch_data(n = 500)
     EegFun.channel_average!(dat)  # Should use default channels() from second function
     @test :avg ∈ propertynames(dat.data[1])
     @test all(dat.data[1].avg .== (dat.data[1].Ch1 .+ dat.data[1].Ch2 .+ dat.data[1].Ch3) ./ 3)
     @test all(dat.data[end].avg .== (dat.data[end].Ch1 .+ dat.data[end].Ch2 .+ dat.data[end].Ch3) ./ 3)
 
     # Test single channel selection with custom label
-    dat = EegFun.create_test_epoch_data(n = 500)
+    dat = EegFun._create_test_epoch_data(n = 500)
     EegFun.channel_average!(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])], output_labels = [:custom])
     @test :custom ∈ propertynames(dat.data[1])
     @test :custom ∈ propertynames(dat.data[end])
@@ -103,14 +103,14 @@ end
 
     run_batch_jld2_contract_tests!(
         (pat; kwargs...) -> EegFun.channel_average(pat, [EegFun.channels([:Ch1, :Ch2]), EegFun.channels([:Ch3, :Ch4])]; kwargs...);
-        make_data = _ -> EegFun.create_test_batch_erp_data(n_conditions = 2, n_channels = 7),
+        make_data = _ -> EegFun._create_test_batch_erp_data(n_conditions = 2, n_channels = 7),
         pattern = "erps_unrejected",
         log_file = "channel_average.log",
         log_snippets = ["Batch channel averaging started", "channel_average"],
     )
 
     mktempdir() do test_dir
-        orig_erps = EegFun.create_test_batch_erp_data(n_conditions = 2, n_channels = 7)
+        orig_erps = EegFun._create_test_batch_erp_data(n_conditions = 2, n_channels = 7)
         jldsave(joinpath(test_dir, "1_erps_unrejected.jld2"); data = orig_erps)
         jldsave(joinpath(test_dir, "2_erps_uncorrected.jld2"); data = orig_erps)
 
@@ -181,7 +181,7 @@ end
 
         # EpochData batch support
         ep_dir = mkpath(joinpath(test_dir, "ep_in"))
-        jldsave(joinpath(ep_dir, "1_epochs.jld2"); data = [EegFun.create_test_epoch_data()])
+        jldsave(joinpath(ep_dir, "1_epochs.jld2"); data = [EegFun._create_test_epoch_data()])
         ep_out = joinpath(test_dir, "ep_out")
         @test EegFun.channel_average(
             "epochs",
@@ -216,7 +216,7 @@ end
 @testset "TF Channel Average" begin
 
     @testset "Mutating: basic average all channels" begin
-        tf = EegFun.create_test_tf_data(n_channels = 3, power_offset = 3.0, noise = 0.0)
+        tf = EegFun._create_test_tf_data(n_channels = 3, power_offset = 3.0, noise = 0.0)
 
         EegFun.channel_average!(tf)
 
@@ -229,7 +229,7 @@ end
     end
 
     @testset "Mutating: specific channel group" begin
-        tf = EegFun.create_test_tf_data(n_channels = 3, power_offset = 2.0, noise = 0.0)
+        tf = EegFun._create_test_tf_data(n_channels = 3, power_offset = 2.0, noise = 0.0)
 
         EegFun.channel_average!(tf, channel_selections = [EegFun.channels([:Ch1, :Ch2])], output_labels = [:frontal])
 
@@ -239,7 +239,7 @@ end
     end
 
     @testset "Mutating: reduce mode" begin
-        tf = EegFun.create_test_tf_data(n_channels = 3, power_offset = 1.0, noise = 0.0)
+        tf = EegFun._create_test_tf_data(n_channels = 3, power_offset = 1.0, noise = 0.0)
 
         EegFun.channel_average!(tf, channel_selections = [EegFun.channels([:Ch1, :Ch2])], output_labels = [:avg_group], reduce = true)
 
@@ -256,7 +256,7 @@ end
     end
 
     @testset "Non-mutating: returns copy" begin
-        tf = EegFun.create_test_tf_data(n_channels = 3)
+        tf = EegFun._create_test_tf_data(n_channels = 3)
 
         result = EegFun.channel_average(tf)
 
@@ -269,7 +269,7 @@ end
     end
 
     @testset "Non-mutating: Vector{TimeFreqData}" begin
-        tfs = [EegFun.create_test_tf_data(condition = 1), EegFun.create_test_tf_data(condition = 2)]
+        tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
         results = EegFun.channel_average(tfs)
 
@@ -282,7 +282,7 @@ end
     end
 
     @testset "Both DataFrames stay in sync" begin
-        tf = EegFun.create_test_tf_data(n_channels = 3)
+        tf = EegFun._create_test_tf_data(n_channels = 3)
 
         EegFun.channel_average!(tf, channel_selections = [EegFun.channels([:Ch1, :Ch2])], output_labels = [:test_avg])
 
@@ -294,7 +294,7 @@ end
     end
 
     @testset "TimeFreqEpochData: power and phase both averaged" begin
-        tfe = EegFun.create_test_tf_epoch_data(n_channels = 3, n_epochs = 2, power_offset = 2.0, noise = 0.0)
+        tfe = EegFun._create_test_tf_epoch_data(n_channels = 3, n_epochs = 2, power_offset = 2.0, noise = 0.0)
 
         EegFun.channel_average!(tfe, channel_selections = [EegFun.channels([:Ch1, :Ch2])], output_labels = [:grp])
 
@@ -306,7 +306,7 @@ end
     end
 
     @testset "TimeFreqEpochData: reduce mode" begin
-        tfe = EegFun.create_test_tf_epoch_data(n_channels = 3, n_epochs = 2)
+        tfe = EegFun._create_test_tf_epoch_data(n_channels = 3, n_epochs = 2)
 
         EegFun.channel_average!(tfe, channel_selections = [EegFun.channels([:Ch1, :Ch2])], output_labels = [:grp], reduce = true)
 
@@ -318,18 +318,18 @@ end
 
     @testset "Ergonomic channel_selection and Vector channel_average!" begin
         # Singular keyword channel_selection
-        dat = EegFun.create_test_continuous_data(n = 100)
+        dat = EegFun._create_test_continuous_data(n = 100)
         EegFun.channel_average!(dat; channel_selection = [:Ch1, :Ch2], output_labels = "my_mean")
         @test :my_mean ∈ propertynames(dat.data)
         @test dat.data.my_mean ≈ (dat.data.Ch1 .+ dat.data.Ch2) ./ 2
 
         # Un-nested single group in channel_selections
-        dat2 = EegFun.create_test_continuous_data(n = 100)
+        dat2 = EegFun._create_test_continuous_data(n = 100)
         EegFun.channel_average!(dat2; channel_selections = ["Ch1", "Ch2"], output_labels = :my_mean2)
         @test :my_mean2 ∈ propertynames(dat2.data)
 
         # In-place Vector method
-        dats = [EegFun.create_test_continuous_data(n = 50), EegFun.create_test_continuous_data(n = 50)]
+        dats = [EegFun._create_test_continuous_data(n = 50), EegFun._create_test_continuous_data(n = 50)]
         EegFun.channel_average!(dats; channel_selection = [:Ch1, :Ch2], output_labels = :vec_avg)
         @test :vec_avg ∈ propertynames(dats[1].data)
         @test :vec_avg ∈ propertynames(dats[2].data)
@@ -361,14 +361,14 @@ end
         @test erp_eq_red.data.avg ≈ [4.0, 6.0]
 
         # 2. Circular mean on TimeFreqData.data_phase and TimeFreqEpochData.data_phase across ±π branch cut
-        tf_circ = EegFun.create_test_tf_data(n_channels = 2, power_offset = 4.0, noise = 0.0)
+        tf_circ = EegFun._create_test_tf_data(n_channels = 2, power_offset = 4.0, noise = 0.0)
         tf_circ.data_phase[!, :Ch1] .= 3.1
         tf_circ.data_phase[!, :Ch2] .= -3.1
         EegFun.channel_average!(tf_circ)
         # Arithmetic mean would give 0.0 (opposite direction!), whereas circular mean gives ±π
         @test all(abs.(abs.(tf_circ.data_phase[!, :avg]) .- π) .< 1e-6)
 
-        tfe_circ = EegFun.create_test_tf_epoch_data(n_channels = 2, n_epochs = 2, power_offset = 4.0, noise = 0.0)
+        tfe_circ = EegFun._create_test_tf_epoch_data(n_channels = 2, n_epochs = 2, power_offset = 4.0, noise = 0.0)
         for df_p in tfe_circ.data_phase
             df_p[!, :Ch1] .= 3.1
             df_p[!, :Ch2] .= -3.1

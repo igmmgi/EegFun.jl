@@ -44,6 +44,7 @@ using SparseArrays
 using Statistics
 using StatsAPI
 using StatsBase
+using Tables
 using TOML
 
 # Machine learning (for decoding/MVPA)

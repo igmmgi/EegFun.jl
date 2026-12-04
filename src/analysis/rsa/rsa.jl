@@ -92,10 +92,8 @@ function rsa(
     else
         n_ch = length(selected_channels)
         rdms = zeros(Float64, n_timepoints, n_conditions, n_conditions)
-        avg_rdm = zeros(Float64, n_conditions, n_conditions)
-        trial_rdm_buffer = zeros(Float64, n_conditions, n_conditions)
-        condition_patterns = [Vector{Float64}(undef, n_ch) for _ = 1:n_conditions]
-        n_trials = minimum(n_trials_per_condition)
+        p1_buf = Vector{Float64}(undef, n_ch)
+        p2_buf = Vector{Float64}(undef, n_ch)
         use_mahal = dissimilarity_measure == :mahalanobis
         cov_ws = use_mahal ? _PooledCovWorkspace(n_ch, sum(size(d, 3) for d in data_arrays)) : nothing
         inv_pooled_cov = use_mahal ? Matrix{Float64}(undef, n_ch, n_ch) : nothing
@@ -104,22 +102,34 @@ function rsa(
             if use_mahal
                 _compute_inv_pooled_covariance!(inv_pooled_cov::Matrix{Float64}, cov_ws::_PooledCovWorkspace, data_arrays, nothing, t)
             end
-            fill!(avg_rdm, 0.0)
-            for trial_idx = 1:n_trials
-                @inbounds for cond_idx = 1:n_conditions
-                    cp = condition_patterns[cond_idx]
-                    cd = data_arrays[cond_idx]
-                    @simd for ch = 1:n_ch
-                        cp[ch] = cd[ch, t, trial_idx]
+            for i = 1:n_conditions
+                rdms[t, i, i] = 0.0
+                cd_i = data_arrays[i]
+                n_ti = size(cd_i, 3)
+                for j = (i+1):n_conditions
+                    cd_j = data_arrays[j]
+                    n_tj = size(cd_j, 3)
+                    if n_ti == 0 || n_tj == 0
+                        rdms[t, i, j] = NaN
+                        rdms[t, j, i] = NaN
+                        continue
                     end
-                end
-                _compute_rdm!(trial_rdm_buffer, condition_patterns, dissimilarity_measure; inv_covariance_matrix = inv_pooled_cov)
-                avg_rdm .+= trial_rdm_buffer
-            end
-            if n_trials > 0
-                inv_nt = 1.0 / n_trials
-                @inbounds for j = 1:n_conditions, i = 1:n_conditions
-                    rdms[t, i, j] = avg_rdm[i, j] * inv_nt
+                    pair_sum = 0.0
+                    for ti = 1:n_ti
+                        @inbounds @simd for ch = 1:n_ch
+                            p1_buf[ch] = cd_i[ch, t, ti]
+                        end
+                        for tj = 1:n_tj
+                            @inbounds @simd for ch = 1:n_ch
+                                p2_buf[ch] = cd_j[ch, t, tj]
+                            end
+                            pair_sum +=
+                                _compute_dissimilarity(p1_buf, p2_buf, dissimilarity_measure; inv_covariance_matrix = inv_pooled_cov)
+                        end
+                    end
+                    mean_dissim = pair_sum / (n_ti * n_tj)
+                    rdms[t, i, j] = mean_dissim
+                    rdms[t, j, i] = mean_dissim
                 end
             end
         end
@@ -243,7 +253,10 @@ function grand_average(rsa_data_list::AbstractVector{<:RsaData}; compute_noise_c
     for (idx, rsa_data) in enumerate(rsa_data_list)
         length(rsa_data.condition_names) != n_conditions &&
             @minimal_error("RSA data $idx has $(length(rsa_data.condition_names)) conditions, expected $n_conditions")
+        rsa_data.condition_names != first_rsa.condition_names &&
+            @minimal_error("RSA data $idx condition_names $(rsa_data.condition_names) do not match $(first_rsa.condition_names)")
         length(rsa_data.times) != n_times && @minimal_error("RSA data $idx has $(length(rsa_data.times)) time points, expected $n_times")
+        isapprox(rsa_data.times, first_rsa.times; atol = 1e-6) || @minimal_error("RSA data $idx time vector does not match participant 1")
         rsa_data.dissimilarity_measure != first_rsa.dissimilarity_measure &&
             @minimal_warning "RSA data $idx uses dissimilarity measure $(rsa_data.dissimilarity_measure), expected $(first_rsa.dissimilarity_measure)"
     end
@@ -253,6 +266,22 @@ function grand_average(rsa_data_list::AbstractVector{<:RsaData}; compute_noise_c
         grand_rdm .+= rsa_data.rdm
     end
     grand_rdm ./= length(rsa_data_list)
+
+    has_matching_models =
+        !isnothing(first_rsa.model_correlations) &&
+        !isnothing(first_rsa.model_names) &&
+        all(r -> !isnothing(r.model_correlations) && r.model_names == first_rsa.model_names, rsa_data_list)
+    grand_corrs = if has_matching_models
+        mc = zeros(Float64, size(first_rsa.model_correlations))
+        for r in rsa_data_list
+            mc .+= r.model_correlations
+        end
+        mc ./= length(rsa_data_list)
+        mc
+    else
+        nothing
+    end
+    grand_model_names = has_matching_models ? copy(first_rsa.model_names) : nothing
 
     noise_ceiling = (compute_noise_ceiling && length(rsa_data_list) >= 2) ? EegFun.compute_noise_ceiling(rsa_data_list) : nothing
 
@@ -265,6 +294,8 @@ function grand_average(rsa_data_list::AbstractVector{<:RsaData}; compute_noise_c
         copy(first_rsa.channels),
         copy(first_rsa.layout),
         first_rsa.sample_rate;
+        model_correlations = grand_corrs,
+        model_names = grand_model_names,
         noise_ceiling = noise_ceiling,
         analysis_info = copy(first_rsa.analysis_info),
     )
@@ -847,6 +878,9 @@ function _compute_model_correlations(
     n_conditions = length(rsa_data.condition_names)
     n_upper = (n_conditions * (n_conditions - 1)) ÷ 2
     need_U = n_permutations > 0 && n_conditions >= 3
+    if need_U && n_conditions == 3
+        @minimal_warning "Mantel condition-label permutation with 3 conditions has only 3! = 6 permutations (minimum attainable p = 0.167)."
+    end
 
     correlations = zeros(Float64, n_times, n_models)
     p_values = n_permutations > 0 ? zeros(Float64, n_times, n_models) : nothing

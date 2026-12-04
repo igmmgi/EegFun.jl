@@ -267,9 +267,9 @@ function plot_erp_measurement_gui(
     end
 
     active_pos = lift(selected_channels) do chs
-        ll = first_erp.layout.data[!, :label]
-        lx = first_erp.layout.data[!, :x2]
-        ly = first_erp.layout.data[!, :y2]
+        ll = topo_layout.data[!, :label]
+        lx = topo_layout.data[!, :x2]
+        ly = topo_layout.data[!, :y2]
         pts = Point2f[]
         for ch in chs
             idx = findfirst(==(Symbol(ch)), ll)

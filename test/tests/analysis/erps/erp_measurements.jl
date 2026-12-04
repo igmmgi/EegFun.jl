@@ -33,13 +33,13 @@ using EegFun
         for p = 1:3
             jldsave(
                 joinpath(test_dir, "$(p)_erps_unrejected.jld2");
-                data = [EegFun.create_test_erp_data(participant = p, condition = c) for c in (1, 2)],
+                data = [EegFun._create_test_erp_data(participant = p, condition = c) for c in (1, 2)],
             )
         end
         for p = 1:2
             jldsave(
                 joinpath(test_dir, "$(p)_epochs_unrejected.jld2");
-                data = EegFun.create_test_epoch_data_vector(conditions = 1:2, n_channels = 3),
+                data = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_channels = 3),
             )
         end
 
@@ -457,9 +457,10 @@ using EegFun
             ],
         )
 
-        mut_c1 = EegFun.create_test_erp_data(participant = 1, condition = 1, fs = 100)
-        mut_c2 = EegFun.create_test_erp_data(participant = 1, condition = 2, fs = 100)
-        EegFun.erp_measurements!([mut_c1, mut_c2], "mean_amplitude")
+        mut_c1 = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100)
+        mut_c2 = EegFun._create_test_erp_data(participant = 1, condition = 2, fs = 100)
+        meas_tbl = EegFun.erp_measurements([mut_c1, mut_c2], "mean_amplitude")
+        @test isequal(DataFrame(meas_tbl), meas_tbl.data)
         diff_after_mut = EegFun.condition_difference([mut_c1, mut_c2], (1, 2))
         @test EegFun.erp_measurements(diff_after_mut, "mean_amplitude").data[1, :condition_name] == "difference_1_2"
         @test EegFun.erp_measurements(

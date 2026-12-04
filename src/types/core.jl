@@ -125,14 +125,14 @@ Continuous EEG recording with layout and preprocessing metadata.
 - `file::String`: Source filename
 - `data::DataFrame`: Continuous samples (`:time`, metadata, channel columns, and optional extra columns)
 - `layout::Layout`: Electrode layout
-- `sample_rate::Int64`: Sample rate in Hz
+- `sample_rate::Float64`: Sample rate in Hz
 - `analysis_info::AnalysisInfo`: Preprocessing metadata
 """
 mutable struct ContinuousData <: SingleDataFrameEeg
     file::String
     data::DataFrame
     layout::Layout
-    sample_rate::Int64
+    sample_rate::Float64
     analysis_info::AnalysisInfo
 end
 
@@ -147,7 +147,7 @@ Condition-averaged event-related potential (ERP) data.
 - `condition_name::String`: Condition label
 - `data::DataFrame`: Averaged ERP samples
 - `layout::Layout`: Electrode layout
-- `sample_rate::Int64`: Sample rate in Hz
+- `sample_rate::Float64`: Sample rate in Hz
 - `analysis_info::AnalysisInfo`: Preprocessing metadata
 - `n_epochs::Int64`: Number of epochs averaged
 """
@@ -157,7 +157,7 @@ mutable struct ErpData <: SingleDataFrameEeg
     condition_name::String
     data::DataFrame
     layout::Layout
-    sample_rate::Int64
+    sample_rate::Float64
     analysis_info::AnalysisInfo
     n_epochs::Int64
 end
@@ -173,7 +173,7 @@ Single-trial epoched EEG data for one experimental condition.
 - `condition_name::String`: Condition label
 - `data::Vector{DataFrame}`: Per-epoch `DataFrame`s
 - `layout::Layout`: Electrode layout
-- `sample_rate::Int64`: Sample rate in Hz
+- `sample_rate::Float64`: Sample rate in Hz
 - `analysis_info::AnalysisInfo`: Preprocessing metadata
 """
 mutable struct EpochData <: MultiDataFrameEeg
@@ -182,7 +182,7 @@ mutable struct EpochData <: MultiDataFrameEeg
     condition_name::String
     data::Vector{DataFrame}
     layout::Layout
-    sample_rate::Int64
+    sample_rate::Float64
     analysis_info::AnalysisInfo
 end
 
@@ -212,7 +212,7 @@ Condition-averaged time-frequency power and phase data. Accessing `.data` aliase
 - `data_power::DataFrame`: Power values (`:time`, `:freq`, and channel columns)
 - `data_phase::DataFrame`: Phase values in radians (`:time`, `:freq`, and channel columns)
 - `layout::Layout`: Electrode layout
-- `sample_rate::Int64`: Original sample rate in Hz
+- `sample_rate::Float64`: Original sample rate in Hz
 - `method::Symbol`: Spectral estimation method
 - `baseline::Union{BaselineInfo,Nothing}`: Applied baseline correction, if any
 - `analysis_info::AnalysisInfo`: Preprocessing metadata
@@ -224,7 +224,7 @@ mutable struct TimeFreqData <: SingleDataFrameEeg
     data_power::DataFrame
     data_phase::DataFrame
     layout::Layout
-    sample_rate::Int64
+    sample_rate::Float64
     method::Symbol
     baseline::Union{BaselineInfo,Nothing}
     analysis_info::AnalysisInfo
@@ -242,7 +242,7 @@ Single-trial time-frequency power and phase data. Accessing `.data` aliases `.da
 - `data_power::Vector{DataFrame}`: Per-trial power `DataFrame`s
 - `data_phase::Vector{DataFrame}`: Per-trial phase `DataFrame`s (radians)
 - `layout::Layout`: Electrode layout
-- `sample_rate::Int64`: Original sample rate in Hz
+- `sample_rate::Float64`: Original sample rate in Hz
 - `method::Symbol`: Spectral estimation method
 - `baseline::Union{BaselineInfo,Nothing}`: Applied baseline correction, if any
 - `analysis_info::AnalysisInfo`: Preprocessing metadata
@@ -254,7 +254,7 @@ mutable struct TimeFreqEpochData <: MultiDataFrameEeg
     data_power::Vector{DataFrame}
     data_phase::Vector{DataFrame}
     layout::Layout
-    sample_rate::Int64
+    sample_rate::Float64
     method::Symbol
     baseline::Union{BaselineInfo,Nothing}
     analysis_info::AnalysisInfo
@@ -271,7 +271,7 @@ Frequency-domain power spectral density data (`:freq` and electrode channel colu
 - `condition_name::String`: Condition label
 - `data::DataFrame`: Power spectrum values (μV²/Hz)
 - `layout::Layout`: Electrode layout
-- `sample_rate::Int64`: Original sample rate in Hz
+- `sample_rate::Float64`: Original sample rate in Hz
 - `method::Symbol`: Spectral estimation method (`:welch`, `:multitaper`, etc.)
 - `analysis_info::AnalysisInfo`: Preprocessing metadata
 """
@@ -281,7 +281,7 @@ mutable struct SpectrumData <: SingleDataFrameEeg
     condition_name::String
     data::DataFrame
     layout::Layout
-    sample_rate::Int64
+    sample_rate::Float64
     method::Symbol
     analysis_info::AnalysisInfo
 end
@@ -331,8 +331,8 @@ Trigger-matching and timing rules defining an experimental condition for epoch e
 - `timing_pairs::Union{Nothing,Vector{Tuple{Int,Int}}} = nothing`: Sequence index pairs constrained by `min_interval`/`max_interval`
 - `min_interval::Union{Nothing,Float64} = nothing`: Minimum inter-trigger interval in seconds
 - `max_interval::Union{Nothing,Float64} = nothing`: Maximum inter-trigger interval in seconds
-- `mask_before_trigger::Union{Nothing,Int} = nothing`: Only match sequences before this trigger code
-- `mask_after_trigger::Union{Nothing,Int} = nothing`: Only match sequences after this trigger code
+- `mask_before_trigger::Union{Nothing,Int} = nothing`: Discard triggers up to and including this code (only match sequences after it)
+- `mask_after_trigger::Union{Nothing,Int} = nothing`: Discard triggers from this code onward (only match sequences before it)
 - `mask_triggers::Union{Nothing,Vector{Int}} = nothing`: Trigger codes defining search boundaries
 - `mask_between_triggers::Union{Nothing,Vector{Tuple{Int,Int}}} = nothing`: Trigger code pairs bounding valid search regions
 """
@@ -520,11 +520,11 @@ AnalysisSettings(
 Layout() = Layout(DataFrame(label = Symbol[], inc = Float64[], azi = Float64[]), nothing, nothing, nothing)
 
 """
-    filename(dat) -> String
+    file_name(dat) -> String
 
-Return the recording filename stem associated with raw EEG data or an `EegData` container.
+Return the source filename associated with an `EegFunData` object or raw EEG recording container.
 """
-filename(
+file_name(
     dat::Union{
         BiosemiDataFormat.BiosemiData,
         EuropeanDataFormat.EdfData,
@@ -533,8 +533,6 @@ filename(
         ExtensibleDataFormat.XdfData,
     },
 )::String = basename_without_ext(dat.filename)
-
-filename(dat::EegData)::String = dat.file
 
 function Base.copy(layout::Layout)::Layout
     neighbors_copy = if isnothing(layout.neighbors)
@@ -596,10 +594,13 @@ function Base.show(io::IO, cond::EpochCondition)
 
     if !isnothing(cond.mask_after_trigger) || !isnothing(cond.mask_before_trigger)
         println(io, "$(has_timing ? "└─" : "├─") Search boundaries:")
-        if !isnothing(cond.mask_after_trigger)
-            println(io, "   $(isnothing(cond.mask_before_trigger) ? "└─" : "├─") After trigger: $(cond.mask_after_trigger)")
+        if !isnothing(cond.mask_before_trigger)
+            println(
+                io,
+                "   $(isnothing(cond.mask_after_trigger) ? "└─" : "├─") Only after trigger (mask_before): $(cond.mask_before_trigger)",
+            )
         end
-        !isnothing(cond.mask_before_trigger) && println(io, "   └─ Before trigger: $(cond.mask_before_trigger)")
+        !isnothing(cond.mask_after_trigger) && println(io, "   └─ Only before trigger (mask_after): $(cond.mask_after_trigger)")
     end
 end
 
@@ -659,7 +660,7 @@ function Base.show(io::IO, ::MIME"text/plain", neighbors_dict::Dict{Symbol,Neigh
 end
 
 function Base.show(io::IO, dat::EegData)
-    println(io, "File: $(filename(dat))")
+    println(io, "File: $(file_name(dat))")
     println(io, "Type: $(typeof(dat))")
     dat isa ContinuousData || println(io, "Condition $(condition_number(dat)): $(condition_name(dat))")
     if dat isa MultiDataFrameEeg
@@ -667,7 +668,8 @@ function Base.show(io::IO, dat::EegData)
     end
     println(io, "Labels: ", _print_vector(channel_labels(dat)))
     println(io, "Duration: ", duration(dat), " S")
-    println(io, "Sample Rate: ", sample_rate(dat))
+    sr = sample_rate(dat)
+    println(io, "Sample Rate: ", isinteger(sr) ? Int(sr) : round(sr; digits = 4))
 end
 
 function Base.show(io::IO, dat::AnalysisInfo)
@@ -713,6 +715,13 @@ function Base.copy(ica::InfoIca)::InfoIca
         copy(ica.is_sub_gaussian),
     )
 end
+
+Tables.istable(::Type{ErpMeasurementsResult}) = true
+Tables.rowaccess(::Type{ErpMeasurementsResult}) = true
+Tables.rows(r::ErpMeasurementsResult) = Tables.rows(r.data)
+Tables.columnaccess(::Type{ErpMeasurementsResult}) = true
+Tables.columns(r::ErpMeasurementsResult) = Tables.columns(r.data)
+Tables.schema(r::ErpMeasurementsResult) = Tables.schema(r.data)
 
 ######################################
 ######### Internal Functions #########

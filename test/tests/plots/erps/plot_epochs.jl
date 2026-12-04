@@ -5,7 +5,7 @@ using CairoMakie
 using EegFun
 
 @testset "plot_epochs" begin
-    dat = EegFun.create_test_epoch_data(n_epochs = 5, n_channels = 3)
+    dat = EegFun._create_test_epoch_data(n_epochs = 5, n_channels = 3)
 
     @testset "basic functionality" begin
         result = EegFun.plot_epochs(dat; display_plot = false)
@@ -38,7 +38,7 @@ using EegFun
     end
 
     @testset "multi-condition vector" begin
-        dat2 = EegFun.create_test_epoch_data(n_epochs = 5, n_channels = 3)
+        dat2 = EegFun._create_test_epoch_data(n_epochs = 5, n_channels = 3)
         result = EegFun.plot_epochs([dat, dat2]; layout = :grid, display_plot = false)
         @test result.fig isa Figure
         @test length(result.axes) == 3
@@ -64,7 +64,7 @@ using EegFun
     end
 
     @testset "Float32 data support" begin
-        dat32 = EegFun.create_test_epoch_data(n_epochs = 4, n_channels = 2)
+        dat32 = EegFun._create_test_epoch_data(n_epochs = 4, n_channels = 2)
         for df in dat32.data
             for col in [:Ch1, :Ch2]
                 df[!, col] = Float32.(df[!, col])

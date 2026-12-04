@@ -6,7 +6,7 @@ using CairoMakie
 using EegFun
 
 @testset "plot_artifacts" begin
-    dat, bad_idx = EegFun.create_test_epoch_data_with_artifacts()
+    dat, bad_idx = EegFun._create_test_epoch_data_with_artifacts()
 
     # Needs to be marked first
     EegFun.is_extreme_value!(dat, 100)
@@ -32,7 +32,7 @@ using EegFun
     end
 
     @testset "plot_artifact_repair" begin
-        dat_repair, bad_idx2 = EegFun.create_test_epoch_data_with_artifacts()
+        dat_repair, bad_idx2 = EegFun._create_test_epoch_data_with_artifacts()
         EegFun.is_extreme_value!(dat_repair, 100)
         artifacts_repair = EegFun.detect_bad_epochs_automatic(dat_repair)
         dat_repaired = EegFun.repair_artifacts(dat_repair, artifacts_repair)

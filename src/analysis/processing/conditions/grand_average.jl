@@ -49,7 +49,7 @@ function grand_average(
         end
         @info "Found $(length(files)) JLD2 files matching pattern '$file_pattern'"
 
-        all_data = _read_all_data_core(EegData, files, input_dir)
+        all_data = _read_all_data_core(EegFunData, files, input_dir)
         if isempty(all_data)
             @minimal_warning "No valid data found in any files"
             return nothing
@@ -57,7 +57,9 @@ function grand_average(
 
         T = typeof(all_data[1])
         typed_data = T[x for x in all_data]
-        grand_averages = grand_average(typed_data; condition_selection = condition_selection)
+        grand_averages =
+            T <: Union{DecodedData,RsaData} ? grand_average(typed_data) :
+            grand_average(typed_data; condition_selection = condition_selection)
         if isempty(grand_averages)
             @minimal_warning "No grand averages created"
             return nothing
@@ -87,9 +89,16 @@ function _create_grand_average(erps::AbstractVector{<:ErpData}, cond_num::Int)
     for m = 2:length(erps)
         intersect!(common_chs, propertynames(erps[m].data))
     end
+    keep_cols = Symbol[c for c in propertynames(first_erp.data) if c in meta_set || c in common_chs]
 
-    grand_avg_data = _linear_average_df(DataFrame[erp.data for erp in erps], common_chs)
+    grand_avg_data = _linear_average_df(DataFrame[erp.data[!, keep_cols] for erp in erps], common_chs)
     total_epochs = sum(erp.n_epochs for erp in erps)
+    ga_info = AnalysisInfo(
+        reference = first_erp.analysis_info.reference,
+        hp_filter = first_erp.analysis_info.hp_filter,
+        lp_filter = first_erp.analysis_info.lp_filter,
+        sample_rate = first_erp.analysis_info.sample_rate,
+    )
     return ErpData(
         "grand_avg",
         cond_num,
@@ -97,7 +106,7 @@ function _create_grand_average(erps::AbstractVector{<:ErpData}, cond_num::Int)
         grand_avg_data,
         copy(first_erp.layout),
         first_erp.sample_rate,
-        copy(first_erp.analysis_info),
+        ga_info,
         total_epochs,
     )
 end

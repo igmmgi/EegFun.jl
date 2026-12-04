@@ -237,13 +237,31 @@ function _layout_from_groups(layout::Layout, channel_groups::Vector{Vector{Symbo
     df = layout.data
     isempty(df) && return Layout(DataFrame(), nothing, nothing, nothing)
 
-    work_layout = copy(layout)
-    _ensure_all_coordinates!(work_layout)
-    wdf = work_layout.data
     labels_in_layout = df[!, :label]
-    x3 = wdf[!, :x3]
-    y3 = wdf[!, :y3]
-    z3 = wdf[!, :z3]
+    has_polar = hasproperty(df, :inc) && hasproperty(df, :azi)
+    local x3, y3, z3
+    if has_polar
+        incs = df[!, :inc]
+        azis = df[!, :azi]
+        n_el = length(labels_in_layout)
+        x3 = Vector{Float64}(undef, n_el)
+        y3 = Vector{Float64}(undef, n_el)
+        z3 = Vector{Float64}(undef, n_el)
+        @inbounds for i = 1:n_el
+            si, ci = sincos(deg2rad(Float64(incs[i])))
+            sa, ca = sincos(deg2rad(Float64(azis[i])))
+            x3[i] = si * ca
+            y3[i] = si * sa
+            z3[i] = ci
+        end
+    else
+        work_layout = copy(layout)
+        _ensure_all_coordinates!(work_layout)
+        wdf = work_layout.data
+        x3 = wdf[!, :x3]
+        y3 = wdf[!, :y3]
+        z3 = wdf[!, :z3]
+    end
 
     out_labels = Symbol[]
     out_incs = Float64[]
@@ -306,14 +324,26 @@ end
 
 function _append_layouts(base_layout::Layout, avg_layout::Layout)::Layout
     base_copy = copy(base_layout)
-    _ensure_all_coordinates!(base_copy)
     if isempty(avg_layout.data)
+        _ensure_all_coordinates!(base_copy)
         return Layout(base_copy.data, nothing, nothing, nothing)
     end
-    if !hasproperty(avg_layout.data, :x3) || !hasproperty(avg_layout.data, :x2)
-        avg_copy = copy(avg_layout)
-        _ensure_all_coordinates!(avg_copy)
-        return Layout(vcat(base_copy.data, avg_copy.data), nothing, nothing, nothing)
+    if hasproperty(base_copy.data, :inc) &&
+       hasproperty(base_copy.data, :azi) &&
+       hasproperty(avg_layout.data, :inc) &&
+       hasproperty(avg_layout.data, :azi)
+        polar_df = DataFrame(
+            label = vcat(base_copy.data[!, :label], avg_layout.data[!, :label]),
+            inc = vcat(Float64.(base_copy.data[!, :inc]), Float64.(avg_layout.data[!, :inc])),
+            azi = vcat(Float64.(base_copy.data[!, :azi]), Float64.(avg_layout.data[!, :azi])),
+        )
+        comb_layout = Layout(polar_df, nothing, nothing, nothing)
+        polar_to_cartesian_xy!(comb_layout)
+        polar_to_cartesian_xyz!(comb_layout)
+        return comb_layout
     end
-    return Layout(vcat(base_copy.data, avg_layout.data), nothing, nothing, nothing)
+    _ensure_all_coordinates!(base_copy)
+    avg_copy = copy(avg_layout)
+    _ensure_all_coordinates!(avg_copy)
+    return Layout(vcat(base_copy.data, avg_copy.data), nothing, nothing, nothing)
 end

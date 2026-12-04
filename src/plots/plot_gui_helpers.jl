@@ -244,10 +244,9 @@ function _plot_time_frequency(gui_state)
             return
         end
         tf = length(filtered) == 1 ? only(filtered) : filtered
-        layout_kw = tf isa TimeFreqData ? (layout = layout_sym,) : (;)
         plot_tf(
             tf;
-            layout_kw...,
+            layout = layout_sym,
             channel_selection = selected_channels,
             xlim = xlim_val,
             ylim = ylim_val,

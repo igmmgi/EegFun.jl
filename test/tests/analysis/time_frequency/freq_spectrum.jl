@@ -12,7 +12,7 @@ using DataFrames
     t = range(0, stop = duration, length = n_samples)
 
     # 1. ContinuousData with synthetic frequencies
-    c_dat = EegFun.create_test_continuous_data(n = n_samples, fs = fs, n_channels = 3, seed = 1)
+    c_dat = EegFun._create_test_continuous_data(n = n_samples, fs = fs, n_channels = 3, seed = 1)
     ch_labels = EegFun.channel_labels(c_dat)
     ch1 = ch_labels[1]
     ch2 = ch_labels[2]
@@ -47,13 +47,13 @@ using DataFrames
     @test !(ch2 in propertynames(spec_ch1.data))
 
     # 3. EpochData
-    ep_dat = EegFun.create_test_epoch_data(n = 256, fs = fs, n_epochs = 5, n_channels = 3, seed = 1)
+    ep_dat = EegFun._create_test_epoch_data(n = 256, fs = fs, n_epochs = 5, n_channels = 3, seed = 1)
     spec_ep = EegFun.freq_spectrum(ep_dat)
     @test spec_ep isa EegFun.SpectrumData
     @test :freq in propertynames(spec_ep.data)
 
     # 4. ErpData
-    erp_dat = EegFun.create_test_erp_data(n_channels = 3, seed = 1)
+    erp_dat = EegFun._create_test_erp_data(n_channels = 3, seed = 1)
     spec_erp = EegFun.freq_spectrum(erp_dat)
     @test spec_erp isa EegFun.SpectrumData
     @test :freq in propertynames(spec_erp.data)
@@ -67,7 +67,7 @@ using DataFrames
     @test_throws EegFun.EegFunError EegFun.freq_spectrum(c_dat; channel_selection = EegFun.channels(Symbol[]))
 
     # 6. Per-epoch Welch PSD avoids inter-epoch step-discontinuity broadband leakage
-    ep_step = EegFun.create_test_epoch_data(n = 256, fs = fs, n_epochs = 6, n_channels = 1, seed = 99)
+    ep_step = EegFun._create_test_epoch_data(n = 256, fs = fs, n_epochs = 6, n_channels = 1, seed = 99)
     ep_const = copy(ep_step)
     for (idx, df) in enumerate(ep_step.data)
         df.Ch1 .= isodd(idx) ? 500.0 : -500.0  # pure DC within every epoch, huge jump between epochs
@@ -87,6 +87,6 @@ using DataFrames
     @test_throws EegFun.EegFunError EegFun.freq_spectrum(c_dat; max_freq = 0.0)
     @test_throws EegFun.EegFunError EegFun.freq_spectrum(c_dat; max_freq = -5.0)
     @test_throws MethodError EegFun.freq_spectrum(spec_rect)
-    tf_dummy = EegFun.create_test_tf_data()
+    tf_dummy = EegFun._create_test_tf_data()
     @test_throws MethodError EegFun.freq_spectrum(tf_dummy)
 end

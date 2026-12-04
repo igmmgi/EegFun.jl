@@ -256,7 +256,7 @@ function autoreject!(
     epochs_rejected = Int[]
     skipped_channels = OrderedDict{Int,Vector{Symbol}}()
     k_max = round(Int, consensus_perc * n_channels)
-    r_max = mode == :global ? 0 : round(Int, max_repair_perc * n_channels)
+    r_max = (mode == :global || max_repair_perc <= 0) ? 0 : min(k_max, max(1, round(Int, max_repair_perc * n_channels)))
     repair_matrix = copy(bad_matrix)
 
     for ep_idx = 1:n_total_epochs
@@ -451,12 +451,13 @@ function _kfold_splits(n_total::Int, n_folds::Int, seed::Union{Int,Nothing})
 end
 
 function _candidate_thresholds(ptp_values::AbstractVector{<:Real}, n_candidates::Int, quant_range::Tuple{Real,Real} = (0.40, 1.0))
-    isempty(ptp_values) && return [100.0]
-    min_p, max_p = extrema(ptp_values)
+    finite_vals = Float64[Float64(v) for v in ptp_values if isfinite(v)]
+    isempty(finite_vals) && return [100.0]
+    min_p, max_p = extrema(finite_vals)
     (min_p ≈ max_p || n_candidates <= 1) && return [Float64(max_p > 0 ? max_p * 1.01 : 100.0)]
 
     q_levels = range(Float64(quant_range[1]), Float64(quant_range[2]); length = max(5, n_candidates - 1))
-    candidates = Float64.(unique(quantile(ptp_values, q_levels)))
+    candidates = Float64.(unique(quantile(finite_vals, q_levels)))
     push!(candidates, Float64(max_p * 1.01))
     filter!(x -> x > 0 && isfinite(x), candidates)
     isempty(candidates) && return [Float64(max(100.0, max_p * 1.01))]
@@ -482,10 +483,13 @@ function _cv_candidate_errors(X::Matrix{Float64}, ptp_col::AbstractVector{Float6
         fill!(in_test, false)
         in_test[test_idx] .= true
 
-        buf = view(med_buf, 1:k_len)
+        valid_test = [idx for idx in test_idx if isfinite(ptp_col[idx])]
+        isempty(valid_test) && continue
+        vlen = length(valid_test)
+        buf = view(med_buf, 1:vlen)
         @inbounds for t = 1:n_timepoints
-            for j = 1:k_len
-                buf[j] = X[t, test_idx[j]]
+            for j = 1:vlen
+                buf[j] = X[t, valid_test[j]]
             end
             test_med[t] = median!(buf)
         end
@@ -538,12 +542,20 @@ function _best_candidate_index(errors::Vector{Float64}, tol::Float64 = 1e-7)
 end
 
 @inline function _ptp_range(col::AbstractVector{<:Real}, sample_indices)
-    mn, mx = extrema(@view col[sample_indices])
+    v = @view col[sample_indices]
+    all(isfinite, v) || return Inf
+    mn, mx = extrema(v)
     return Float64(mx - mn)
 end
 
-@inline _copy_sample_slice!(dst::AbstractVector{Float64}, src::AbstractVector{<:Real}, sample_indices) =
-    copyto!(dst, @view src[sample_indices])
+@inline function _copy_sample_slice!(dst::AbstractVector{Float64}, src::AbstractVector{<:Real}, sample_indices)
+    v = @view src[sample_indices]
+    @inbounds for i in eachindex(dst)
+        x = Float64(v[i])
+        dst[i] = isfinite(x) ? x : 0.0
+    end
+    return dst
+end
 
 function _fill_channel_epochs!(X::Matrix{Float64}, dfs::Vector{DataFrame}, col_idx::Int, sample_indices)
     for (ep_i, ep_df) in enumerate(dfs)

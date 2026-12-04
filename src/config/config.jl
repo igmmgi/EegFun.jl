@@ -181,6 +181,8 @@ const PARAMETERS = Dict{String,ConfigParameter}(
     "preprocess.eeg.artifact_interval_end" => _number_param("End time (s) for artifact rejection (optional).", nothing),
     "preprocess.channel_repair.method" =>
         _simple_string_param("Method for bad channel interpolation (:spherical_spline or :neighbor_interpolation)", "spherical_spline"),
+    "preprocess.channel_repair.max_repair_perc" =>
+        _number_param("Maximum fraction of bad channels to repair in an epoch.", 0.1, 0.0, 1.0),
 
     # Autoreject adaptive artifact rejection settings
     "preprocess.autoreject.apply" => _bool_param("Apply Autoreject adaptive artifact rejection and repair?", false),

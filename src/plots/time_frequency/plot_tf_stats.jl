@@ -196,41 +196,49 @@ function plot_tf_stats(
         ax.xlabel = "Time (s)"
         ax.ylabel = "Frequency (Hz)"
         ax.title = eff_show_title ? string(ch_sym) : ""
-        ax.xscale = use_xlog ? log10 : identity
         ax.yscale = use_ylog ? log10 : identity
         use_ylog && (ax.ytickformat = values -> [string(round(Int, v)) for v in values])
 
         sig_mask = mask_style != :none ? _extract_tf_significance_mask(result, ch_idx) : nothing
+        tp_plot = time_points
+        dm_plot = data_mat
+        if use_xlog
+            pos_idx = findall(>(0), time_points)
+            if !isempty(pos_idx)
+                tp_plot = time_points[pos_idx]
+                dm_plot = data_mat[:, pos_idx]
+                !isnothing(sig_mask) && (sig_mask = sig_mask[:, pos_idx])
+                xlims!(ax, (minimum(tp_plot), maximum(tp_plot)))
+                ax.xscale = log10
+            end
+        end
 
         if isnothing(sig_mask) || mask_style == :none
-            last_hm =
-                heatmap!(ax, time_points, frequencies, transpose(data_mat), colormap = cmap, colorrange = cr, nan_color = :transparent)
+            last_hm = heatmap!(ax, tp_plot, frequencies, transpose(dm_plot), colormap = cmap, colorrange = cr, nan_color = :transparent)
         elseif mask_style == :alpha
             last_hm = heatmap!(
                 ax,
-                time_points,
+                tp_plot,
                 frequencies,
-                transpose(data_mat),
+                transpose(dm_plot),
                 colormap = cmap,
                 colorrange = cr,
                 alpha = 0.15,
                 nan_color = :transparent,
             )
             if any(sig_mask)
-                highlight = _tf_masked_copy(data_mat, sig_mask)
+                highlight = _tf_masked_copy(dm_plot, sig_mask)
                 last_hm =
-                    heatmap!(ax, time_points, frequencies, transpose(highlight), colormap = cmap, colorrange = cr, nan_color = :transparent)
+                    heatmap!(ax, tp_plot, frequencies, transpose(highlight), colormap = cmap, colorrange = cr, nan_color = :transparent)
             end
         elseif mask_style == :hide
-            highlight = _tf_masked_copy(data_mat, sig_mask)
-            last_hm =
-                heatmap!(ax, time_points, frequencies, transpose(highlight), colormap = cmap, colorrange = cr, nan_color = :transparent)
+            highlight = _tf_masked_copy(dm_plot, sig_mask)
+            last_hm = heatmap!(ax, tp_plot, frequencies, transpose(highlight), colormap = cmap, colorrange = cr, nan_color = :transparent)
         elseif mask_style == :contour
-            last_hm =
-                heatmap!(ax, time_points, frequencies, transpose(data_mat), colormap = cmap, colorrange = cr, nan_color = :transparent)
+            last_hm = heatmap!(ax, tp_plot, frequencies, transpose(dm_plot), colormap = cmap, colorrange = cr, nan_color = :transparent)
             any(sig_mask) && _render_significance_contour!(
                 ax,
-                time_points,
+                tp_plot,
                 frequencies,
                 sig_mask;
                 color = significance_color,

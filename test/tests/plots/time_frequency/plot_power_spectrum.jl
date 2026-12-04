@@ -6,7 +6,7 @@ using OrderedCollections
 using EegFun
 
 @testset "plot_power_spectrum" begin
-    dat = EegFun.create_test_continuous_data(n_channels = 3)
+    dat = EegFun._create_test_continuous_data(n_channels = 3)
 
     @testset "plot_channel_spectrum" begin
         result = EegFun.plot_channel_spectrum(dat; display_plot = false)

@@ -125,10 +125,14 @@ all_labels(dat::DataFrame)::Vector{Symbol} = propertynames(dat)
 
 Return the `:time` vector in seconds from `dat` (or its first epoch for `MultiDataFrameEeg`).
 """
-function time_vector(dat::EegData)::Vector{Float64}
-    df = _first_df(dat)
-    return isnothing(df) ? Float64[] : time_vector(df)
-end
+time_vector(dat::EegData)::Vector{Float64} = (df = _first_df(dat); isnothing(df) ? Float64[] : time_vector(df))
+
+time_vector(dat::TimeFreqData)::Vector{Float64} = Float64.(sort(unique(dat.data_power.time)))
+
+time_vector(dat::TimeFreqEpochData)::Vector{Float64} =
+    isempty(dat.data_power) ? Float64[] : Float64.(sort(unique(first(dat.data_power).time)))
+
+time_vector(dat::TimeFreqEpochData, epoch::Int)::Vector{Float64} = Float64.(sort(unique(dat.data_power[epoch].time)))
 
 time_vector(dat::MultiDataFrameEeg, epoch::Int)::Vector{Float64} = time_vector(dat.data[epoch])
 
@@ -141,6 +145,8 @@ time_vector(dat::Union{StatisticalData,TFStatisticalData})::Vector{Float64} = da
 time_vector(res::StatsResult)::Vector{Float64} = res.time_points
 
 time_vector(res::LmmStatsResult)::Vector{Float64} = res.time_points
+
+time_vector(dat::Union{DecodedData,DecodingStatisticsResult,RsaData})::Vector{Float64} = dat.times
 
 """
     frequency_vector(dat) -> Vector{Float64}
@@ -189,6 +195,8 @@ channel_labels(res::StatsResult)::Vector{Symbol} = res.electrodes
 
 channel_labels(res::LmmStatsResult)::Vector{Symbol} = res.channels
 
+channel_labels(dat::Union{DecodedData,RsaData})::Vector{Symbol} = dat.channels
+
 """
     extra_labels(dat) -> Vector{Symbol}
 
@@ -199,17 +207,22 @@ extra_labels(dat::EegData) = _get_cols_by_group(dat, :extra)
 extra_labels(dat::Vector{<:EegData})::Vector{Symbol} = isempty(dat) ? Symbol[] : extra_labels(first(dat))
 
 """
-    sample_rate(dat) -> Int
+    sample_rate(dat) -> Float64
 
 Return the sample rate in Hz.
 """
-sample_rate(dat::EegData)::Int = dat.sample_rate
+sample_rate(dat::EegData)::Float64 = dat.sample_rate
 
-function sample_rate(dat::DataFrame)::Int
+sample_rate(dat::RsaData)::Float64 = dat.sample_rate
+
+sample_rate(dat::LmmStatsResult)::Float64 = dat.sample_rate
+
+function sample_rate(dat::DataFrame)::Float64
     t = dat.time
     n = length(t)
     n < 2 && @minimal_error("Cannot compute sample_rate from DataFrame with fewer than 2 time samples")
-    return round(Int, (n - 1) / (Float64(last(t)) - Float64(first(t))))
+    sr = (n - 1) / (Float64(last(t)) - Float64(first(t)))
+    return abs(sr - round(sr)) < 1e-4 ? round(sr) : sr
 end
 
 """
@@ -248,6 +261,8 @@ n_samples(res::StatsResult)::Int = length(res.time_points)
 
 n_samples(res::LmmStatsResult)::Int = length(res.time_points)
 
+n_samples(dat::Union{DecodedData,DecodingStatisticsResult,RsaData})::Int = length(dat.times)
+
 """
     n_channels(dat) -> Int
 
@@ -266,6 +281,8 @@ n_channels(dat::Union{StatisticalData,TFStatisticalData})::Int = isempty(dat.dat
 n_channels(res::StatsResult)::Int = length(channel_labels(res))
 
 n_channels(res::LmmStatsResult)::Int = length(res.channels)
+
+n_channels(dat::Union{DecodedData,RsaData})::Int = length(dat.channels)
 
 """
     n_layout(layout::Layout) -> Int

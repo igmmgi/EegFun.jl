@@ -7,7 +7,7 @@ using EegFun
 
 @testset "Plot Layout Tests" begin
 
-    layout = EegFun.create_test_layout(; n_channels = 6, layout_type = :topo)
+    layout = EegFun._create_test_layout(; n_channels = 6, layout_type = :topo)
 
     @testset "plot_layout_2d! basic functionality" begin
         fig = Figure()

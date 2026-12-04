@@ -37,10 +37,11 @@ struct RideComponent
 end
 
 """
-    RideResult{T<:Real}
+    RideResult{T<:Real} <: EegFunData
 
 Decomposed RIDE templates (`samples × channels × components`), centered single-trial `latencies`,
-`latency_offsets`, residual tensor `residue`, convergence flag, and outer iteration count.
+`latency_offsets`, residual tensor `residue`, convergence flag, outer iteration count, and optional
+component `ErpData` waveforms (`erps`).
 
 # Fields
 - `components::Vector{Symbol}`: Ordered component names (e.g., `[:s, :c, :r]`)
@@ -50,8 +51,9 @@ Decomposed RIDE templates (`samples × channels × components`), centered single
 - `residue::Array{T,3}`: Unexplained single-trial residual tensor (`samples × channels × trials`)
 - `converged::Bool`: `true` if outer alternating iteration met convergence tolerance
 - `iterations::Int`: Number of outer RIDE iterations executed
+- `erps::Union{Vector{ErpData},Nothing}`: Per-component `ErpData` waveforms (populated by [`extract_ride`](@ref))
 """
-struct RideResult{T<:Real}
+struct RideResult{T<:Real} <: EegFunData
     components::Vector{Symbol}
     templates::Array{T,3}
     latencies::Matrix{Int}
@@ -59,6 +61,7 @@ struct RideResult{T<:Real}
     residue::Array{T,3}
     converged::Bool
     iterations::Int
+    erps::Union{Vector{ErpData},Nothing}
 end
 
 ######################################
@@ -89,17 +92,28 @@ RideResult(
     components::Vector{Symbol},
     templates::Array{T,3},
     latencies::Matrix{Int},
+    latency_offsets::Vector{Int},
     residue::Array{T,3},
     converged::Bool,
     iterations::Int,
-) where {T<:Real} = RideResult(components, templates, latencies, zeros(Int, length(components)), residue, converged, iterations)
+) where {T<:Real} = RideResult{T}(components, templates, latencies, latency_offsets, residue, converged, iterations, nothing)
+
+RideResult(
+    components::Vector{Symbol},
+    templates::Array{T,3},
+    latencies::Matrix{Int},
+    residue::Array{T,3},
+    converged::Bool,
+    iterations::Int,
+) where {T<:Real} = RideResult{T}(components, templates, latencies, zeros(Int, length(components)), residue, converged, iterations, nothing)
 
 """
     ride_decompose(data, comps; outer_iters=4, inner_iters=50, inner_tol=1e-3,
                    method=:median, taper_alpha=0.2, times=nothing, sample_rate=nothing,
-                   baseline_range=nothing, rng=Random.default_rng()) -> RideResult
+                   baseline_range=nothing, dim_order=(:samples, :channels, :trials),
+                   rng=Random.default_rng()) -> RideResult
 
-Run Residue Iteration DEcomposition (RIDE) on a 3D tensor `(samples, channels, trials)`.
+Run Residue Iteration DEcomposition (RIDE) on a 3D tensor (`dim_order` defaults to `(:samples, :channels, :trials)`).
 """
 function ride_decompose(
     data::AbstractArray{T,3},
@@ -112,8 +126,16 @@ function ride_decompose(
     times::Union{Nothing,AbstractVector{<:Real}} = nothing,
     sample_rate::Union{Nothing,Real} = nothing,
     baseline_range::Union{Nothing,UnitRange{Int}} = nothing,
+    dim_order::NTuple{3,Symbol} = (:samples, :channels, :trials),
     rng::AbstractRNG = Random.default_rng(),
 ) where {T<:Real}
+    target_order = (:samples, :channels, :trials)
+    Set(dim_order) == Set(target_order) ||
+        @minimal_error("dim_order must be a permutation of (:samples, :channels, :trials), got: $dim_order")
+    if dim_order != target_order
+        perm = ntuple(i -> findfirst(==(target_order[i]), dim_order), 3)
+        data = permutedims(data, perm)
+    end
     n_samples, n_channels, n_trials = size(data)
     n_components = length(comps)
 
@@ -223,6 +245,53 @@ function ride_decompose(
 
     _compute_ride_residue!(residue, data, templates, latencies; skip_comp = 0)
     return RideResult([c.name for c in comps], templates, latencies, latency_offsets, residue, converged_outer, actual_outer_iters)
+end
+
+time_vector(res::RideResult)::Vector{Float64} = isnothing(res.erps) || isempty(res.erps) ? Float64[] : time_vector(first(res.erps))
+
+channel_labels(res::RideResult)::Vector{Symbol} = isnothing(res.erps) || isempty(res.erps) ? Symbol[] : channel_labels(first(res.erps))
+
+n_samples(res::RideResult)::Int = size(res.templates, 1)
+
+n_channels(res::RideResult)::Int = size(res.templates, 2)
+
+Base.keys(res::RideResult) = res.components
+
+Base.haskey(res::RideResult, comp::Symbol)::Bool = !isnothing(res.erps) && comp in res.components
+
+function Base.getindex(res::RideResult, comp::Symbol)::ErpData
+    isnothing(res.erps) &&
+        @minimal_error("RideResult has no attached ErpData waveforms; call extract_ride(epochs, comps) or index .templates directly.")
+    idx = findfirst(==(comp), res.components)
+    isnothing(idx) && throw(KeyError(comp))
+    return res.erps[idx]
+end
+
+Base.copy(res::RideResult{T}) where {T<:Real} = RideResult{T}(
+    copy(res.components),
+    copy(res.templates),
+    copy(res.latencies),
+    copy(res.latency_offsets),
+    copy(res.residue),
+    res.converged,
+    res.iterations,
+    isnothing(res.erps) ? nothing : ErpData[copy(e) for e in res.erps],
+)
+
+function Base.show(io::IO, res::RideResult)
+    n_s, n_c, _ = size(res.templates)
+    n_t = size(res.latencies, 1)
+    println(io, "RideResult ($(join(res.components, ", ")))")
+    println(io, "├─ Dimensions: $n_s samples × $n_c channels × $n_t trials")
+    println(io, "├─ Converged: $(res.converged) ($(res.iterations) outer iteration(s))")
+    println(io, "└─ Attached ERPs: $(isnothing(res.erps) ? "none" : "$(length(res.erps)) ErpData component(s)")")
+end
+
+function JLD2.rconvert(::Type{RideResult}, nt::NamedTuple)
+    comps = collect(Symbol, nt.components)
+    offsets = hasproperty(nt, :latency_offsets) ? collect(Int, nt.latency_offsets) : zeros(Int, length(comps))
+    erps = get(nt, :erps, nothing)
+    return RideResult(comps, nt.templates, nt.latencies, offsets, nt.residue, Bool(nt.converged), Int(nt.iterations), erps)
 end
 
 ######################################

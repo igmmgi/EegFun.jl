@@ -39,14 +39,14 @@ using EegFun
     @testset "_find_batch_files" begin
         # Create test files
         for participant = 1:5
-            erps = [EegFun.create_test_erp_data(participant = participant, condition = 1)]
+            erps = [EegFun._create_test_erp_data(participant = participant, condition = 1)]
             file_path = joinpath(test_dir, "$(participant)_erps_unrejected.jld2")
             jldsave(file_path; data = erps)
         end
 
         # Create some non-matching files
         for participant = 1:3
-            erps = [EegFun.create_test_erp_data(participant = participant, condition = 1)]
+            erps = [EegFun._create_test_erp_data(participant = participant, condition = 1)]
             file_path = joinpath(test_dir, "$(participant)_epochs_unrejected.jld2")
             jldsave(file_path; data = erps)
         end
@@ -91,7 +91,7 @@ using EegFun
 
     @testset "_condition_select" begin
         # Create test data
-        data = [EegFun.create_test_erp_data(participant = 1, condition = i) for i = 1:5]
+        data = [EegFun._create_test_erp_data(participant = 1, condition = i) for i = 1:5]
 
         # Test with nothing (should return original)
         result = EegFun._condition_select(data, nothing)
@@ -218,7 +218,7 @@ using EegFun
     @testset "_run_batch_operation" begin
         # Create test files
         for i = 1:3
-            erps = [EegFun.create_test_erp_data(participant = i, condition = 1)]
+            erps = [EegFun._create_test_erp_data(participant = i, condition = 1)]
             file_path = joinpath(test_dir, "test_$i.jld2")
             jldsave(file_path; data = erps)
         end
@@ -457,7 +457,7 @@ using EegFun
 
             # Test with very long filenames
             long_filename = "a"^200 * ".jld2"
-            erps = [EegFun.create_test_erp_data(participant = 1, condition = 1)]
+            erps = [EegFun._create_test_erp_data(participant = 1, condition = 1)]
             long_file_path = joinpath(test_dir, long_filename)
             jldsave(long_file_path; data = erps)
 
@@ -470,7 +470,7 @@ using EegFun
         end
 
         @testset "Condition selection edge cases" begin
-            data = [EegFun.create_test_erp_data(participant = 1, condition = i) for i = 1:5]
+            data = [EegFun._create_test_erp_data(participant = 1, condition = i) for i = 1:5]
 
             # Test with out-of-bounds indices (throws BoundsError for indices > length)
             @test_throws BoundsError EegFun._condition_select(data, [10])
@@ -487,7 +487,7 @@ using EegFun
         @testset "Full batch workflow simulation" begin
             # Create test files
             for participant = 1:3
-                erps = [EegFun.create_test_erp_data(participant = participant, condition = 1)]
+                erps = [EegFun._create_test_erp_data(participant = participant, condition = 1)]
                 file_path = joinpath(test_dir, "$(participant)_test_erps.jld2")
                 jldsave(file_path; data = erps)
             end
@@ -575,8 +575,8 @@ using EegFun
         end
 
         @testset "save_data JLD2 helper" begin
-            erp1 = EegFun.create_test_erp_data(participant = 1, condition = 1)
-            erp2 = EegFun.create_test_erp_data(participant = 1, condition = 2)
+            erp1 = EegFun._create_test_erp_data(participant = 1, condition = 1)
+            erp2 = EegFun._create_test_erp_data(participant = 1, condition = 2)
 
             # Single EegFunData + automatic parent directory creation + omitted extension
             nested_path = joinpath(test_dir, "nested_save", "sub1_erp")
@@ -609,9 +609,12 @@ using EegFun
             nat_dir = joinpath(test_dir, "nat_sort")
             mkpath(nat_dir)
             for id in (1, 2, 10)
-                jldsave(joinpath(nat_dir, "$(id)_erps_good.jld2"); data = [EegFun.create_test_erp_data(participant = id, condition = 1)])
+                jldsave(joinpath(nat_dir, "$(id)_erps_good.jld2"); data = [EegFun._create_test_erp_data(participant = id, condition = 1)])
             end
-            jldsave(joinpath(nat_dir, "grand_average_erps_good.jld2"); data = [EegFun.create_test_erp_data(participant = 1, condition = 1)])
+            jldsave(
+                joinpath(nat_dir, "grand_average_erps_good.jld2");
+                data = [EegFun._create_test_erp_data(participant = 1, condition = 1)],
+            )
 
             found = EegFun._find_batch_files("erps_good", nat_dir)
             @test found == ["1_erps_good.jld2", "2_erps_good.jld2", "10_erps_good.jld2"]
@@ -628,8 +631,8 @@ using EegFun
             @test EegFun._clean_pattern("../dir/erps_0.1_30Hz.jld2") == "erps_0.1_30Hz"
             @test EegFun._clean_pattern("erps_0.1_30Hz") == "erps_0.1_30Hz"
 
-            c2 = EegFun.create_test_erp_data(participant = 1, condition = 2)
-            c5 = EegFun.create_test_erp_data(participant = 1, condition = 5)
+            c2 = EegFun._create_test_erp_data(participant = 1, condition = 2)
+            c5 = EegFun._create_test_erp_data(participant = 1, condition = 5)
             @test EegFun._condition_select([c2, c5], [5]) == [c5]
         end
     end

@@ -18,7 +18,7 @@ using EegFun
         frequencies = [4.0, 8.0, 12.0]
         time_points = [0.0, 0.1, 0.2, 0.3]
 
-        cond1 = EegFun.create_test_tf_epoch_data(
+        cond1 = EegFun._create_test_tf_epoch_data(
             condition = 1,
             condition_name = "cond_1",
             n_channels = n_channels,
@@ -28,7 +28,7 @@ using EegFun
             power_offset = 5.0,
             noise = 0.1,
         )
-        cond2 = EegFun.create_test_tf_epoch_data(
+        cond2 = EegFun._create_test_tf_epoch_data(
             condition = 2,
             condition_name = "cond_2",
             n_channels = n_channels,
@@ -59,8 +59,8 @@ using EegFun
 
     @testset "_prepare_decoding_data (TF) - unequal trials" begin
         Random.seed!(201)
-        cond1 = EegFun.create_test_tf_epoch_data(condition = 1, n_epochs = 10, power_offset = 5.0)
-        cond2 = EegFun.create_test_tf_epoch_data(condition = 2, n_epochs = 6, power_offset = 3.0)
+        cond1 = EegFun._create_test_tf_epoch_data(condition = 1, n_epochs = 10, power_offset = 5.0)
+        cond2 = EegFun._create_test_tf_epoch_data(condition = 2, n_epochs = 6, power_offset = 3.0)
 
         data_arrays, n_trials = EegFun._prepare_decoding_data([cond1, cond2])
 
@@ -79,7 +79,7 @@ using EegFun
     @testset "decode_libsvm (TF) - basic" begin
         Random.seed!(210)
         # Create TF epoch data with clear condition difference
-        cond1 = EegFun.create_test_tf_epoch_data(
+        cond1 = EegFun._create_test_tf_epoch_data(
             condition = 1,
             condition_name = "cond_1",
             n_channels = 3,
@@ -89,7 +89,7 @@ using EegFun
             power_offset = 10.0,
             noise = 0.5,
         )
-        cond2 = EegFun.create_test_tf_epoch_data(
+        cond2 = EegFun._create_test_tf_epoch_data(
             condition = 2,
             condition_name = "cond_2",
             n_channels = 3,
@@ -119,8 +119,8 @@ using EegFun
         # 2 participants, each with 2 conditions
         participants = Vector{Vector{EegFun.TimeFreqEpochData}}()
         for p = 1:2
-            cond1 = EegFun.create_test_tf_epoch_data(participant = p, condition = 1, n_epochs = 12, power_offset = 8.0, noise = 1.0)
-            cond2 = EegFun.create_test_tf_epoch_data(participant = p, condition = 2, n_epochs = 12, power_offset = 0.0, noise = 1.0)
+            cond1 = EegFun._create_test_tf_epoch_data(participant = p, condition = 1, n_epochs = 12, power_offset = 8.0, noise = 1.0)
+            cond2 = EegFun._create_test_tf_epoch_data(participant = p, condition = 2, n_epochs = 12, power_offset = 0.0, noise = 1.0)
             push!(participants, [cond1, cond2])
         end
 
@@ -132,7 +132,7 @@ using EegFun
     end
 
     @testset "TF grid validation and sub-band interval_selection" begin
-        c1 = EegFun.create_test_tf_epoch_data(
+        c1 = EegFun._create_test_tf_epoch_data(
             condition = 1,
             n_channels = 2,
             n_epochs = 8,
@@ -140,7 +140,7 @@ using EegFun
             time_points = [0.0, 0.1, 0.2],
             power_offset = 6.0,
         )
-        c2 = EegFun.create_test_tf_epoch_data(
+        c2 = EegFun._create_test_tf_epoch_data(
             condition = 2,
             n_channels = 2,
             n_epochs = 8,

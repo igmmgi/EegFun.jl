@@ -400,14 +400,14 @@ end
         @test res_ti.data.sample == collect(1:nrow(res_ti.data))
 
         # SingleDataFrameEeg restriction: unsupported SingleDataFrameEeg subtype cannot hit Continuous/Erp method
-        tf_dat = EegFun.create_test_tf_data()
+        tf_dat = EegFun._create_test_tf_data()
         @test_throws MethodError EegFun.resample!(tf_dat, 100)
 
         # Batch resample on Vector{EpochData} and Vector{ErpData} saved in JLD2
         mktempdir() do tmpdir
-            ep_vec = EegFun.create_test_epoch_data_vector(conditions = 1:2, n_epochs = 2, fs = 256, n = 256)
+            ep_vec = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 2, fs = 256, n = 256)
             jldsave(joinpath(tmpdir, "1_epochs_vec.jld2"); data = ep_vec)
-            erp_vec = EegFun.create_test_batch_erp_data(n_conditions = 2, fs = 256)
+            erp_vec = EegFun._create_test_batch_erp_data(n_conditions = 2, fs = 256)
             jldsave(joinpath(tmpdir, "1_erps_vec.jld2"); data = erp_vec)
 
             out_ep = joinpath(tmpdir, "out_ep")

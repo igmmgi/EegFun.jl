@@ -8,7 +8,7 @@ using EegFun
 
 @testset "rereference" begin
 
-    dat = EegFun.create_test_continuous_data(n_channels = 2)
+    dat = EegFun._create_test_continuous_data(n_channels = 2)
     # 1) Average reference (:avg) subtracts mean of all channels from each selected channel
     EegFun.rereference!(dat, :avg)
     # After average reference, the mean of all channels should be approximately zero
@@ -17,7 +17,7 @@ using EegFun
     @test EegFun.reference(dat.analysis_info) == :avg
 
     # 2) Single channel reference uses Ch1 as reference
-    dat = EegFun.create_test_continuous_data(n_channels = 2)
+    dat = EegFun._create_test_continuous_data(n_channels = 2)
     dat_ref = EegFun.rereference(dat, :Ch1)
     # After single channel reference, the reference channel should be zero
     @test all(dat_ref.data.Ch1 .== 0.0)
@@ -26,7 +26,7 @@ using EegFun
     @test EegFun.reference(dat_ref.analysis_info) == :Ch1
 
     # 4) EpochData: per-epoch reference computed independently
-    dat = EegFun.create_test_epoch_data(n_epochs = 2, n_channels = 2, condition = 1)
+    dat = EegFun._create_test_epoch_data(n_epochs = 2, n_channels = 2, condition = 1)
     EegFun.rereference!(dat, :avg)
     # After average reference, the mean of all channels should be approximately zero for each epoch
     for epoch in dat.data
@@ -35,23 +35,23 @@ using EegFun
     end
 
     # 5) Non-mutating version returns a new object; original unchanged
-    dat = EegFun.create_test_epoch_data(n_epochs = 2, n_channels = 2, condition = 1)
+    dat = EegFun._create_test_epoch_data(n_epochs = 2, n_channels = 2, condition = 1)
     dat_ref = EegFun.rereference(dat, :Ch1)
     @test :Ch1 ∈ propertynames(dat_ref.data[1]) && :Ch1 ∈ propertynames(dat.data[1])
     @test !all(dat_ref.data[1].Ch1 .== dat.data[1].Ch1)
 
 
     # 7) Channel included in both reference and selection becomes zero
-    dat = EegFun.create_test_epoch_data(n_epochs = 2, n_channels = 2, condition = 1)
+    dat = EegFun._create_test_epoch_data(n_epochs = 2, n_channels = 2, condition = 1)
     EegFun.rereference!(dat, [:Ch1]; channel_selection = EegFun.channels([:Ch1]))
     @test all(dat.data[1].Ch1 .== 0.0)
 
     # 9) Missing reference channel should throw
-    dat = EegFun.create_test_epoch_data(n_epochs = 2, n_channels = 2, condition = 1)
+    dat = EegFun._create_test_epoch_data(n_epochs = 2, n_channels = 2, condition = 1)
     @test_throws Any EegFun.rereference!(copy(dat), [:Z]; channel_selection = EegFun.channels([:A]))
 
     # 10) Ergonomic channel selection and reference inputs
-    dat_cont = EegFun.create_test_continuous_data(n_channels = 3)
+    dat_cont = EegFun._create_test_continuous_data(n_channels = 3)
     res_sym = EegFun.rereference(dat_cont, :Ch1; channel_selection = :Ch2)
     @test all(res_sym.data.Ch2 .== dat_cont.data.Ch2 .- dat_cont.data.Ch1)
     @test res_sym.data.Ch3 == dat_cont.data.Ch3
@@ -61,8 +61,8 @@ using EegFun
     @test all(res_str.data.Ch3 .== dat_cont.data.Ch3 .- dat_cont.data.Ch1)
 
     # 11) Vector dispatch for rereference and rereference!
-    erp1 = EegFun.create_test_erp_data(n_channels = 3, condition = 1)
-    erp2 = EegFun.create_test_erp_data(n_channels = 3, condition = 2)
+    erp1 = EegFun._create_test_erp_data(n_channels = 3, condition = 1)
+    erp2 = EegFun._create_test_erp_data(n_channels = 3, condition = 2)
     vec_res = EegFun.rereference([erp1, erp2], :Ch1)
     @test length(vec_res) == 2
     @test all(vec_res[1].data.Ch1 .== 0.0)
@@ -81,7 +81,7 @@ end
 
     run_batch_jld2_contract_tests!(
         (pat; kwargs...) -> EegFun.rereference(pat; reference_selection = :avg, kwargs...);
-        make_data = p -> [EegFun.create_test_erp_data(participant = p, condition = c) for c in (1, 2)],
+        make_data = p -> [EegFun._create_test_erp_data(participant = p, condition = c) for c in (1, 2)],
         pattern = "erps_unrejected",
         n_participants = 3,
         log_file = "rereference.log",
@@ -90,7 +90,7 @@ end
     )
 
     mktempdir() do test_dir
-        orig_erps = [EegFun.create_test_erp_data(participant = 1, condition = c) for c in (1, 2)]
+        orig_erps = [EegFun._create_test_erp_data(participant = 1, condition = c) for c in (1, 2)]
         jldsave(joinpath(test_dir, "1_erps_unrejected.jld2"); data = orig_erps)
 
         # Reference modes (:avg, :Ch2, [:Ch1], [:Ch1, :Ch2]) & average-ref zero-mean + metadata check
@@ -111,7 +111,7 @@ end
         # EpochData batch support
         jldsave(
             joinpath(test_dir, "1_epochs_unrejected.jld2");
-            data = EegFun.create_test_epoch_data_vector(conditions = 1:2, n_channels = 3),
+            data = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_channels = 3),
         )
         ep_out = joinpath(test_dir, "reref_epochs")
         @test EegFun.rereference("epochs_unrejected"; input_dir = test_dir, reference_selection = :avg, output_dir = ep_out).success == 1
@@ -135,7 +135,7 @@ end
     end
 
     @testset "In-memory :avg rereference respects channel_selection" begin
-        erp_sel = EegFun.create_test_erp_data(n_channels = 3)
+        erp_sel = EegFun._create_test_erp_data(n_channels = 3)
         erp_sel.data.Ch1 .= 10.0
         erp_sel.data.Ch2 .= 20.0
         erp_sel.data.Ch3 .= 1000.0

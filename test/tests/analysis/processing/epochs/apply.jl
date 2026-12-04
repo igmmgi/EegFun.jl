@@ -14,28 +14,28 @@ using EegFun
     @testset "apply_analysis_settings! - ContinuousData" begin
 
         # Test: High-pass filter only
-        dat = EegFun.create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
         settings = EegFun.AnalysisSettings(0.1, 0.0, :none, Symbol[], :none, Tuple{Float64,Float64}[], Int[])
         EegFun.apply_analysis_settings!(dat, settings)
         @test dat.analysis_info.hp_filter == 0.1
         @test dat.analysis_info.lp_filter == 0.0
 
         # Test: Low-pass filter only
-        dat = EegFun.create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
         settings = EegFun.AnalysisSettings(0.0, 40.0, :none, Symbol[], :none, Tuple{Float64,Float64}[], Int[])
         EegFun.apply_analysis_settings!(dat, settings)
         @test dat.analysis_info.hp_filter == 0.0
         @test dat.analysis_info.lp_filter == 40.0
 
         # Test: Both filters
-        dat = EegFun.create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
         settings = EegFun.AnalysisSettings(0.1, 40.0, :none, Symbol[], :none, Tuple{Float64,Float64}[], Int[])
         EegFun.apply_analysis_settings!(dat, settings)
         @test dat.analysis_info.hp_filter == 0.1
         @test dat.analysis_info.lp_filter == 40.0
 
         # Test: Rereference (average)
-        dat = EegFun.create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
         original_mean = mean(Matrix(dat.data[:, [:Ch1, :Ch2, :Ch3]]))
         settings = EegFun.AnalysisSettings(0.0, 0.0, :avg, Symbol[], :none, Tuple{Float64,Float64}[], Int[])
         EegFun.apply_analysis_settings!(dat, settings)
@@ -45,7 +45,7 @@ using EegFun
         @test abs(new_mean) < 1e-10
 
         # Test: Channel repair (neighbor interpolation)
-        dat = EegFun.create_test_continuous_data(n = 1000, fs = 1000, n_channels = 5)
+        dat = EegFun._create_test_continuous_data(n = 1000, fs = 1000, n_channels = 5)
         # Create a layout with neighbors for repair
         layout_df = DataFrame(label = [:Ch1, :Ch2, :Ch3, :Ch4, :Ch5], inc = zeros(5), azi = zeros(5))
         # Create neighbors dict manually for testing
@@ -68,7 +68,7 @@ using EegFun
         @test !all(isequal(NaN), dat.data.Ch3)
 
         # Test: Selected regions
-        dat = EegFun.create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
         settings = EegFun.AnalysisSettings(0.0, 0.0, :none, Symbol[], :none, [(0.1, 0.3), (0.5, 0.7)], Int[])
         EegFun.apply_analysis_settings!(dat, settings)
         @test hasproperty(dat.data, :selected_region)
@@ -76,7 +76,7 @@ using EegFun
         @test length(dat.data.selected_region) == nrow(dat.data)
 
         # Test: Combined settings
-        dat = EegFun.create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
         settings = EegFun.AnalysisSettings(0.1, 40.0, :avg, Symbol[], :none, [(0.1, 0.3)], Int[])
         EegFun.apply_analysis_settings!(dat, settings)
         @test dat.analysis_info.hp_filter == 0.1
@@ -87,7 +87,7 @@ using EegFun
 
     @testset "apply_analysis_settings! - ErpData" begin
         # Create test ERP data
-        erp = EegFun.create_test_erp_data(participant = 1, condition = 1, fs = 1000, n_channels = 3)
+        erp = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 1000, n_channels = 3)
         original_data = copy(erp.data)
 
         # Test with low-pass filter
@@ -96,13 +96,13 @@ using EegFun
         @test erp.analysis_info.lp_filter == 40.0
 
         # Test with rereference
-        erp = EegFun.create_test_erp_data(participant = 1, condition = 1, fs = 1000, n_channels = 3)
+        erp = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 1000, n_channels = 3)
         settings = EegFun.AnalysisSettings(0.0, 0.0, :avg, Symbol[], :none, Tuple{Float64,Float64}[], Int[])
         EegFun.apply_analysis_settings!(erp, settings)
         @test erp.analysis_info.reference == :avg
 
         # Test with selected regions
-        erp = EegFun.create_test_erp_data(participant = 1, condition = 1, fs = 1000, n_channels = 3)
+        erp = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 1000, n_channels = 3)
         settings = EegFun.AnalysisSettings(0.0, 0.0, :none, Symbol[], :none, [(-0.1, 0.1)], Int[])
         EegFun.apply_analysis_settings!(erp, settings)
         @test hasproperty(erp.data, :selected_region)
@@ -110,7 +110,7 @@ using EegFun
 
     @testset "apply_analysis_settings! - EpochData" begin
         # Create test epoch data
-        epochs = EegFun.create_test_epoch_data(n = 500, fs = 1000, n_channels = 3, n_epochs = 3)
+        epochs = EegFun._create_test_epoch_data(n = 500, fs = 1000, n_channels = 3, n_epochs = 3)
         original_data = copy(epochs.data)
 
         # Test with low-pass filter
@@ -119,13 +119,13 @@ using EegFun
         @test epochs.analysis_info.lp_filter == 40.0
 
         # Test with rereference
-        epochs = EegFun.create_test_epoch_data(n = 500, fs = 1000, n_channels = 3, n_epochs = 3)
+        epochs = EegFun._create_test_epoch_data(n = 500, fs = 1000, n_channels = 3, n_epochs = 3)
         settings = EegFun.AnalysisSettings(0.0, 0.0, :avg, Symbol[], :none, Tuple{Float64,Float64}[], Int[])
         EegFun.apply_analysis_settings!(epochs, settings)
         @test epochs.analysis_info.reference == :avg
 
         # Test with selected regions
-        epochs = EegFun.create_test_epoch_data(n = 500, fs = 1000, n_channels = 3, n_epochs = 3)
+        epochs = EegFun._create_test_epoch_data(n = 500, fs = 1000, n_channels = 3, n_epochs = 3)
         settings = EegFun.AnalysisSettings(0.0, 0.0, :none, Symbol[], :none, [(-0.1, 0.1)], Int[])
         EegFun.apply_analysis_settings!(epochs, settings)
         # Each epoch DataFrame should have selected_region column
@@ -137,7 +137,7 @@ using EegFun
     @testset "apply_analysis_settings! - with ICA" begin
 
         # Create shared ICA result (expensive — compute once)
-        base_dat = EegFun.create_test_continuous_data(n = 500, fs = 1000, n_channels = 3)
+        base_dat = EegFun._create_test_continuous_data(n = 500, fs = 1000, n_channels = 3)
         ica_result = EegFun.run_ica(base_dat, n_components = 2)
 
         # Test without ICA component removal
@@ -169,7 +169,7 @@ using EegFun
 
     @testset "apply_analysis_settings - non-mutating" begin
         # Test non-mutating version
-        dat = EegFun.create_test_continuous_data(n = 500, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 500, fs = 1000, n_channels = 3)
         original_hp = dat.analysis_info.hp_filter
         original_lp = dat.analysis_info.lp_filter
 
@@ -186,7 +186,7 @@ using EegFun
 
         # Test with ICA (reuse shared ICA from above is not possible across testsets,
         # but we use smaller n to keep it fast)
-        dat = EegFun.create_test_continuous_data(n = 500, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 500, fs = 1000, n_channels = 3)
         ica_result = EegFun.run_ica(dat, n_components = 2)
         original_hp = dat.analysis_info.hp_filter
 
@@ -207,7 +207,7 @@ using EegFun
 
     @testset "Edge cases" begin
         # No-op settings should leave data unchanged
-        dat = EegFun.create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 1000, fs = 1000, n_channels = 3)
         original_hp = dat.analysis_info.hp_filter
         original_lp = dat.analysis_info.lp_filter
         original_ref = dat.analysis_info.reference
@@ -219,14 +219,14 @@ using EegFun
         @test !hasproperty(dat.data, :selected_region)
 
         # Empty ICA components (should not error)
-        dat = EegFun.create_test_continuous_data(n = 500, fs = 1000, n_channels = 3)
+        dat = EegFun._create_test_continuous_data(n = 500, fs = 1000, n_channels = 3)
         ica_result = EegFun.run_ica(dat, n_components = 2)
         settings = EegFun.AnalysisSettings(0.0, 0.0, :none, Symbol[], :none, Tuple{Float64,Float64}[], Int[])
         EegFun.apply_analysis_settings!(dat, ica_result, settings)
         # Should complete without error
 
         # Custom multi-channel reference_channels, repair-before-rereference order, and non-mutating ICA replay
-        dat_cr = EegFun.create_test_continuous_data(n = 400, fs = 1000, n_channels = 4, seed = 77)
+        dat_cr = EegFun._create_test_continuous_data(n = 400, fs = 1000, n_channels = 4, seed = 77)
         neighbors_cr = OrderedCollections.OrderedDict(
             :Ch1 => EegFun.Neighbors([:Ch2, :Ch3], [1.0, 1.0], [0.5, 0.5]),
             :Ch2 => EegFun.Neighbors([:Ch1, :Ch3, :Ch4], [1.0, 1.0, 1.0], [1 / 3, 1 / 3, 1 / 3]),

@@ -581,6 +581,16 @@ function _set_origin_lines!(ax; add_xy_origin = true, color = :gray, linewidth =
     end
 end
 
+@inline function _auto_origin_step(span::Real)::Float64
+    s = abs(Float64(span))
+    (!isfinite(s) || s <= 0.0) && return 1.0
+    raw = s / 4.0
+    mag = exp10(floor(log10(raw)))
+    norm = raw / mag
+    mult = norm < 1.5 ? 1.0 : (norm < 3.5 ? 2.0 : (norm < 7.5 ? 5.0 : 10.0))
+    return mult * mag
+end
+
 function _add_origin_scale_indicator!(
     ax;
     axis_type = :standard,
@@ -600,11 +610,15 @@ function _add_origin_scale_indicator!(
 
     x_ticks_obs = lift(ax.finallimits) do lims
         min_x, max_x = lims.origin[1], lims.origin[1] + lims.widths[1]
-        collect((ceil(min_x/scale_x_value)*scale_x_value):scale_x_value:(floor(max_x/scale_x_value)*scale_x_value+1e-9))
+        sx = isnothing(scale_x_value) ? _auto_origin_step(max_x - min_x) : Float64(scale_x_value)
+        sx <= 0.0 && return Float64[]
+        collect((ceil(min_x/sx)*sx):sx:(floor(max_x/sx)*sx+1e-9))
     end
     y_ticks_obs = lift(ax.finallimits) do lims
         min_y, max_y = lims.origin[2], lims.origin[2] + lims.widths[2]
-        collect((ceil(min_y/scale_y_value)*scale_y_value):scale_y_value:(floor(max_y/scale_y_value)*scale_y_value+1e-9))
+        sy = isnothing(scale_y_value) ? _auto_origin_step(max_y - min_y) : Float64(scale_y_value)
+        sy <= 0.0 && return Float64[]
+        collect((ceil(min_y/sy)*sy):sy:(floor(max_y/sy)*sy+1e-9))
     end
 
     x_pts_obs = lift(ticks -> [Point2f(t, 0.0) for t in ticks if abs(t) > 1e-9], x_ticks_obs)

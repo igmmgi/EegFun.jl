@@ -47,14 +47,10 @@ using GLMakie
 @info EegFun.section("Representational Similarity Analysis (RSA)")
 println("Basic RSA analysis...")
 
-# Create test data for multiple participants
-all_participant_epochs = [EegFun.create_test_epoch_data_vector(
-    conditions = 1:3,
-    n_epochs = 100,
-    n_channels = 3,
-    fs = 250,
-    n = 250,  # 1 second of data at 250 Hz
-) for _ = 1:5]
+# Create synthetic data for multiple participants
+all_participant_epochs = [
+    [EegFun.create_synthetic_epochs(p, c, "condition_$c", 100; n_timepoints = 250, sample_rate = 250) for c = 1:3] for p = 1:5
+]
 
 # Perform RSA for each participant using batch method
 all_rsa_results = EegFun.rsa(all_participant_epochs; dissimilarity_measure = :correlation, average_trials = true)

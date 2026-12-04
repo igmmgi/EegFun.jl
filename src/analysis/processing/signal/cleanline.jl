@@ -93,8 +93,6 @@ function cleanline!(
         Float64[]
     end
 
-    sig_threshold = quantile(FDist(2, 2 * k_tapers - 2), 1.0 - p_value / Nwin)
-
     # Precompute candidate frequency bin ranges once across all windows and channels
     fscanbw = Float64(bandwidth)
     bin_ranges = UnitRange{Int}[]
@@ -110,6 +108,9 @@ function cleanline!(
             freqs[idx] < nyquist && push!(bin_ranges, idx:idx)
         end
     end
+
+    n_tested_bins = max(1, sum(length, bin_ranges; init = 0))
+    sig_threshold = quantile(FDist(2, 2 * k_tapers - 2), 1.0 - p_value / n_tested_bins)
 
     _foreach_chunk(length(selected_channels)) do ch_range
         buf = CleanLineThreadBuffer(

@@ -5,7 +5,7 @@ using CairoMakie
 using EegFun
 
 @testset "plot_decoding" begin
-    dat = EegFun.create_test_epoch_data_vector(conditions = 1:2, n_epochs = 10, n_channels = 3)
+    dat = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 10, n_channels = 3)
 
     res = EegFun.decode_libsvm(dat, n_iterations = 2)
 

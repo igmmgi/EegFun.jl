@@ -1,60 +1,6 @@
 # Group-level t-tests and cluster-based permutation statistics for MVPA decoding.
 
 ######################################
-######### Types & Constants ##########
-######################################
-
-"""
-    TemporalCluster
-
-Stores information about a contiguous 1D temporal cluster in decoding results (`id`, `time_indices`,
-`time_range`, `cluster_stat`, `p_value`, `is_significant`).
-
-# Fields
-- `id::Int`: 1-based cluster identifier
-- `time_indices::Vector{Int}`: Contiguous sample indices belonging to the cluster
-- `time_range::Tuple{Float64,Float64}`: `(start_time, end_time)` of the cluster in seconds
-- `cluster_stat::Float64`: Summed t-statistic mass across `time_indices`
-- `p_value::Float64`: Permutation FWER-corrected cluster p-value
-- `is_significant::Bool`: `true` if `p_value < alpha`
-"""
-struct TemporalCluster
-    id::Int
-    time_indices::Vector{Int}
-    time_range::Tuple{Float64,Float64}
-    cluster_stat::Float64
-    p_value::Float64
-    is_significant::Bool
-end
-
-"""
-    DecodingStatisticsResult
-
-Stores statistical test results on multi-participant decoding accuracy (`times`, `t_statistics`,
-`p_values`, `significant_mask`, `df`, `alpha`, `correction_method`, `clusters`).
-
-# Fields
-- `times::Vector{Float64}`: Time points in seconds
-- `t_statistics::Vector{Float64}`: One-sample t-statistics against chance at each time point
-- `p_values::Vector{Float64}`: Pointwise (or corrected) p-values at each time point
-- `significant_mask::BitVector`: Boolean mask marking statistically significant time points
-- `df::Float64`: Degrees of freedom (`n_participants - 1`)
-- `alpha::Float64`: Significance threshold used
-- `correction_method::Symbol`: Multiple-comparison method (`:none`, `:bonferroni`, `:max`, or `:cluster`)
-- `clusters::Union{Vector{TemporalCluster},Nothing}`: Detected temporal clusters when `correction_method == :cluster`
-"""
-struct DecodingStatisticsResult <: EegFunData
-    times::Vector{Float64}
-    t_statistics::Vector{Float64}
-    p_values::Vector{Float64}
-    significant_mask::BitVector
-    df::Float64
-    alpha::Float64
-    correction_method::Symbol
-    clusters::Union{Vector{TemporalCluster},Nothing}
-end
-
-######################################
 ########### User Functions ###########
 ######################################
 

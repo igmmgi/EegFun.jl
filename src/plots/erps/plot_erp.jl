@@ -53,6 +53,11 @@ function plot_erp(
     )
 end
 
+function plot_erp(res::RideResult; kwargs...)
+    isnothing(res.erps) && @minimal_error("plot_erp(::RideResult) requires ErpData waveforms from extract_ride(epochs, comps).")
+    return plot_erp(res.erps; kwargs...)
+end
+
 function plot_erp(
     datasets::AbstractVector{<:ErpData};
     layout::Union{Symbol,PlotLayout} = :single,

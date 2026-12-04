@@ -67,10 +67,9 @@ end
 """
     EegConfig
 
-EEG rereferencing and amplitude/z-score artifact rejection thresholds (μV).
+EEG amplitude and z-score artifact rejection thresholds (μV).
 
 # Fields
-- `rereference::Union{Symbol,Vector{Symbol}} = :avg`: Reference channel(s) or `:avg`
 - `artifact_value_abs_criterion::Float64 = 100.0`: Epoch absolute amplitude rejection threshold in μV
 - `artifact_value_z_criterion::Float64 = 0.0`: Epoch z-score rejection threshold (`0.0` disables z-score rejection)
 - `extreme_value_abs_criterion::Float64 = 500.0`: Continuous extreme-amplitude threshold in μV
@@ -78,7 +77,6 @@ EEG rereferencing and amplitude/z-score artifact rejection thresholds (μV).
 - `artifact_interval_end::Union{Nothing,Float64} = nothing`: Optional end time (s) for epoch artifact detection
 """
 @kwdef struct EegConfig <: _AbstractPipelineConfig
-    rereference::Union{Symbol,Vector{Symbol}} = :avg
     artifact_value_abs_criterion::Float64 = 100.0
     artifact_value_z_criterion::Float64 = 0.0
     extreme_value_abs_criterion::Float64 = 500.0
@@ -188,6 +186,7 @@ Complete EEG preprocessing configuration combining filtering, CleanLine, resampl
 - `autoreject::AutoRejectConfig`: Autoreject settings
 - `neighbor_criterion::Float64 = 0.35`: Spatial distance criterion for channel neighbor graph construction
 - `channel_repair_method::Symbol = :spherical_spline`: Channel interpolation method (`:spherical_spline` or `:neighbor_interpolation`)
+- `channel_repair_max_perc::Float64 = 0.1`: Maximum fraction of bad channels repaired per epoch (`0.0`–`1.0`)
 - `interactive_continuous::Bool = false`: Open interactive databrowser during continuous preprocessing
 - `interactive_ica::Bool = false`: Open interactive ICA component review GUI
 - `interactive_epochs::Bool = false`: Open interactive epoch rejection GUI
@@ -205,6 +204,7 @@ Complete EEG preprocessing configuration combining filtering, CleanLine, resampl
     autoreject::AutoRejectConfig = AutoRejectConfig()
     neighbor_criterion::Float64 = 0.35
     channel_repair_method::Symbol = :spherical_spline
+    channel_repair_max_perc::Float64 = 0.1
     interactive_continuous::Bool = false
     interactive_ica::Bool = false
     interactive_epochs::Bool = false
@@ -309,6 +309,8 @@ end
             push!(exprs, :(_resolve_neighbor_criterion(dict, $def_expr)))
         elseif f === :channel_repair_method && ft === Symbol
             push!(exprs, :(_resolve_repair_method(dict, $def_expr)))
+        elseif f === :channel_repair_max_perc && ft === Float64
+            push!(exprs, :(_resolve_repair_max_perc(dict, $def_expr)))
         elseif Nothing <: ft
             push!(exprs, :(haskey(dict, $key) ? _coerce_value($ft, dict[$key]) : $def_expr))
         else
@@ -373,6 +375,17 @@ function _resolve_repair_method(dict::AbstractDict, default::Symbol)::Symbol
     end
     if haskey(dict, "repair_method") && !isnothing(dict["repair_method"])
         return _coerce_value(Symbol, dict["repair_method"])
+    end
+    return default
+end
+
+function _resolve_repair_max_perc(dict::AbstractDict, default::Float64)::Float64
+    if haskey(dict, "channel_repair_max_perc") && !isnothing(dict["channel_repair_max_perc"])
+        return Float64(dict["channel_repair_max_perc"])
+    end
+    cr = get(dict, "channel_repair", nothing)
+    if cr isa AbstractDict && haskey(cr, "max_repair_perc") && !isnothing(cr["max_repair_perc"])
+        return Float64(cr["max_repair_perc"])
     end
     return default
 end

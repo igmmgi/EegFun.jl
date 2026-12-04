@@ -39,7 +39,7 @@ using EegFun
     end
 
     @testset "filter_data! application and metadata" begin
-        dat = EegFun.create_test_continuous_data()
+        dat = EegFun._create_test_continuous_data()
         dat_orig = copy(dat)
 
         # High-pass to remove DC; check mean is reduced towards ~0 for channel Ch1
@@ -58,7 +58,7 @@ using EegFun
     end
 
     @testset "non-mutating lowpass_filter" begin
-        dat = EegFun.create_test_continuous_data()
+        dat = EegFun._create_test_continuous_data()
         dat_orig = copy(dat)
         dat2 = EegFun.lowpass_filter(dat, 30.0; order = 3)
         # Original unchanged
@@ -68,7 +68,7 @@ using EegFun
     end
 
     @testset "no channels selected returns early" begin
-        dat = EegFun.create_test_continuous_data()
+        dat = EegFun._create_test_continuous_data()
         dat_orig = copy(dat)
         # channel_selection picks none
         result = EegFun.highpass_filter!(dat, 1.0; channel_selection = EegFun.channels(Symbol[]))
@@ -80,7 +80,7 @@ using EegFun
     end
 
     @testset "single-pass vs zero-phase" begin
-        dat1 = EegFun.create_test_continuous_data()
+        dat1 = EegFun._create_test_continuous_data()
         dat2 = copy(dat1)
         # Single-pass introduces phase; zero-phase differs from single-pass
         EegFun.lowpass_filter!(dat1, 20.0; filter_func = :filt)
@@ -90,7 +90,7 @@ using EegFun
 
     @testset "EpochData filtering" begin
         # Build two epochs from the same base
-        base = EegFun.create_test_continuous_data(; n = 1000, fs = 500)
+        base = EegFun._create_test_continuous_data(; n = 1000, fs = 500)
         df1 = copy(base.data, copycols = true)
         df2 = copy(base.data, copycols = true)
         # Keep originals for comparison (distinct objects)
@@ -108,7 +108,7 @@ using EegFun
 
     @testset "ErpData filtering" begin
         # Build ERP from base
-        base = EegFun.create_test_continuous_data(; n = 2000, fs = 1000)
+        base = EegFun._create_test_continuous_data(; n = 2000, fs = 1000)
         erp_df = select(base.data, [:time, :Ch1, :Ch2])
         erp = EegFun.ErpData(
             base.file,
@@ -131,8 +131,8 @@ using EegFun
     end
 
     @testset "Vector of EegData filtering" begin
-        base1 = EegFun.create_test_continuous_data(; n = 1000, fs = 500)
-        base2 = EegFun.create_test_continuous_data(; n = 1000, fs = 500)
+        base1 = EegFun._create_test_continuous_data(; n = 1000, fs = 500)
+        base2 = EegFun._create_test_continuous_data(; n = 1000, fs = 500)
         vec_dats = [base1, base2]
 
         filtered_vec = EegFun.lowpass_filter(vec_dats, 30.0)
@@ -182,12 +182,12 @@ using EegFun
         @test fi_hp.n_taps == 2001 # odd tap count ceil(4 * 250 / 0.5) + 1 = 2001
 
         # 6100 samples: (6100 - 1) ÷ 3 = 2033 >= 2001 fits without widening transition band
-        dat_fir_fit = EegFun.create_test_continuous_data(; n = 6100, fs = fs)
+        dat_fir_fit = EegFun._create_test_continuous_data(; n = 6100, fs = fs)
         filtered_fir = EegFun.highpass_filter(dat_fir_fit, 0.5; filter_method = :fir)
         @test filtered_fir.analysis_info.hp_filter == 0.5
 
         # Short data (2200 samples -> max_odd_taps = 733) widens transition_band cleanly in Hz without crashing filtfilt
-        dat_fir_short = EegFun.create_test_continuous_data(; n = 2200, fs = fs)
+        dat_fir_short = EegFun._create_test_continuous_data(; n = 2200, fs = fs)
         filtered_short = @test_logs (:warn, r"Widening") match_mode = :any EegFun.highpass_filter(dat_fir_short, 0.5; filter_method = :fir)
         @test filtered_short.analysis_info.hp_filter == 0.5
 
@@ -208,7 +208,7 @@ using EegFun
         # 4. One-pass zero-phase FIR (:filt_zerophase, MNE/EEGLAB style) preserves exact peak latency & linear ramps
         fs_zp = 256
         n_zp = 385
-        dat_zp = EegFun.create_test_continuous_data(; n = n_zp, fs = fs_zp)
+        dat_zp = EegFun._create_test_continuous_data(; n = n_zp, fs = fs_zp)
         t_zp = (0:(n_zp-1)) ./ fs_zp
         # Synthetic Gaussian ERP peak centered at sample 180 + high-frequency 60 Hz ripple
         peak_idx = 180
@@ -269,14 +269,14 @@ end
 
     run_batch_jld2_contract_tests!(
         (pat; kwargs...) -> EegFun.lowpass_filter(pat, 30.0; kwargs...);
-        make_data = _ -> EegFun.create_test_batch_erp_data(n_conditions = 2),
+        make_data = _ -> EegFun._create_test_batch_erp_data(n_conditions = 2),
         pattern = "erps",
         log_file = "filter_lp.log",
         log_snippets = ["filtering started", "lowpass", "cutoff: 30.0 Hz"],
     )
 
     mktempdir() do test_dir
-        orig_erps = EegFun.create_test_batch_erp_data(n_conditions = 2)
+        orig_erps = EegFun._create_test_batch_erp_data(n_conditions = 2)
         jldsave(joinpath(test_dir, "1_erps.jld2"); data = orig_erps)
 
         # High-pass batch filter & invalid cutoff error
@@ -297,7 +297,7 @@ end
         ep_dir = mkpath(joinpath(test_dir, "epochs_in"))
         jldsave(
             joinpath(ep_dir, "1_epochs.jld2");
-            data = [EegFun.create_test_epoch_data(condition = 1), EegFun.create_test_epoch_data(condition = 2)],
+            data = [EegFun._create_test_epoch_data(condition = 1), EegFun._create_test_epoch_data(condition = 2)],
         )
         ep_out = joinpath(test_dir, "epochs_out")
         res_ep = EegFun.lowpass_filter("epochs", 30.0; input_dir = ep_dir, output_dir = ep_out)

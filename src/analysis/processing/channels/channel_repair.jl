@@ -34,7 +34,8 @@ function repair_channels!(data, channels_to_repair; method::Symbol = :neighbor_i
         @minimal_error("Unknown repair method: $method. Use :neighbor_interpolation or :spherical_spline")
     end
 
-    if !(data isa EpochData) && hasfield(typeof(data), :analysis_info) && !isnothing(actually_repaired)
+    whole_epochs = !(data isa EpochData) || get(kwargs, :epoch_selection, epochs()) isa AllSelection
+    if whole_epochs && hasfield(typeof(data), :analysis_info) && !isnothing(actually_repaired)
         for ch in actually_repaired
             ch ∉ data.analysis_info.repaired_channels && push!(data.analysis_info.repaired_channels, ch)
         end

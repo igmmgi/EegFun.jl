@@ -6,8 +6,8 @@ using EegFun
 
 @testset "plot_ica" begin
     # Needs a real setup with ICA components
-    dat = EegFun.create_test_continuous_data(n = 1000, n_channels = 4)
-    dat.layout = EegFun.create_test_layout(n_channels = 4)
+    dat = EegFun._create_test_continuous_data(n = 1000, n_channels = 4)
+    dat.layout = EegFun._create_test_layout(n_channels = 4)
 
     # Run mock ICA (since real ICA takes a while, we test what we can)
     ica_res = EegFun.run_ica(dat)
@@ -90,7 +90,7 @@ using EegFun
             display_plot = false,
         )
 
-        dat15 = EegFun.create_test_continuous_data(n = 300, n_channels = 15, seed = 9)
+        dat15 = EegFun._create_test_continuous_data(n = 300, n_channels = 15, seed = 9)
         ica15 = EegFun.run_ica(dat15; params = EegFun.IcaPrms(max_iter = 5))
         res_sub12 = EegFun.plot_ica_component_activation(dat15, ica15; component_selection = EegFun.components(1:12), display_plot = false)
         @test length(res_sub12.axes) == 10

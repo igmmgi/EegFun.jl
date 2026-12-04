@@ -5,10 +5,10 @@ using CairoMakie
 using EegFun
 
 @testset "plot_erp_stats" begin
-    dat1 = EegFun.create_test_erp_data(participant = 1, n_channels = 3)
-    dat2 = EegFun.create_test_erp_data(participant = 2, n_channels = 3)
-    dat3 = EegFun.create_test_erp_data(participant = 1, condition = 2, n_channels = 3)
-    dat4 = EegFun.create_test_erp_data(participant = 2, condition = 2, n_channels = 3)
+    dat1 = EegFun._create_test_erp_data(participant = 1, n_channels = 3)
+    dat2 = EegFun._create_test_erp_data(participant = 2, n_channels = 3)
+    dat3 = EegFun._create_test_erp_data(participant = 1, condition = 2, n_channels = 3)
+    dat4 = EegFun._create_test_erp_data(participant = 2, condition = 2, n_channels = 3)
 
     all_dat = [dat1, dat2, dat3, dat4]
 

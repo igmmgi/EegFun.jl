@@ -338,8 +338,8 @@ using EegFun
         # Test 0-epoch EpochData display & TF propertynames
         empty_ep = EegFun.EpochData("empty", 1, "cond_1", DataFrame[], layout, 250, info)
         @test_nowarn show(IOBuffer(), empty_ep)
-        tf = EegFun.create_test_tf_data()
-        tf_ep = EegFun.create_test_tf_epoch_data(n_epochs = 2)
+        tf = EegFun._create_test_tf_data()
+        tf_ep = EegFun._create_test_tf_epoch_data(n_epochs = 2)
         @test :data in propertynames(tf)
         @test :data in propertynames(tf_ep)
     end
@@ -397,13 +397,13 @@ using EegFun
         analysis_info = EegFun.AnalysisInfo()
         continuous_data = EegFun.ContinuousData("test_file.jld2", df, layout, 250, analysis_info)
 
-        @test EegFun.filename(continuous_data) == "test_file.jld2"
+        @test EegFun.file_name(continuous_data) == "test_file.jld2"
 
-        # Test filename function for MultiDataFrameEeg
+        # Test file_name function for MultiDataFrameEeg
         epoch1 = DataFrame(time = [0.1], Fz = [1.0])
         epoch2 = DataFrame(time = [0.2], Fz = [2.0])
         epoch_data = EegFun.EpochData("test_file.jld2", 1, "condition_1", [epoch1, epoch2], layout, 250, analysis_info)
 
-        @test EegFun.filename(epoch_data) == "test_file.jld2"
+        @test EegFun.file_name(epoch_data) == "test_file.jld2"
     end
 end

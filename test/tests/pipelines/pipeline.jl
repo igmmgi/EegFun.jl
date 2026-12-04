@@ -121,7 +121,7 @@ end
     # 5b. Continuous Channel Repair and Repairable Analysis
     # ────────────────────────────────────────────────────────────
     @testset "Continuous channel repair" begin
-        c_dat = EegFun.create_test_continuous_data(n = 200, fs = 256, n_channels = 4, seed = 1)
+        c_dat = EegFun._create_test_continuous_data(n = 200, fs = 256, n_channels = 4, seed = 1)
         c_dat.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
         c_dat.layout.data.y3 = [0.1, 0.0, -0.1, 0.0]
         c_dat.layout.data.z3 = [0.0, 0.0, 0.0, 0.0]
@@ -173,7 +173,7 @@ end
     # 5c. Compare Rejections
     # ────────────────────────────────────────────────────────────
     @testset "compare_rejections" begin
-        ep_dat1, _ = EegFun.create_test_epoch_data_with_artifacts(n_channels = 3, fs = 256, n_timepoints = 200, n_epochs = 5)
+        ep_dat1, _ = EegFun._create_test_epoch_data_with_artifacts(n_channels = 3, fs = 256, n_timepoints = 200, n_epochs = 5)
         ep_dat2 = copy(ep_dat1)
         rej1 = [EegFun.detect_bad_epochs_automatic(ep_dat1, abs_criterion = 50.0)]
         rej2 = [EegFun.detect_bad_epochs_automatic(ep_dat2, abs_criterion = 100.0)]
@@ -488,7 +488,7 @@ apply = false
         @test isnothing(EegFun._wait_interactive_figure(fig_headless, nothing))
 
         # 4. _to_rejection_info converts EpochRejectionState vector cleanly to EpochRejectionInfo vector
-        ep_sample = EegFun.create_test_epoch_data(n = 30, n_epochs = 3, n_channels = 2)
+        ep_sample = EegFun._create_test_epoch_data(n = 30, n_epochs = 3, n_channels = 2)
         state = EegFun.detect_bad_epochs_interactive(ep_sample; display_plot = false)
         state.rejected[2] = true
         infos = EegFun._to_rejection_info([state])
@@ -496,7 +496,7 @@ apply = false
         @test unique([r.epoch for r in infos[1].rejected]) == [2]
 
         # 5. _ica_reference_rank_deficit accounts for layout reference electrodes without penalizing external references
-        c_ref = EegFun.create_test_continuous_data(n = 600, fs = 250, n_channels = 4, seed = 11)
+        c_ref = EegFun._create_test_continuous_data(n = 600, fs = 250, n_channels = 4, seed = 11)
         c_ref.data.ExtRef = randn(600)
         @test EegFun._ica_reference_rank_deficit(c_ref, :none) == 0
         @test EegFun._ica_reference_rank_deficit(c_ref, :avg) == 1

@@ -54,6 +54,9 @@ function permutation_test(
         cluster_type,
         (:spatial, :temporal, :spatiotemporal),
     )
+    _is_jackknife_prepared(prepared) && @minimal_error(
+        "Leave-one-out jackknife subaverages violate sign-flip/label exchangeability in permutation_test (causing severe false positives). Pass original participant ERPs to permutation_test, or use analytic_test / jackknife_average(erp_measurements(jk_erps); pseudovalues = true).",
+    )
 
     gpu_active = false
     if use_gpu
@@ -232,6 +235,8 @@ or time-frequency (`TFStatisticalData`) data.
 """
 function analytic_test(prepared::StatisticalData; alpha::Real = 0.05, tail::Symbol = :both, correction_method::Symbol = :none)
     alpha_f, correction_method = _validate_analytic_params(alpha, tail, correction_method)
+    _is_jackknife_prepared(prepared) &&
+        @info "Detected leave-one-out jackknife subaverages: applying Ulrich & Miller (2001) standard-error correction."
     t_matrix, df, p_matrix, se_matrix = _compute_t_matrix(prepared, tail = tail)
     mask_positive, mask_negative, critical_t = _validate_and_mask_analytic(t_matrix, p_matrix, df, alpha_f, tail, correction_method)
 
@@ -424,7 +429,8 @@ function _validate_and_mask_analytic(
         end
     end
 
-    return mask_positive, mask_negative, _critical_t_scalar(df, alpha_f, tail)
+    eff_alpha = thresh > 0 ? thresh : alpha_f
+    return mask_positive, mask_negative, _critical_t_scalar(df, eff_alpha, tail)
 end
 
 function _validate_analytic_params(alpha::Real, tail::Symbol, correction_method::Symbol)

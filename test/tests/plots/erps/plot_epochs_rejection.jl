@@ -5,7 +5,7 @@ using CairoMakie
 using EegFun
 
 @testset "plot_epochs_rejection" begin
-    dat, _ = EegFun.create_test_epoch_data_with_artifacts(n_epochs = 16, n_channels = 3)
+    dat, _ = EegFun._create_test_epoch_data_with_artifacts(n_epochs = 16, n_channels = 3)
     EegFun.is_extreme_value!(dat, 100)
     auto_info = EegFun.detect_bad_epochs_automatic(dat)
     # Ensure both page 1 (epochs 1..6 for dims=(2,3)) and page 3 (epochs 13..16) have auto-flagged epochs

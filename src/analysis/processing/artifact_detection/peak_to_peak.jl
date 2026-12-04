@@ -129,16 +129,20 @@ function _is_peak_to_peak!(
         end
 
         if b == 1
-            if b_len == w && (pref_max[w] - pref_min[w]) > thresh_f
-                mask[1:w] .= true
-                last_marked = w
+            if b_len == w
+                d = pref_max[w] - pref_min[w]
+                if isnan(d) || d > thresh_f
+                    mask[1:w] .= true
+                    last_marked = w
+                end
             end
         else
             for k = 2:w
                 j_global = (b - 1) * w + k - 1
                 j_global > n && break
                 i_global = j_global - w + 1
-                if (max(suff_max_prev[k], pref_max[k-1]) - min(suff_min_prev[k], pref_min[k-1])) > thresh_f
+                d = max(suff_max_prev[k], pref_max[k-1]) - min(suff_min_prev[k], pref_min[k-1])
+                if isnan(d) || d > thresh_f
                     s_idx = max(last_marked + 1, i_global)
                     if s_idx <= j_global
                         mask[s_idx:j_global] .= true
@@ -146,11 +150,14 @@ function _is_peak_to_peak!(
                     end
                 end
             end
-            if b_len == w && (pref_max[w] - pref_min[w]) > thresh_f
-                s_idx = max(last_marked + 1, b_start)
-                if s_idx <= b_end
-                    mask[s_idx:b_end] .= true
-                    last_marked = b_end
+            if b_len == w
+                d = pref_max[w] - pref_min[w]
+                if isnan(d) || d > thresh_f
+                    s_idx = max(last_marked + 1, b_start)
+                    if s_idx <= b_end
+                        mask[s_idx:b_end] .= true
+                        last_marked = b_end
+                    end
                 end
             end
         end

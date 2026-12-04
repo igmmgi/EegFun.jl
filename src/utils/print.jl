@@ -11,12 +11,13 @@
 Write `config` in TOML format (with fresh `metadata` prepended) to `io` or `filename`.
 """
 function print_config(config, io::IO = stdout)
+    dict_cfg = config isa _AbstractPipelineConfig ? _pipeline_config_to_dict(config) : config
     config_with_meta = OrderedDict{String,Any}()
     config_with_meta["metadata"] =
         OrderedDict("julia_version" => string(VERSION), "EegFun_version" => string(pkgversion(@__MODULE__)), "date" => string(now()))
-    for (key, value) in config
+    for (key, value) in dict_cfg
         sk = string(key)
-        sk != "metadata" && (config_with_meta[sk] = value)
+        sk != "metadata" && !isnothing(value) && (config_with_meta[sk] = value)
     end
     TOML.print(x -> x isa Symbol ? string(x) : x, io, config_with_meta)
 end
@@ -72,4 +73,27 @@ function _print_vector(v::AbstractVector; max_length::Int = 10, n_ends::Int = 5)
         v = vcat(first(v, n_ends), "...", last(v, n_ends))
     end
     return join((string(x) for x in v), ", ")
+end
+
+function _pipeline_config_to_dict(cfg::_AbstractPipelineConfig)::OrderedDict{String,Any}
+    out = OrderedDict{String,Any}()
+    for f in fieldnames(typeof(cfg))
+        cfg isa EegConfig && f === :rereference && continue
+        if cfg isa PreprocessConfig && f === :neighbor_criterion
+            out["layout"] = OrderedDict{String,Any}("neighbor_criterion" => getfield(cfg, f))
+            continue
+        elseif cfg isa PreprocessConfig && f === :channel_repair_method
+            cr = get!(() -> OrderedDict{String,Any}(), out, "channel_repair")
+            cr["method"] = string(getfield(cfg, f))
+            continue
+        elseif cfg isa PreprocessConfig && f === :channel_repair_max_perc
+            cr = get!(() -> OrderedDict{String,Any}(), out, "channel_repair")
+            cr["max_repair_perc"] = getfield(cfg, f)
+            continue
+        end
+        v = getfield(cfg, f)
+        isnothing(v) && continue
+        out[string(f)] = v isa _AbstractPipelineConfig ? _pipeline_config_to_dict(v) : v
+    end
+    return out
 end
