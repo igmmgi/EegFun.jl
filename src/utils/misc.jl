@@ -302,20 +302,6 @@ function _generate_kwargs_doc(kwargs_dict::Dict{Symbol,Tuple{Any,String}})::Stri
     return join(doc_lines, "\n")
 end
 
-function _combine_boolean_columns!(dat::ContinuousData, columns::Vector{Symbol}, operation::Symbol; output_column::Symbol = :combined_flags)
-    isempty(columns) && @minimal_error "Must specify at least one column to combine"
-    for col in columns
-        if !hasproperty(dat.data, col)
-            missing_cols = filter(c -> !hasproperty(dat.data, c), columns)
-            @minimal_error "Columns not found in data: $(join(missing_cols, ", "))"
-        end
-    end
-    operation in (:and, :or, :nand, :nor) || @minimal_error "Invalid operation :$operation. Must be one of: :and, :or, :nand, :nor"
-
-    dat.data[!, output_column] = _combine_sample_cols(dat.data, columns, operation in (:or, :nor), operation in (:nand, :nor))
-    @info "_combine_boolean_columns!: Combined $(length(columns)) columns using :$operation operation into column :$output_column"
-end
-
 function _foreach_chunk(f, n::Integer; ntasks::Integer = Threads.nthreads())
     n <= 0 && return nothing
     ntasks = clamp(ntasks, 1, n)

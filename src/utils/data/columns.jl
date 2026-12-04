@@ -19,6 +19,29 @@ const _KNOWN_META_COLS = Set{Symbol}((
     :trial_id,
 ))
 
+const _KNOWN_TRIAL_COVARIATES = Set{Symbol}((
+    :rt,
+    :reaction_time,
+    :response_time,
+    :accuracy,
+    :acc,
+    :correct,
+    :item,
+    :item_id,
+    :stimulus,
+    :block,
+    :blk,
+    :congruency,
+    :valence,
+    :arousal,
+    :confidence,
+    :rating,
+    :age,
+    :group,
+    :session,
+    :run,
+))
+
 ######################################
 ######### Internal Functions #########
 ######################################
@@ -62,8 +85,38 @@ end
     return first_idx
 end
 
+@inline function _is_aux_signal_or_flag(col::Symbol)::Bool
+    s = string(col)
+    return startswith(s, "is_") || occursin(r"^(?:[vh]?eog|ecg|emg|eda|gsr|erg|resp|status)$|_z$"i, s)
+end
+
 @inline _is_meta_col(col::Symbol, pos::Int, first_idx::Int, df::DataFrame)::Bool =
     (col in _KNOWN_META_COLS) || (pos < first_idx && !(eltype(df[!, pos]) <: AbstractFloat))
+
+function _is_epoch_meta_col(col::Symbol, pos::Int, first_idx::Int, dfs::Vector{DataFrame})::Bool
+    col in _KNOWN_META_COLS && return true
+    _is_aux_signal_or_flag(col) && return false
+    df1 = dfs[1]
+    T = eltype(df1[!, pos])
+    pos < first_idx && !(T <: AbstractFloat) && return true
+    is_const_per_epoch = all(df -> hasproperty(df, col) && nrow(df) > 1 && allequal(df[!, col]), dfs)
+    is_const_per_epoch || return false
+    (pos < first_idx || col in _KNOWN_TRIAL_COVARIATES || !(T <: Union{AbstractFloat,Bool})) && return true
+    return length(dfs) > 1 && !allequal(df[1, col] for df in dfs)
+end
+
+function _epoch_partition_cols(layout_channels::AbstractVector{Symbol}, dfs::Vector{DataFrame}, want_meta::Bool)::Vector{Symbol}
+    isempty(dfs) && return Symbol[]
+    df1 = dfs[1]
+    names_vec = propertynames(df1)
+    isempty(layout_channels) && return want_meta ? names_vec : Symbol[]
+    first_idx = _first_layout_col_pos(layout_channels, df1)
+    first_idx == typemax(Int) && return want_meta ? names_vec : Symbol[]
+    ch_set = Set{Symbol}(layout_channels)
+    return Symbol[
+        col for (pos, col) in enumerate(names_vec) if (col ∉ ch_set) && (_is_epoch_meta_col(col, pos, first_idx, dfs) == want_meta)
+    ]
+end
 
 function _meta_cols(layout_channels::AbstractVector{Symbol}, df::DataFrame)::Vector{Symbol}
     names_vec = propertynames(df)
@@ -115,8 +168,10 @@ function _get_cols_by_group(dat::EegData, group::Symbol)::Vector{Symbol}
     if group === :channels
         return isnothing(df) ? copy(_as_symbol_vec(layout_channels)) : _channel_cols(layout_channels, df)
     elseif group === :metadata
+        dat isa EpochData && return _epoch_partition_cols(_as_symbol_vec(layout_channels), dat.data, true)
         return isnothing(df) ? Symbol[] : _meta_cols(layout_channels, df)
     elseif group === :extra
+        dat isa EpochData && return _epoch_partition_cols(_as_symbol_vec(layout_channels), dat.data, false)
         return isnothing(df) ? Symbol[] : _extra_cols(layout_channels, df)
     end
     @minimal_error "Unknown group type: $group"

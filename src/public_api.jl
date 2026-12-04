@@ -189,6 +189,8 @@ public subset_layout!
 public validate_layout
 
 # === Preprocessing ===
+public attach_metadata
+public attach_metadata!
 public average_epochs
 public baseline
 public baseline!

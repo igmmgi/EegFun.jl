@@ -279,6 +279,10 @@ using EegFun
 
             def_from_toml = EegFun.PipelineConfig(load_toml_str("defaults_align", "# empty\n"))
             def_struct = EegFun.PipelineConfig()
+            @test def_from_toml.files.input.reference_channel == def_struct.files.input.reference_channel == :auto
+            @test EegFun.InputFilesConfig(Dict("reference_channel" => "FCz")).reference_channel == :FCz
+            @test EegFun.InputFilesConfig(Dict("reference_channel" => "none")).reference_channel == :none
+            @test isnothing(EegFun.InputFilesConfig(Dict("reference_channel" => "")).reference_channel)
             @test def_from_toml.preprocess.neighbor_criterion == def_struct.preprocess.neighbor_criterion
             @test def_from_toml.preprocess.filter.highpass.order == def_struct.preprocess.filter.highpass.order
             @test def_from_toml.preprocess.filter.lowpass.freq == def_struct.preprocess.filter.lowpass.freq

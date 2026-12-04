@@ -1015,4 +1015,65 @@ end
         @test_throws EegFun.EegFunError EegFun.prepare_stats(vcat(inmem_c1, inmem_c2_mismatch); design = :paired)
     end
 
+    @testset "One-sample ERP tests (:onesample and mu)" begin
+        c1_list = [EegFun._create_test_erp_data(participant = p, condition = 1, fs = 100, seed = 100 + p) for p = 1:6]
+        c2_list = [EegFun._create_test_erp_data(participant = p, condition = 2, fs = 100, seed = 200 + p) for p = 1:6]
+        for p = 1:6
+            c1_list[p].data.Ch1 .+= 3.0
+        end
+        diffs = [EegFun.condition_difference([c1_list[p], c2_list[p]], (1, 2))[1] for p = 1:6]
+
+        # Auto-inferred :onesample matches :paired on (c1, c2) bit-for-bit
+        prep_auto = EegFun.prepare_stats(diffs)
+        @test prep_auto.analysis.design == :onesample
+        @test occursin("Design: onesample", sprint(show, prep_auto))
+        @test occursin("Null value: 0", sprint(show, prep_auto))
+
+        prep_paired = EegFun.prepare_stats(vcat(c1_list, c2_list); design = :paired)
+        an_one = EegFun.analytic_test(prep_auto)
+        an_pair = EegFun.analytic_test(prep_paired)
+        @test an_one.test_info.type == :onesample
+        @test an_one.test_info.df == an_pair.test_info.df == 5.0
+        @test an_one.stat_matrix.t ≈ an_pair.stat_matrix.t atol = 1e-12
+        @test an_one.stat_matrix.p ≈ an_pair.stat_matrix.p atol = 1e-12
+        @test an_one.se ≈ an_pair.se atol = 1e-12
+
+        perm_one = EegFun.permutation_test(
+            prep_auto;
+            n_permutations = 50,
+            cluster_type = :temporal,
+            show_progress = false,
+            rng = Random.Xoshiro(42),
+        )
+        perm_pair = EegFun.permutation_test(
+            prep_paired;
+            n_permutations = 50,
+            cluster_type = :temporal,
+            show_progress = false,
+            rng = Random.Xoshiro(42),
+        )
+        @test perm_one.stat_matrix.t ≈ perm_pair.stat_matrix.t atol = 1e-12
+        @test perm_one.masks.positive == perm_pair.masks.positive
+        @test perm_one.masks.negative == perm_pair.masks.negative
+
+        # Nonzero mu and validation
+        prep_mu = EegFun.prepare_stats(diffs; design = :onesample, mu = 3.0)
+        @test occursin("Null value: 3", sprint(show, prep_mu))
+        an_mu = EegFun.analytic_test(prep_mu)
+        @test all(an_mu.stat_matrix.t[1, :] .< an_one.stat_matrix.t[1, :])
+        @test_throws EegFun.EegFunError EegFun.prepare_stats(vcat(c1_list, c2_list); design = :onesample)
+        @test_throws EegFun.EegFunError EegFun.prepare_stats(vcat(c1_list, c2_list); design = :paired, mu = 1.0)
+        @test_throws EegFun.EegFunError EegFun.prepare_stats([diffs[1]]; design = :onesample)
+
+        # Jackknife onesample SE correction & permutation guard
+        jk_diffs = EegFun.jackknife_average(diffs)
+        jk_prep_one = EegFun.prepare_stats(jk_diffs)
+        @test EegFun.analytic_test(jk_prep_one).stat_matrix.t ≈ an_one.stat_matrix.t atol = 1e-10
+        @test_throws EegFun.EegFunError EegFun.permutation_test(jk_prep_one; n_permutations = 10, show_progress = false)
+
+        # Plotting onesample stats
+        @test EegFun.plot_erp_stats(an_one; plot_se = true, plot_tvalues = true, display_plot = false).fig isa Makie.Figure
+        @test EegFun.plot_erp_stats(perm_one; plot_significance = true, display_plot = false).fig isa Makie.Figure
+    end
+
 end # @testset "ERP Statistics"

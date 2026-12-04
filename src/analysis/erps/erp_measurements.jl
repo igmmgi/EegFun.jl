@@ -604,24 +604,6 @@ function _resolve_df_interval_range(df::DataFrame, interval::Interval)::UnitRang
     return s_i:e_i
 end
 
-function _apply_baseline_correction!(dfs::AbstractVector{DataFrame}, baseline_interval::Interval, all_channels::AbstractVector{Symbol})
-    (isnothing(baseline_interval) || isempty(dfs)) && return dfs
-    first_df = first(dfs)
-    eeg_channels = Symbol[ch for ch in all_channels if hasproperty(first_df, ch)]
-    if isempty(eeg_channels)
-        @minimal_warning "No EEG channels found for baseline correction"
-        return dfs
-    end
-    bl_range = _resolve_df_interval_range(first_df, baseline_interval)
-    if !isempty(bl_range)
-        @info "Applying baseline correction to $(length(eeg_channels)) channels using interval: $baseline_interval"
-        _apply_baseline!(dfs, eeg_channels, (first(bl_range), last(bl_range)))
-    else
-        @minimal_warning "No samples found in baseline interval $baseline_interval; skipping baseline correction"
-    end
-    return dfs
-end
-
 @inline function _baseline_window_into!(chan_buf::Vector{Float64}, rc::Vector{Float64}, t_range::UnitRange{Int}, bl_r::UnitRange{Int})
     n_w = length(t_range)
     resize!(chan_buf, n_w)

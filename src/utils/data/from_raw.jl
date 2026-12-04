@@ -1,119 +1,181 @@
 # Conversion of raw BioSemi, BrainVision, EDF, FIF, and XDF recordings to `ContinuousData`.
 
 ######################################
+######### Types & Constants ##########
+######################################
+
+const _IGNORED_ONLINE_REFS = ("ref", "none", "unknown", "avg", "average", "common", "n/a", "bipolar")
+
+######################################
 ########### User Functions ###########
 ######################################
 
 """
-    create_eegfun_data(dat, [layout::Layout])
+    create_eegfun_data(dat, [layout::Layout]; reference_channel = :auto)
 
 Convert raw imported EEG data (`BiosemiData`, `EdfData`, `BrainVisionData`, `FifData`, `FifEpochs`, or `XdfData`)
 into EegFun `ContinuousData`, `EpochData`, or `ErpData` (scaling V/mV channels to μV).
+
+# Keyword Arguments
+- `reference_channel::Union{Nothing,Symbol,AbstractString} = :auto`: Recover an implicit 0.0 μV online recording reference channel omitted from the raw data stream (common in BrainVision `.vhdr` recordings):
+  - `:auto` (default): For `BrainVisionData`, automatically recovers the reference electrode when `[Channel Infos]` names a single common reference channel; does nothing on other formats or when `[Channel Infos]` leaves the reference blank.
+  - `Symbol` or `String` (e.g., `:FCz`, `:TP9`): Explicitly appends a 0.0 μV channel with that label (if not already present in the data), ensures it is present in `layout` (preserving existing layout coordinates when `layout` already includes it), and sets `analysis_info.reference`.
+  - `:none` or `nothing`: Disables online reference channel recovery.
 """
-function create_eegfun_data(dat::BiosemiDataFormat.BiosemiData, layout::Layout)::ContinuousData
+function create_eegfun_data(
+    dat::BiosemiDataFormat.BiosemiData,
+    layout::Layout;
+    reference_channel::Union{Nothing,Symbol,AbstractString} = :auto,
+)::ContinuousData
     @info "Creating EEG DataFrame from Biosemi data"
     srate = Float64(dat.header.sample_rate[1])
-    return ContinuousData(file_name(dat), _create_eegfun_dataframe(dat), copy(layout), srate, AnalysisInfo(sample_rate = srate))
+    df = _create_eegfun_dataframe(dat)
+    lay = copy(layout)
+    info = AnalysisInfo(sample_rate = srate)
+    _attach_online_reference!(df, lay, info, _resolve_online_reference(dat, reference_channel))
+    return ContinuousData(file_name(dat), df, lay, srate, info)
 end
 
-create_eegfun_data(dat::BiosemiDataFormat.BiosemiData) =
-    create_eegfun_data(dat, _create_layout_from_labels(Symbol.(dat.header.channel_labels[1:(end-1)])))
+create_eegfun_data(dat::BiosemiDataFormat.BiosemiData; reference_channel::Union{Nothing,Symbol,AbstractString} = :auto) =
+    create_eegfun_data(
+        dat,
+        _create_layout_from_labels(Symbol.(dat.header.channel_labels[1:(end-1)]));
+        reference_channel = reference_channel,
+    )
 
-function create_eegfun_data(dat::EuropeanDataFormat.EdfData, layout::Layout)::ContinuousData
+function create_eegfun_data(
+    dat::EuropeanDataFormat.EdfData,
+    layout::Layout;
+    reference_channel::Union{Nothing,Symbol,AbstractString} = :auto,
+)::ContinuousData
     @info "Creating EEG DataFrame (*.edf)"
     srate = _edf_primary_srate(dat)
-    return ContinuousData(
-        basename_without_ext(dat.filename),
-        _create_eegfun_dataframe(dat),
-        copy(layout),
-        srate,
-        AnalysisInfo(sample_rate = srate),
-    )
+    df = _create_eegfun_dataframe(dat)
+    lay = copy(layout)
+    info = AnalysisInfo(sample_rate = srate)
+    _attach_online_reference!(df, lay, info, _resolve_online_reference(dat, reference_channel))
+    return ContinuousData(basename_without_ext(dat.filename), df, lay, srate, info)
 end
 
-function create_eegfun_data(dat::EuropeanDataFormat.EdfData)
+function create_eegfun_data(dat::EuropeanDataFormat.EdfData; reference_channel::Union{Nothing,Symbol,AbstractString} = :auto)
     _, ch_labels, _ = _edf_data_channels(dat)
-    return create_eegfun_data(dat, _create_layout_from_labels(ch_labels))
+    return create_eegfun_data(dat, _create_layout_from_labels(ch_labels); reference_channel = reference_channel)
 end
 
-function create_eegfun_data(dat::BrainVisionDataFormat.BrainVisionData, layout::Layout)::ContinuousData
+function create_eegfun_data(
+    dat::BrainVisionDataFormat.BrainVisionData,
+    layout::Layout;
+    reference_channel::Union{Nothing,Symbol,AbstractString} = :auto,
+)::ContinuousData
     @info "Creating EEG DataFrame (*.vhdr/*.vmrk/*.eeg)"
     srate = Float64(dat.header.Fs)
-    return ContinuousData(
-        basename_without_ext(dat.filename),
-        _create_eegfun_dataframe(dat),
-        copy(layout),
-        srate,
-        AnalysisInfo(sample_rate = srate),
-    )
+    df = _create_eegfun_dataframe(dat)
+    lay = copy(layout)
+    info = AnalysisInfo(sample_rate = srate)
+    _attach_online_reference!(df, lay, info, _resolve_online_reference(dat, reference_channel))
+    return ContinuousData(basename_without_ext(dat.filename), df, lay, srate, info)
 end
 
-create_eegfun_data(dat::BrainVisionDataFormat.BrainVisionData) =
-    create_eegfun_data(dat, _create_layout_from_labels(Symbol.(dat.header.label[1:size(dat.data, 2)])))
+create_eegfun_data(dat::BrainVisionDataFormat.BrainVisionData; reference_channel::Union{Nothing,Symbol,AbstractString} = :auto) =
+    create_eegfun_data(
+        dat,
+        _create_layout_from_labels(Symbol.(dat.header.label[1:size(dat.data, 2)]));
+        reference_channel = reference_channel,
+    )
 
-function create_eegfun_data(dat::FunctionalImageFormat.FifData, layout::Layout)::ContinuousData
+function create_eegfun_data(
+    dat::FunctionalImageFormat.FifData,
+    layout::Layout;
+    reference_channel::Union{Nothing,Symbol,AbstractString} = :auto,
+)::ContinuousData
     @info "Creating EEG DataFrame (*.fif)"
     srate = Float64(dat.header.sfreq)
-    return ContinuousData(
-        basename_without_ext(dat.filename),
-        _create_eegfun_dataframe(dat),
-        copy(layout),
-        srate,
-        AnalysisInfo(sample_rate = srate),
-    )
+    df = _create_eegfun_dataframe(dat)
+    lay = copy(layout)
+    info = AnalysisInfo(sample_rate = srate)
+    _attach_online_reference!(df, lay, info, _resolve_online_reference(dat, reference_channel))
+    return ContinuousData(basename_without_ext(dat.filename), df, lay, srate, info)
 end
 
-create_eegfun_data(dat::FunctionalImageFormat.FifData) =
-    create_eegfun_data(dat, _create_layout_from_labels(Symbol[Symbol(ch.ch_name) for ch in dat.header.ch_info if !_is_stim_channel(ch)]))
+create_eegfun_data(dat::FunctionalImageFormat.FifData; reference_channel::Union{Nothing,Symbol,AbstractString} = :auto) =
+    create_eegfun_data(
+        dat,
+        _create_layout_from_labels(Symbol[Symbol(ch.ch_name) for ch in dat.header.ch_info if !_is_stim_channel(ch)]);
+        reference_channel = reference_channel,
+    )
 
-function create_eegfun_data(dat::ExtensibleDataFormat.XdfData, layout::Layout)::ContinuousData
+function create_eegfun_data(
+    dat::ExtensibleDataFormat.XdfData,
+    layout::Layout;
+    reference_channel::Union{Nothing,Symbol,AbstractString} = :auto,
+)::ContinuousData
     @info "Creating EEG DataFrame (*.xdf)"
     df = _create_eegfun_dataframe(dat)
     eeg_streams = [s for s in values(dat.streams) if s.header.type == "EEG"]
     srate = !isempty(eeg_streams) ? _xdf_srate(eeg_streams[1]) : 1.0
-    return ContinuousData(basename_without_ext(dat.filename), df, copy(layout), srate, AnalysisInfo(sample_rate = srate))
+    lay = copy(layout)
+    info = AnalysisInfo(sample_rate = srate)
+    _attach_online_reference!(df, lay, info, _resolve_online_reference(dat, reference_channel))
+    return ContinuousData(basename_without_ext(dat.filename), df, lay, srate, info)
 end
 
-function create_eegfun_data(dat::ExtensibleDataFormat.XdfData)
+function create_eegfun_data(dat::ExtensibleDataFormat.XdfData; reference_channel::Union{Nothing,Symbol,AbstractString} = :auto)
     eeg_streams = [s for s in values(dat.streams) if s.header.type == "EEG"]
     isempty(eeg_streams) && @minimal_error "No EEG stream found in XDF data"
     ch_labels, _ = _xdf_channel_metadata(eeg_streams[1])
-    return create_eegfun_data(dat, _create_layout_from_labels(ch_labels))
+    return create_eegfun_data(dat, _create_layout_from_labels(ch_labels); reference_channel = reference_channel)
 end
 
-function create_eegfun_data(dat::FunctionalImageFormat.FifEpochs, layout::Layout)::Union{EpochData,ErpData,Vector{ErpData}}
+function create_eegfun_data(
+    dat::FunctionalImageFormat.FifEpochs,
+    layout::Layout;
+    reference_channel::Union{Nothing,Symbol,AbstractString} = :auto,
+)::Union{EpochData,ErpData,Vector{ErpData}}
     fname = basename_without_ext(dat.filename)
     dfs = _create_eegfun_epoch_dataframes(dat)
     sfreq = Float64(dat.header.sfreq)
     cond_name = isempty(dat.comments) ? "FIF Epochs" : dat.comments[1]
+    ref_sym = _resolve_online_reference(dat, reference_channel)
+    lay = copy(layout)
 
     if !isempty(dat.nave) && length(dat.nave) == length(dfs) && all(>(1), dat.nave)
         @info "Creating EEG DataFrame (*.fif evoked)"
         for df in dfs
             hasproperty(df, :epoch) && select!(df, Not(:epoch))
         end
-        length(dfs) == 1 &&
-            return ErpData(fname, 1, cond_name, dfs[1], copy(layout), sfreq, AnalysisInfo(sample_rate = sfreq), Int(dat.nave[1]))
+        if length(dfs) == 1
+            info = AnalysisInfo(sample_rate = sfreq)
+            _attach_online_reference!(dfs[1], lay, info, ref_sym)
+            return ErpData(fname, 1, cond_name, dfs[1], lay, sfreq, info, Int(dat.nave[1]))
+        end
+        info_proto = AnalysisInfo(sample_rate = sfreq)
+        _attach_online_reference!(dfs, lay, info_proto, ref_sym)
         return ErpData[
             ErpData(
                 fname,
                 i,
                 i <= length(dat.comments) && !isempty(dat.comments[i]) ? dat.comments[i] : "Condition $i",
                 dfs[i],
-                copy(layout),
+                copy(lay),
                 sfreq,
-                AnalysisInfo(sample_rate = sfreq),
+                AnalysisInfo(sample_rate = sfreq, reference = info_proto.reference),
                 Int(dat.nave[i]),
             ) for i in eachindex(dfs)
         ]
     else
         @info "Creating EEG DataFrame (*.fif epochs)"
-        return EpochData(fname, 1, cond_name, dfs, copy(layout), sfreq, AnalysisInfo(sample_rate = sfreq))
+        info = AnalysisInfo(sample_rate = sfreq)
+        _attach_online_reference!(dfs, lay, info, ref_sym)
+        return EpochData(fname, 1, cond_name, dfs, lay, sfreq, info)
     end
 end
 
-create_eegfun_data(dat::FunctionalImageFormat.FifEpochs) =
-    create_eegfun_data(dat, _create_layout_from_labels(Symbol[Symbol(ch.ch_name) for ch in dat.header.ch_info if !_is_stim_channel(ch)]))
+create_eegfun_data(dat::FunctionalImageFormat.FifEpochs; reference_channel::Union{Nothing,Symbol,AbstractString} = :auto) =
+    create_eegfun_data(
+        dat,
+        _create_layout_from_labels(Symbol[Symbol(ch.ch_name) for ch in dat.header.ch_info if !_is_stim_channel(ch)]);
+        reference_channel = reference_channel,
+    )
 
 """
     download_eegfun_datasets() -> String
@@ -125,6 +187,87 @@ download_eegfun_datasets() = datadep"TutorialDataSets"
 ######################################
 ######### Internal Functions #########
 ######################################
+
+function _normalize_ref_symbol(reference_channel::Union{Nothing,Symbol,AbstractString})::Union{Nothing,Symbol}
+    isnothing(reference_channel) && return nothing
+    s = strip(string(reference_channel))
+    (isempty(s) || lowercase(s) == "none") && return nothing
+    return Symbol(s)
+end
+
+function _resolve_online_reference(dat, reference_channel::Union{Nothing,Symbol,AbstractString})::Union{Nothing,Symbol}
+    sym = _normalize_ref_symbol(reference_channel)
+    sym === :auto && return nothing
+    return sym
+end
+
+function _resolve_online_reference(
+    dat::BrainVisionDataFormat.BrainVisionData,
+    reference_channel::Union{Nothing,Symbol,AbstractString},
+)::Union{Nothing,Symbol}
+    sym = _normalize_ref_symbol(reference_channel)
+    sym !== :auto && return sym
+    (isnothing(dat.header) || isempty(dat.header.reference)) && return nothing
+
+    n_ch = isnothing(dat.data) ? length(dat.header.reference) : min(length(dat.header.reference), size(dat.data, 2))
+    refs = String[]
+    for i = 1:n_ch
+        r = strip(dat.header.reference[i])
+        (isempty(r) || lowercase(r) in _IGNORED_ONLINE_REFS) && continue
+        r in refs || push!(refs, r)
+    end
+    return length(refs) == 1 ? Symbol(refs[1]) : nothing
+end
+
+function _ensure_channel_in_layout!(layout::Layout, ref_sym::Symbol)
+    ref_sym in layout.data[!, :label] && return nothing
+    row = Dict{Symbol,Any}()
+    for col in propertynames(layout.data)
+        T = nonmissingtype(eltype(layout.data[!, col]))
+        if col === :label
+            row[col] = ref_sym
+        elseif col === :z3 && T <: AbstractFloat
+            row[col] = one(T)
+        elseif T <: Number
+            row[col] = zero(T)
+        elseif Missing <: eltype(layout.data[!, col])
+            row[col] = missing
+        else
+            row[col] = ""
+        end
+    end
+    push!(layout.data, row; cols = :subset)
+    if !isnothing(layout.neighbors) && !haskey(layout.neighbors, ref_sym)
+        layout.neighbors[ref_sym] = Neighbors(Symbol[], Float64[], Float64[])
+    end
+    return nothing
+end
+
+function _attach_online_reference!(df::DataFrame, layout::Layout, info::AnalysisInfo, ref_sym::Union{Nothing,Symbol})
+    isnothing(ref_sym) && return nothing
+    if !hasproperty(df, ref_sym)
+        df[!, ref_sym] = zeros(Float64, nrow(df))
+        @info "Added implicit online reference channel :$ref_sym (0.0 μV)"
+    end
+    _ensure_channel_in_layout!(layout, ref_sym)
+    info.reference = ref_sym
+    return nothing
+end
+
+function _attach_online_reference!(dfs::Vector{DataFrame}, layout::Layout, info::AnalysisInfo, ref_sym::Union{Nothing,Symbol})
+    isnothing(ref_sym) && return nothing
+    added = false
+    for df in dfs
+        if !hasproperty(df, ref_sym)
+            df[!, ref_sym] = zeros(Float64, nrow(df))
+            added = true
+        end
+    end
+    added && @info "Added implicit online reference channel :$ref_sym (0.0 μV)"
+    _ensure_channel_in_layout!(layout, ref_sym)
+    info.reference = ref_sym
+    return nothing
+end
 
 function _create_layout_from_labels(labels::Vector{Symbol})::Layout
     n = length(labels)

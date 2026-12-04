@@ -140,6 +140,10 @@ const PARAMETERS = Dict{String,ConfigParameter}(
     "files.input.recursive" => _bool_param("Search subdirectories recursively for raw data files (e.g., BIDS).", false),
     "files.input.layout_file" => _simple_string_param("Electrode layout file name (\"*.csv\")", "biosemi72.csv"),
     "files.input.epoch_condition_file" => _simple_string_param("TOML file that defines the condition epochs.", ""),
+    "files.input.reference_channel" => _simple_string_param(
+        "Implicit online recording reference channel omitted from raw data (\"auto\", \"none\", or a channel name like \"FCz\").",
+        "auto",
+    ),
     "files.output.directory" => _simple_string_param("Directory for processed output files", "./preprocessed_files"),
 
     # Output saving flags

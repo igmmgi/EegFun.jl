@@ -949,4 +949,56 @@ using Random
         @test ncol(df_log2) == 6
     end
 
+    @testset "Chronological :trial, attach_metadata(!), and covariate preservation (A2)" begin
+        n_s = 200
+        fs_a2 = 100
+        trig = zeros(Int, n_s)
+        # Trial 1 at sample 3 (out of bounds for -0.05s = -5 samples!), Trials 2..5 interleaved across conds 1 & 2
+        trig[3] = 10
+        trig[30] = 20
+        trig[70] = 10
+        trig[110] = 20
+        trig[150] = 10
+        df_c = DataFrame(time = collect(0:(n_s-1)) ./ fs_a2, sample = collect(1:n_s), trigger = trig, Cz = randn(n_s), Pz = randn(n_s))
+        lay_c = EegFun.Layout(DataFrame(label = [:Cz, :Pz], inc = [0.0, 30.0], azi = [0.0, 0.0]), nothing, nothing, nothing)
+        cont = EegFun.ContinuousData("sub01", df_c, lay_c, fs_a2, EegFun.AnalysisInfo(sample_rate = fs_a2))
+
+        conds =
+            [EegFun.EpochCondition(name = "c1", trigger_sequences = [[10]]), EegFun.EpochCondition(name = "c2", trigger_sequences = [[20]])]
+        eps = EegFun.extract_epochs(cont, conds, (-0.05, 0.1))
+
+        # Trial 1 (sample 3) was skipped out-of-bounds, yet chronological trial numbers 2..5 stay aligned with 5-row behavioral log!
+        @test [df[1, :trial] for df in eps[1].data] == [3, 5]
+        @test [df[1, :trial] for df in eps[2].data] == [2, 4]
+
+        # Positional join (no :trial column in behavioral CSV — matched via 1-based :trial index!)
+        beh_pos = DataFrame(rt = [0.41, 0.52, 0.63, 0.48, 0.59], item_id = ["w1", "w2", "w3", "w4", "w5"], accuracy = [1, 1, 0, 1, 1])
+        eps_with_meta = EegFun.attach_metadata(eps, beh_pos)
+        @test !hasproperty(eps[1].data[1], :rt) # non-mutating copy
+        @test [df[1, :rt] for df in eps_with_meta[1].data] == [0.63, 0.59]
+        @test [df[1, :item_id] for df in eps_with_meta[2].data] == ["w2", "w4"]
+
+        # Keyed join on :trial (even with missing rows)
+        beh_keyed = DataFrame(trial = [2, 3, 5], congruency = ["cong", "incong", "cong"], custom_score = [1.5, 2.5, 3.5])
+        EegFun.attach_metadata!(eps_with_meta, beh_keyed; on = :trial)
+        @test eps_with_meta[1].data[1][1, :congruency] == "incong"
+        @test ismissing(eps_with_meta[2].data[2][1, :congruency])
+
+        # Subset (include_extra = false) preserves :trial and all behavioral covariates
+        sub_eps = EegFun.subset(eps_with_meta; channel_selection = EegFun.channels([:Cz]))
+        @test Set([:trial, :rt, :item_id, :accuracy, :congruency, :custom_score]) ⊆ Set(EegFun.meta_labels(sub_eps[1]))
+        @test EegFun.channel_labels(sub_eps[1]) == [:Cz]
+        @test hasproperty(sub_eps[1].data[1], :rt) && hasproperty(sub_eps[1].data[1], :item_id)
+
+        # average_epochs excludes behavioral covariates (:rt, :accuracy, :custom_score, :trial) from EEG channels
+        erps_avg = EegFun.average_epochs(eps_with_meta)
+        @test EegFun.channel_labels(erps_avg[1]) == [:Cz, :Pz]
+        @test isempty(intersect(propertynames(erps_avg[1].data), [:rt, :accuracy, :custom_score, :trial]))
+
+        # erp_measurements(epochs) carries :trial and covariates into single-trial output table
+        meas_ep = EegFun.erp_measurements(eps_with_meta, "mean_amplitude"; analysis_interval = (0.0, 0.1))
+        @test hasproperty(meas_ep.data, :trial) && hasproperty(meas_ep.data, :rt) && hasproperty(meas_ep.data, :item_id)
+        @test nrow(meas_ep.data) == 4
+    end
+
 end

@@ -88,7 +88,7 @@ end
 Statistical design, degrees of freedom, significance threshold, tail, and multiple-comparison metadata.
 
 # Fields
-- `type::Symbol`: Test design (`:paired`, `:independent`, or `:LMM`)
+- `type::Symbol`: Test design (`:paired`, `:independent`, `:onesample`, or `:LMM`)
 - `df::Float64`: Degrees of freedom
 - `alpha::Float64`: Family-wise or point-wise significance threshold
 - `tail::Symbol`: Alternative hypothesis tail (`:both`, `:left`, or `:right`)
@@ -321,8 +321,12 @@ function Base.show(io::IO, data::StatisticalData)
     println(io, "├─ Design: $(data.analysis.design)")
     println(io, "├─ Condition 1 ($(d1.condition_name)): $n_p1 participants")
     println(io, "│  └─ $(n_channels(d1)) channels, $(_range_str(d1.data[!, :time], "s")), $(d1.sample_rate) Hz")
-    println(io, "├─ Condition 2 ($(d2.condition_name)): $n_p2 participants")
-    println(io, "│  └─ $(n_channels(d2)) channels, $(_range_str(d2.data[!, :time], "s")), $(d2.sample_rate) Hz")
+    if data.analysis.design == :onesample
+        println(io, "├─ Null value: $(d2.condition_name)")
+    else
+        println(io, "├─ Condition 2 ($(d2.condition_name)): $n_p2 participants")
+        println(io, "│  └─ $(n_channels(d2)) channels, $(_range_str(d2.data[!, :time], "s")), $(d2.sample_rate) Hz")
+    end
     println(io, "├─ Analysis time points: $(_range_str(data.analysis.time_points, "s"))")
     println(io, "└─ Analysis dimensions: $(size(data.analysis.data[1])) (participants × electrodes × time)")
 end

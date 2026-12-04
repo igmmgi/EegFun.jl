@@ -1,29 +1,25 @@
 # Time-frequency (4D: participants × electrodes × frequencies × time) statistical preparation and helpers.
 
 ######################################
-######### Types & Constants ##########
-######################################
-
-const _compute_critical_t_values_tf = _compute_critical_t_values
-
-######################################
 ########### User Functions ###########
 ######################################
 
 """
-    prepare_stats(tfs::AbstractVector{<:TimeFreqData}; design = :paired, condition_selection = conditions(), channel_selection = channels(), frequency_selection = nothing, interval_selection = nothing, baseline_interval = nothing, baseline_method = :db, analysis_interval = nothing)
+    prepare_stats(tfs::AbstractVector{<:TimeFreqData}; design = nothing, mu::Real = 0.0, condition_selection = conditions(), channel_selection = channels(), frequency_selection = nothing, interval_selection = nothing, baseline_interval = nothing, baseline_method = :db, analysis_interval = nothing)
 
-Prepare `TimeFreqData` for comparing two conditions in statistical tests.
+Prepare `TimeFreqData` for statistical testing (`permutation_test` and `analytic_test`).
 
-Organizes `TimeFreqData` power values into `participant × electrode × frequency × time` arrays,
-computes grand averages over the display interval, and optionally applies baseline normalization and an `analysis_interval`.
+Supports two-condition comparisons (`design = :paired` or `:independent`) and one-sample tests against `mu`
+(`design = :onesample`, e.g. for dB-baselined single-condition TF maps). When `design` is `nothing`, `:onesample`
+is inferred if 1 condition is selected and `:paired` if 2 conditions are selected.
 
 # Returns
 - `TFStatisticalData`: Prepared data structure ready for statistical testing
 """
 function prepare_stats(
     tfs::AbstractVector{<:TimeFreqData};
-    design::Symbol = :paired,
+    design::Union{Symbol,Nothing} = nothing,
+    mu::Real = 0.0,
     condition_selection = conditions(),
     channel_selection = channels(),
     frequency_selection::Interval = nothing,
@@ -32,7 +28,8 @@ function prepare_stats(
     baseline_method::Union{Symbol,Nothing} = nothing,
     analysis_interval::Interval = nothing,
 )
-    condition1, condition2, selected_cond_nums = _select_two_conditions(tfs, design, condition_selection, "TF data")
+    eff_design, condition1, condition2, selected_cond_nums = _select_stats_conditions(tfs, design, mu, condition_selection, "TF data")
+    mu_f = Float64(mu)
 
     ref_tf = condition1[1]
     all_electrodes = channel_labels(ref_tf)
@@ -51,10 +48,12 @@ function prepare_stats(
         for tf in condition1
             _check_tf_not_baselined(tf.baseline)
         end
-        for tf in condition2
-            _check_tf_not_baselined(tf.baseline)
+        if !isnothing(condition2)
+            for tf in condition2
+                _check_tf_not_baselined(tf.baseline)
+            end
         end
-        is_itc_data = all(_is_itc, condition1) && all(_is_itc, condition2)
+        is_itc_data = all(_is_itc, condition1) && (isnothing(condition2) || all(_is_itc, condition2))
         eff_method = isnothing(baseline_method) ? (is_itc_data ? :absolute : :db) : baseline_method
         _validate_tf_baseline_method(eff_method)
         if is_itc_data && eff_method ∉ (:absolute, :zscore)
@@ -65,14 +64,19 @@ function prepare_stats(
         base_range = b_start:b_end
 
         full_data1 = _baseline_tf_4d!(_extract_tf_array(condition1, electrodes, frequencies, all_times), base_range, eff_method)
-        full_data2 = _baseline_tf_4d!(_extract_tf_array(condition2, electrodes, frequencies, all_times), base_range, eff_method)
-
         display_data1 = isnothing(time_mask) ? full_data1 : full_data1[:, :, :, time_mask]
-        display_data2 = isnothing(time_mask) ? full_data2 : full_data2[:, :, :, time_mask]
+        if eff_design == :onesample
+            display_data2 = fill(mu_f, size(display_data1))
+        else
+            full_data2 = _baseline_tf_4d!(_extract_tf_array(condition2, electrodes, frequencies, all_times), base_range, eff_method)
+            display_data2 = isnothing(time_mask) ? full_data2 : full_data2[:, :, :, time_mask]
+        end
         bl_info = BaselineInfo(method = eff_method, window = bl_tuple)
     else
         display_data1 = _extract_tf_array(condition1, electrodes, frequencies, display_times)
-        display_data2 = _extract_tf_array(condition2, electrodes, frequencies, display_times)
+        display_data2 =
+            eff_design == :onesample ? fill(mu_f, size(display_data1)) :
+            _extract_tf_array(condition2, electrodes, frequencies, display_times)
         bl_info = ref_tf.baseline
     end
 
@@ -85,26 +89,40 @@ function prepare_stats(
         selected_cond_nums[1];
         baseline = bl_info,
     )
-    condition2_avg = _create_tf_grand_average(
-        condition2[1],
-        display_data2,
-        electrodes,
-        frequencies,
-        display_times,
-        selected_cond_nums[2];
-        baseline = bl_info,
-    )
+    condition2_avg = if eff_design == :onesample
+        _create_tf_grand_average(
+            condition1[1],
+            display_data2,
+            electrodes,
+            frequencies,
+            display_times,
+            0;
+            baseline = bl_info,
+            file = "null",
+            condition_name = _format_null_label(mu_f),
+        )
+    else
+        _create_tf_grand_average(
+            condition2[1],
+            display_data2,
+            electrodes,
+            frequencies,
+            display_times,
+            selected_cond_nums[2];
+            baseline = bl_info,
+        )
+    end
 
     data1 = isnothing(analysis_mask) ? display_data1 : display_data1[:, :, :, analysis_mask]
     data2 = isnothing(analysis_mask) ? display_data2 : display_data2[:, :, :, analysis_mask]
 
-    return TFStatisticalData([condition1_avg, condition2_avg], TFAnalysisData(design, [data1, data2], frequencies, time_points))
+    return TFStatisticalData([condition1_avg, condition2_avg], TFAnalysisData(eff_design, [data1, data2], frequencies, time_points))
 end
 
 function prepare_stats(
     ::Type{TimeFreqData},
     file_pattern::String,
-    design::Symbol;
+    design::Union{Symbol,Nothing} = nothing;
     input_dir::String = pwd(),
     participant_selection = participants(),
     kwargs...,
@@ -227,6 +245,8 @@ function _create_tf_grand_average(
     time_points::Vector{Float64},
     cond_num::Int;
     baseline::Union{BaselineInfo,Nothing} = ref_tf.baseline,
+    file::String = "grand_average",
+    condition_name::String = ref_tf.condition_name,
 )
     n_p, _, n_freqs, n_time = size(data_4d)
     n_rows = n_freqs * n_time
@@ -257,9 +277,9 @@ function _create_tf_grand_average(
         electrodes == ref_tf.layout.data.label ? copy(ref_tf.layout) :
         subset_layout(ref_tf.layout; channel_selection = channels(electrodes))
     return TimeFreqData(
-        "grand_average",
+        file,
         cond_num,
-        ref_tf.condition_name,
+        condition_name,
         power_df,
         phase_df,
         sub_layout,

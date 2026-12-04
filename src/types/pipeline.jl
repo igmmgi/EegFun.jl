@@ -221,6 +221,7 @@ Pipeline input directory, file pattern, layout file, and epoch condition file se
 - `recursive::Bool = false`: Whether to search subdirectories recursively
 - `layout_file::String = "biosemi72.csv"`: Electrode layout filename or path
 - `epoch_condition_file::String = ""`: Path to TOML/Julia epoch condition definition file
+- `reference_channel::Union{Nothing,Symbol} = :auto`: Implicit online recording reference channel omitted from raw data (`:auto`, `:none`, `nothing`, or a channel label such as `:FCz`)
 """
 @kwdef struct InputFilesConfig <: _AbstractPipelineConfig
     directory::String = "."
@@ -228,6 +229,7 @@ Pipeline input directory, file pattern, layout file, and epoch condition file se
     recursive::Bool = false
     layout_file::String = "biosemi72.csv"
     epoch_condition_file::String = ""
+    reference_channel::Union{Nothing,Symbol} = :auto
 end
 
 """
@@ -339,6 +341,13 @@ _coerce_value(::Type{Float64}, val) = val isa Float64 ? val : Float64(val)
 _coerce_value(::Type{Union{Nothing,Int}}, val) = isnothing(val) ? nothing : Int(val)
 
 _coerce_value(::Type{Union{Nothing,Float64}}, val) = isnothing(val) ? nothing : Float64(val)
+
+function _coerce_value(::Type{Union{Nothing,Symbol}}, val)
+    isnothing(val) && return nothing
+    s = strip(string(val))
+    isempty(s) && return nothing
+    return Symbol(s)
+end
 
 _coerce_value(::Type{Union{Symbol,Vector{Symbol}}}, val) = val isa AbstractVector ? Symbol[Symbol(x) for x in val] : Symbol(val)
 

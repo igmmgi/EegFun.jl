@@ -92,7 +92,7 @@ end
 ######################################
 
 function _draw_permutation_plan(rng::AbstractRNG, design::Symbol, n_A::Int, n_B::Int, n_permutations::Int)
-    if design == :paired
+    if _is_paired_like(design)
         return rand(rng, Bool, n_A, n_permutations)
     elseif design == :independent
         n_total = n_A + n_B
@@ -104,7 +104,7 @@ function _draw_permutation_plan(rng::AbstractRNG, design::Symbol, n_A::Int, n_B:
         end
         return plan
     end
-    @minimal_error("Unknown design: $design (expected :paired or :independent)")
+    @minimal_error("Unknown design: $design (expected :paired, :independent, or :onesample)")
 end
 
 _draw_permutation_plan(rng::AbstractRNG, prepared, n_permutations::Int) = _draw_permutation_plan(
@@ -141,7 +141,7 @@ function _shuffle_labels!(
     n_A = size(data1, 1)
     n_B = size(data2, 1)
 
-    if design == :paired
+    if _is_paired_like(design)
         copyto!(shuffled_A, data1)
         copyto!(shuffled_B, data2)
         A_mat = reshape(shuffled_A, n_A, n_features)
@@ -253,7 +253,7 @@ function _build_perm_source(data1::AbstractArray{Float64,M}, data2::AbstractArra
     n_voxels = div(length(data1), n_A)
     d1 = reshape(data1, n_A, n_voxels)
     d2 = reshape(data2, n_B, n_voxels)
-    if design == :paired
+    if _is_paired_like(design)
         D = Matrix{Float64}(undef, n_A, n_voxels)
         @inbounds for v = 1:n_voxels
             @simd for p = 1:n_A
@@ -292,7 +292,7 @@ function _collect_perm_t_generic(
     out = Array{Float64,M}(undef, grid_dims..., n_permutations)
     out_flat = reshape(out, n_voxels, n_permutations)
     src = _build_perm_source(data1, data2, design)
-    paired = design == :paired
+    paired = _is_paired_like(design)
     completed = _start_permutation_progress(show_progress, n_permutations, desc)
 
     _foreach_chunk(n_permutations) do perm_range
@@ -391,7 +391,7 @@ function _collect_permutation_t_matrices_gpu(prepared::StatisticalData, plan::Ab
     n_features = n_electrodes * n_time
     backend = gpu_backend()
 
-    if prepared.analysis.design == :paired
+    if _is_paired_like(prepared.analysis.design)
         n_participants = size(prepared.analysis.data[1], 1)
         D_cpu = _build_perm_source(prepared.analysis.data[1], prepared.analysis.data[2], :paired)
         D_gpu = _gpu_array(Float32.(D_cpu))
@@ -463,7 +463,7 @@ function _run_permutations_nd(
     permutation_max_positive = zeros(Float64, n_permutations)
     permutation_max_negative = zeros(Float64, n_permutations)
 
-    paired = design == :paired
+    paired = _is_paired_like(design)
     n_A = size(data1, 1)
     n_B = size(data2, 1)
     grid_dims = Base.tail(size(data1))
@@ -560,7 +560,7 @@ function _stream_nonparametric_threshold_common_tf(
     n_permutations = size(plan, 2)
     data1, data2 = prepared.analysis.data[1], prepared.analysis.data[2]
     design = prepared.analysis.design
-    paired = design == :paired
+    paired = _is_paired_like(design)
     n_A, n_electrodes, n_freqs, n_time = size(data1)
     n_B = size(data2, 1)
     n_voxels = n_electrodes * n_freqs * n_time
@@ -587,7 +587,7 @@ function _stream_nonparametric_threshold_common_tf(
         end
     end
 
-    return _compute_nonparametric_threshold_common_tf(pooled, alpha, tail)
+    return _compute_nonparametric_threshold_common(pooled, alpha, tail)
 end
 
 function _stream_nonparametric_threshold_individual_tf(
@@ -612,7 +612,7 @@ function _stream_nonparametric_threshold_individual_tf(
             plan,
             show_progress && e == 1,
         )
-        tp_e, tn_e = _compute_nonparametric_threshold_individual_tf(perm_e, alpha, tail)
+        tp_e, tn_e = _compute_nonparametric_threshold_individual(perm_e, alpha, tail)
         thresholds_pos[e:e, :, :] .= tp_e
         thresholds_neg[e:e, :, :] .= tn_e
     end

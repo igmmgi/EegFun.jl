@@ -48,7 +48,7 @@ $(_generate_kwargs_doc(PLOT_ERP_KWARGS))
 function plot_erp_stats(
     result::StatsResult;
     layout::Union{Symbol,PlotLayout} = :single,
-    condition_selection = conditions(),
+    condition_selection = nothing,
     channel_selection = channels(),
     channel_plot_order::Union{Nothing,AbstractVector} = nothing,
     plot_erp::Bool = true,
@@ -120,10 +120,10 @@ function plot_erp_stats(
 
     cond_indices = if !plot_erp
         Int[]
-    elseif result.test_info.type === :LMM && condition_selection isa AllSelection
+    elseif result.test_info.type in (:LMM, :onesample) && isnothing(condition_selection)
         Int[1]
     else
-        get_selected_conditions(result.data, condition_selection)
+        get_selected_conditions(result.data, something(condition_selection, conditions()))
     end
     elec_index_map = Dict{Symbol,Int}(ch => i for (i, ch) in enumerate(all_electrodes))
 

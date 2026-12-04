@@ -171,7 +171,11 @@ function Base.show(io::IO, data::TFStatisticalData)
     println(io, "TFStatisticalData")
     println(io, "├─ Design: $(data.analysis.design)")
     println(io, "├─ Condition 1 ($(data.data[1].condition_name)): $n_p1 participants")
-    println(io, "├─ Condition 2 ($(data.data[2].condition_name)): $n_p2 participants")
+    if data.analysis.design == :onesample
+        println(io, "├─ Null value: $(data.data[2].condition_name)")
+    else
+        println(io, "├─ Condition 2 ($(data.data[2].condition_name)): $n_p2 participants")
+    end
     println(io, "├─ Frequencies: $(_range_str(data.analysis.frequencies, "Hz")) ($n_freqs bins)")
     println(io, "├─ Time points: $(_range_str(data.analysis.time_points, "s"))")
     println(io, "└─ Analysis dimensions: $n_p1 × $n_elec × $n_freqs × $n_time (participants × electrodes × freqs × time)")

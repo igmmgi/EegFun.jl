@@ -62,6 +62,60 @@ using DataFrames
         t_col, ti_col = EegFun._extract_triggers_from_markers([m0, m5], 10)
         @test t_col[5] == 10
         @test ti_col[5] == "S 10"
+
+        # Online reference channel recovery (`reference_channel` kwarg & `:auto` header detection)
+        @test dat.analysis_info.reference == :none
+        @test :TP9 ∉ EegFun.channel_labels(dat)
+
+        # 1. Explicit `reference_channel = :TP9` when `.vhdr` leaves `[Channel Infos]` reference blank
+        dat_tp9 = EegFun.create_eegfun_data(result; reference_channel = :TP9)
+        @test :TP9 in EegFun.channel_labels(dat_tp9)
+        @test dat_tp9.analysis_info.reference == :TP9
+        @test all(iszero, dat_tp9.data.TP9)
+        orig_fp1 = copy(dat.data.FP1)
+        orig_reref = copy(dat.data.ReRef)
+        EegFun.rereference!(dat_tp9, [:TP9, :ReRef])
+        @test isapprox(dat_tp9.data.FP1, orig_fp1 .- 0.5 .* orig_reref; atol = 1e-10)
+        @test isapprox(dat_tp9.data.TP9, -0.5 .* orig_reref; atol = 1e-10)
+        @test isapprox(dat_tp9.data.ReRef, 0.5 .* orig_reref; atol = 1e-10)
+
+        # 2. Preserves layout coordinates when `layout` already contains the omitted reference channel
+        orig_labels = Symbol.(result.header.label[1:size(result.data, 2)])
+        lay_df = DataFrame(
+            label = vcat(orig_labels, :TP9),
+            inc = vcat(zeros(length(orig_labels)), 108.0),
+            azi = vcat(zeros(length(orig_labels)), 162.0),
+        )
+        lay_with_tp9 = EegFun.Layout(lay_df, nothing, nothing, nothing)
+        dat_lay = EegFun.create_eegfun_data(result, lay_with_tp9; reference_channel = "TP9")
+        @test isempty(setdiff(lay_with_tp9.data.label, EegFun.channel_labels(dat_lay)))
+        tp9_row = findfirst(==(:TP9), dat_lay.layout.data.label)
+        @test (dat_lay.layout.data.inc[tp9_row], dat_lay.layout.data.azi[tp9_row]) == (108.0, 162.0)
+
+        # 3. `:auto` recovery when BrainVision `[Channel Infos]` names a single online reference
+        hdr_orig = result.header
+        hdr_with_ref = EegFun.BrainVisionDataFormat.BrainVisionHeader(
+            [
+                f == :reference ? vcat(fill("RefZ", length(orig_labels) - 1), [""]) : getfield(hdr_orig, f) for
+                f in fieldnames(typeof(hdr_orig))
+            ]...,
+        )
+        bv_with_ref = EegFun.BrainVisionDataFormat.BrainVisionData(result.filename, hdr_with_ref, result.data, result.markers)
+        dat_auto = EegFun.create_eegfun_data(bv_with_ref)
+        @test :RefZ in EegFun.channel_labels(dat_auto)
+        @test dat_auto.analysis_info.reference == :RefZ
+        @test all(iszero, dat_auto.data.RefZ)
+        EegFun.rereference!(dat_auto, :avg)
+        ch_mat = Matrix(dat_auto.data[!, EegFun.channel_labels(dat_auto)])
+        @test maximum(abs, sum(ch_mat; dims = 2)) < 1e-9
+        @test maximum(abs, dat_auto.data.RefZ) > 0.0
+
+        # `:none` / `nothing` disables auto-recovery
+        dat_no_auto = EegFun.create_eegfun_data(bv_with_ref; reference_channel = :none)
+        @test :RefZ ∉ EegFun.channel_labels(dat_no_auto)
+        @test dat_no_auto.analysis_info.reference == :none
+        dat_nothing = EegFun.create_eegfun_data(bv_with_ref; reference_channel = nothing)
+        @test :RefZ ∉ EegFun.channel_labels(dat_nothing)
     end
 
     @testset "EDF Import" begin

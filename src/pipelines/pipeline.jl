@@ -210,7 +210,7 @@ function _pipeline_process_file!(
     setup_logging(joinpath(output_directory, "$(basename_without_ext(data_file))_log.txt"); log_level = log_level)
 
     @info section("Raw Data")
-    dat = create_eegfun_data(read_raw_data(data_file), layout)
+    dat = create_eegfun_data(read_raw_data(data_file), layout; reference_channel = files_cfg.input.reference_channel)
 
     missing_channels = setdiff(layout.data.label, channel_labels(dat))
     !isempty(missing_channels) && @minimal_error "Data file is missing channels defined in layout: $(join(missing_channels, ", "))"
@@ -444,9 +444,11 @@ function _pipeline_continuous_artifacts!(dat::ContinuousData, preprocess_cfg::Pr
     @info section("Artifact Detection: Continuous Data")
 
     @info subsection("Channel Summary")
-    summary_whole = channel_summary(dat)
+    active_ref = dat.analysis_info.reference
+    metric_channels = (active_ref != :none && active_ref in channel_labels(dat)) ? channels_not(active_ref) : channels()
+    summary_whole = channel_summary(dat; channel_selection = metric_channels)
     log_pretty_table(summary_whole; title = "Channel Summary (whole dataset)")
-    summary_epoch = channel_summary(dat; sample_selection = samples(:epoch_interval))
+    summary_epoch = channel_summary(dat; sample_selection = samples(:epoch_interval), channel_selection = metric_channels)
     log_pretty_table(summary_epoch; title = "Channel Summary (epoch interval)")
 
     @info subsection("Artifact Detection (extreme values)")
@@ -466,9 +468,9 @@ function _pipeline_continuous_artifacts!(dat::ContinuousData, preprocess_cfg::Pr
     )
 
     @info subsection("Bad Channel Detection using Channel Joint Probability + Z-Score Variance")
-    cjp_whole = channel_joint_probability(dat)
+    cjp_whole = channel_joint_probability(dat; channel_selection = metric_channels)
     log_pretty_table(cjp_whole; title = "Channel Joint Probability (whole dataset)")
-    cjp_epoch = channel_joint_probability(dat; sample_selection = samples(:epoch_interval))
+    cjp_epoch = channel_joint_probability(dat; sample_selection = samples(:epoch_interval), channel_selection = metric_channels)
     log_pretty_table(cjp_epoch; title = "Channel Joint Probability (epoch interval)")
 
     @info subsubsection("Bad Channels")

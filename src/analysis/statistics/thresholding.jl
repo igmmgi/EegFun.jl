@@ -186,9 +186,3 @@ function _threshold_t_matrix_nonparametric(
     _threshold_t_matrix_nonparametric!(mask_positive, mask_negative, t_matrix, thresholds_positive, thresholds_negative, tail)
     return mask_positive, mask_negative
 end
-
-const _threshold_t_matrix_parametric_tf! = _threshold_t_matrix_parametric!
-const _threshold_t_matrix_parametric_tf = _threshold_t_matrix_parametric
-const _compute_nonparametric_threshold_common_tf = _compute_nonparametric_threshold_common
-const _compute_nonparametric_threshold_individual_tf = _compute_nonparametric_threshold_individual
-const _threshold_t_matrix_nonparametric_tf! = _threshold_t_matrix_nonparametric!

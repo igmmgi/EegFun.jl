@@ -6,8 +6,6 @@
 
 const _VALID_THRESHOLD_METHODS = (:parametric, :nonparametric_common, :nonparametric_individual)
 
-const _compute_tf_cluster_pvalues = _compute_cluster_pvalues
-
 ######################################
 ########### User Functions ###########
 ######################################

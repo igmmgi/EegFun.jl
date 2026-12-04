@@ -74,8 +74,6 @@ function _prefilter_mask_by_neighbors!(mask::BitArray{N}, spatial_connectivity::
     return nothing
 end
 
-const _prefilter_mask_by_neighbors_tf! = _prefilter_mask_by_neighbors!
-
 function _prefilter_mask_by_neighbors(mask::BitArray{N}, spatial_connectivity::SparseMatrixCSC{Bool}, min_num_neighbors::Int) where {N}
     min_num_neighbors <= 0 && return mask
     filtered_mask = copy(mask)
@@ -311,12 +309,6 @@ function _compute_cluster_statistics(
     return return_clusters ? (updated_clusters, cluster_stats) : cluster_stats
 end
 
-_compute_cluster_statistics_tf(clusters::Vector{TFCluster}, t_matrix::AbstractArray{<:AbstractFloat,3}, return_clusters::Bool = true) =
-    _compute_cluster_statistics(clusters, t_matrix; return_clusters = return_clusters)
-
-_compute_cluster_statistics_tf(clusters::Vector{TFCluster}, t_matrix::AbstractArray{<:AbstractFloat,3}, ::Vector{Symbol}) =
-    _compute_cluster_statistics(clusters, t_matrix; return_clusters = true)
-
 # === PERMUTATION CLUSTER STATISTIC (N-D) ===
 @inline function _enqueue_nd!(
     ci::CartesianIndex{N},
@@ -427,8 +419,6 @@ _max_cluster_stat(
     kwargs...,
 ) where {N} =
     _max_cluster_stat(mask, t_matrix, spatial_connectivity, cluster_type, labels_buf, reinterpret(CartesianIndex{N}, queue_buf); kwargs...)
-
-const _max_cluster_stat_tf = _max_cluster_stat
 
 # === THRESHOLD-FREE CLUSTER ENHANCEMENT (TFCE) ===
 function _accumulate_tfce_polarity!(

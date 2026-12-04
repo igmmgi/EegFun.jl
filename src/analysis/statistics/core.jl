@@ -5,30 +5,32 @@
 ######################################
 
 """
-    prepare_stats(erps::AbstractVector{<:ErpData}; design::Symbol = :paired, condition_selection = conditions(), channel_selection = channels(), interval_selection::Interval = times(), baseline_interval::Interval = nothing, analysis_interval::Interval = times())
+    prepare_stats(erps::AbstractVector{<:ErpData}; design = nothing, mu::Real = 0.0, condition_selection = conditions(), channel_selection = channels(), interval_selection::Interval = times(), baseline_interval::Interval = nothing, analysis_interval::Interval = times())
 
-Prepare `ErpData` for comparing two conditions in statistical tests (permutation and analytic tests).
+Prepare `ErpData` for statistical testing (`permutation_test` and `analytic_test`).
 
-Organizes `ErpData` into `participant × electrode × time` arrays, computes grand averages and
-standard errors over the display interval, and optionally narrows the statistical testing window via `analysis_interval`.
+Supports two-condition comparisons (`design = :paired` or `:independent`) and one-sample tests against `mu`
+(`design = :onesample`, e.g. for `lrp` or `condition_difference` waves). When `design` is `nothing`, `:onesample`
+is inferred if 1 condition is selected and `:paired` if 2 conditions are selected.
 
 # Returns
 - `StatisticalData`: Prepared data structure ready for statistical testing
 """
 function prepare_stats(
     erps::AbstractVector{<:ErpData};
-    design::Symbol = :paired,
+    design::Union{Symbol,Nothing} = nothing,
+    mu::Real = 0.0,
     condition_selection = conditions(),
     channel_selection = channels(),
     interval_selection::Interval = times(),
     baseline_interval::Interval = nothing,
     analysis_interval::Interval = times(),
 )
-    condition1, condition2, selected_cond_nums = _select_two_conditions(erps, design, condition_selection, "ERPs")
+    eff_design, condition1, condition2, selected_cond_nums = _select_stats_conditions(erps, design, mu, condition_selection, "ERPs")
+    mu_f = Float64(mu)
 
     sample_sel = _interval_to_samples(interval_selection)
     ref1 = subset(condition1[1]; channel_selection = channel_selection, sample_selection = sample_sel)
-    ref2 = subset(condition2[1]; channel_selection = channel_selection, sample_selection = sample_sel)
 
     display_electrodes = channel_labels(ref1)
     display_rows = findall(_to_sample_func(sample_sel)(condition1[1].data))
@@ -37,19 +39,36 @@ function prepare_stats(
     bl_range = isnothing(baseline_interval) ? nothing : _validate_baseline_interval(condition1[1], baseline_interval)
 
     cond1_stacked = _extract_baselined_erp_array(condition1, display_electrodes, display_rows, bl_range)
-    cond2_stacked = _extract_baselined_erp_array(condition2, display_electrodes, display_rows, bl_range)
-
-    is_jk = all(_is_jackknife_subaverage, condition1) && all(_is_jackknife_subaverage, condition2)
-    epochs1 = sum(erp.n_epochs for erp in condition1)
-    epochs2 = sum(erp.n_epochs for erp in condition2)
-    if is_jk
-        epochs1 = div(epochs1, max(1, length(condition1) - 1))
-        epochs2 = div(epochs2, max(1, length(condition2) - 1))
+    if eff_design == :onesample
+        cond2_stacked = fill(mu_f, size(cond1_stacked))
+        is_jk = all(_is_jackknife_subaverage, condition1)
+        epochs1 = sum(erp.n_epochs for erp in condition1)
+        is_jk && (epochs1 = div(epochs1, max(1, length(condition1) - 1)))
+        condition1_avg =
+            _grand_avg_from_stacked!(ref1, cond1_stacked, display_electrodes, selected_cond_nums[1], epochs1; is_jackknife = is_jk)
+        df_null = DataFrame(:time => copy(condition1_avg.data[!, :time]))
+        for el in display_electrodes
+            df_null[!, el] = fill(mu_f, nrow(df_null))
+        end
+        condition2_avg =
+            ErpData("null", 0, _format_null_label(mu_f), df_null, copy(ref1.layout), ref1.sample_rate, copy(ref1.analysis_info), epochs1)
+    else
+        ref2 = subset(condition2[1]; channel_selection = channel_selection, sample_selection = sample_sel)
+        cond2_stacked = _extract_baselined_erp_array(condition2, display_electrodes, display_rows, bl_range)
+        is_jk = all(_is_jackknife_subaverage, condition1) && all(_is_jackknife_subaverage, condition2)
+        epochs1 = sum(erp.n_epochs for erp in condition1)
+        epochs2 = sum(erp.n_epochs for erp in condition2)
+        if is_jk
+            epochs1 = div(epochs1, max(1, length(condition1) - 1))
+            epochs2 = div(epochs2, max(1, length(condition2) - 1))
+        end
+        condition1_avg =
+            _grand_avg_from_stacked!(ref1, cond1_stacked, display_electrodes, selected_cond_nums[1], epochs1; is_jackknife = is_jk)
+        condition2_avg =
+            _grand_avg_from_stacked!(ref2, cond2_stacked, display_electrodes, selected_cond_nums[2], epochs2; is_jackknife = is_jk)
     end
-    condition1_avg = _grand_avg_from_stacked!(ref1, cond1_stacked, display_electrodes, selected_cond_nums[1], epochs1; is_jackknife = is_jk)
-    condition2_avg = _grand_avg_from_stacked!(ref2, cond2_stacked, display_electrodes, selected_cond_nums[2], epochs2; is_jackknife = is_jk)
 
-    se_cond1, se_cond2, se_diff = _compute_display_se(cond1_stacked, cond2_stacked, design; is_jackknife = is_jk)
+    se_cond1, se_cond2, se_diff = _compute_display_se(cond1_stacked, cond2_stacked, eff_design; is_jackknife = is_jk)
 
     if isnothing(analysis_interval) || analysis_interval isa AllSelection
         time_points = copy(condition1_avg.data[!, :time])
@@ -65,7 +84,7 @@ function prepare_stats(
 
     return StatisticalData(
         [condition1_avg, condition2_avg],
-        AnalysisData(design, [condition1_array, condition2_array], time_points),
+        AnalysisData(eff_design, [condition1_array, condition2_array], time_points),
         se_cond1,
         se_cond2,
         se_diff,
@@ -73,11 +92,17 @@ function prepare_stats(
 end
 
 """
-    prepare_stats(file_pattern::String, design::Symbol; input_dir::String = pwd(), participant_selection = participants(), kwargs...) -> Union{StatisticalData,TimeFreqStatisticalData}
+    prepare_stats(file_pattern::String, design = nothing; input_dir::String = pwd(), participant_selection = participants(), kwargs...) -> Union{StatisticalData,TFStatisticalData}
 
 Load ERP or time-frequency `.jld2` files matching `file_pattern` and forward to the typed `prepare_stats` method.
 """
-function prepare_stats(file_pattern::String, design::Symbol; input_dir::String = pwd(), participant_selection = participants(), kwargs...)
+function prepare_stats(
+    file_pattern::String,
+    design::Union{Symbol,Nothing} = nothing;
+    input_dir::String = pwd(),
+    participant_selection = participants(),
+    kwargs...,
+)
     all_data = read_all_data(joinpath(input_dir, file_pattern), participant_selection)
     isempty(all_data) && @minimal_error "No valid data found matching pattern '$file_pattern' in $input_dir"
 
@@ -95,8 +120,12 @@ end
 ######### Internal Functions #########
 ######################################
 
-function _select_two_conditions(items::AbstractVector, design::Symbol, condition_selection, label::String)
-    design ∈ (:paired, :independent) || @minimal_error "design must be :paired or :independent, got :$design"
+@inline _is_paired_like(design::Symbol)::Bool = design === :paired || design === :onesample
+
+_format_null_label(mu::Float64)::String = iszero(mu) ? "0" : (isinteger(mu) ? string(Int(mu)) : string(mu))
+
+function _select_stats_conditions(items::AbstractVector, design::Union{Symbol,Nothing}, mu::Real, condition_selection, label::String)
+    isfinite(mu) || @minimal_error "Null value `mu` must be finite, got $mu"
     isempty(items) && @minimal_error "Cannot prepare stats from empty $label"
 
     by_cond = group_by_condition(items)
@@ -105,8 +134,35 @@ function _select_two_conditions(items::AbstractVector, design::Symbol, condition
     selected_indices = get_selected_conditions(rep_items, condition_selection)
     selected_cond_nums = all_cond_nums[selected_indices]
 
+    eff_design = if isnothing(design)
+        if length(selected_cond_nums) == 1
+            :onesample
+        elseif length(selected_cond_nums) == 2
+            :paired
+        else
+            @minimal_error "Statistical tests require 1 condition (:onesample) or 2 conditions (:paired / :independent), got $(length(selected_cond_nums)): $selected_cond_nums. Use condition_selection to select 1 or 2 conditions."
+        end
+    else
+        design === :one_sample ? :onesample : design
+    end
+
+    eff_design ∈ (:paired, :independent, :onesample) ||
+        @minimal_error "design must be :paired, :independent, or :onesample, got :$eff_design"
+    (eff_design != :onesample && !iszero(mu)) && @minimal_error "Keyword `mu` is only supported when design = :onesample"
+
+    if eff_design == :onesample
+        length(selected_cond_nums) == 1 ||
+            @minimal_error "One-sample statistical test requires exactly 1 selected condition, got $(length(selected_cond_nums)): $selected_cond_nums. Use condition_selection to select 1 condition."
+        cond1 = by_cond[selected_cond_nums[1]]
+        length(cond1) >= 2 || @minimal_error "One-sample design requires at least 2 participants, got $(length(cond1))"
+        vps1 = _condition_participant_ids(cond1)
+        (!allunique(vps1) && length(unique(vps1)) > 1) && @minimal_error "Duplicate participant IDs found within condition"
+        _have_same_structure(cond1) || @minimal_error("Condition 1: $label have inconsistent structure")
+        return eff_design, cond1, nothing, selected_cond_nums
+    end
+
     length(selected_cond_nums) == 2 ||
-        @minimal_error "Statistical tests require exactly 2 conditions, got $(length(selected_cond_nums)): $selected_cond_nums. Use condition_selection to select exactly 2 conditions."
+        @minimal_error "Two-condition statistical tests (:$eff_design) require exactly 2 conditions, got $(length(selected_cond_nums)): $selected_cond_nums. Use design = :onesample for a single condition or condition_selection to select 2 conditions."
 
     cond1 = by_cond[selected_cond_nums[1]]
     cond2 = by_cond[selected_cond_nums[2]]
@@ -114,7 +170,7 @@ function _select_two_conditions(items::AbstractVector, design::Symbol, condition
     vps1 = _condition_participant_ids(cond1)
     vps2 = _condition_participant_ids(cond2)
 
-    if design == :paired
+    if eff_design == :paired
         (length(cond1) >= 2 && length(cond2) >= 2) ||
             @minimal_error "Paired design requires at least 2 participants per condition, got ($(length(cond1)), $(length(cond2)))"
         if vps1 != vps2
@@ -135,7 +191,7 @@ function _select_two_conditions(items::AbstractVector, design::Symbol, condition
     _have_same_structure(cond2) || @minimal_error("Condition 2: $label have inconsistent structure")
     _have_same_structure(cond1[1], cond2[1]) || @minimal_error("Condition 1 vs. 2: $label have inconsistent structure")
 
-    return cond1, cond2, selected_cond_nums
+    return eff_design, cond1, cond2, selected_cond_nums
 end
 
 @inline function _fill_baselined_slice!(
@@ -188,7 +244,10 @@ end
 _is_jackknife_subaverage(erp::ErpData)::Bool = occursin(r"_jackknife_\d+$", erp.condition_name)
 
 _is_jackknife_prepared(prepared::StatisticalData)::Bool =
-    length(prepared.data) >= 2 && all(e -> endswith(e.condition_name, "_jackknife"), prepared.data)
+    !isempty(prepared.data) && (
+        prepared.analysis.design == :onesample ? endswith(prepared.data[1].condition_name, "_jackknife") :
+        (length(prepared.data) >= 2 && all(e -> endswith(e.condition_name, "_jackknife"), prepared.data))
+    )
 
 function _grand_avg_from_stacked!(
     ref::ErpData,
@@ -252,7 +311,7 @@ function _compute_display_se(cond1::Array{Float64,3}, cond2::Array{Float64,3}, d
         v2 = max(ss2 * inv_n2_var, 0.0)
         se2[e, t] = sqrt(v2)
 
-        if design == :paired
+        if _is_paired_like(design)
             md = m1 - m2
             ssd = 0.0
             @simd for p = 1:n1
@@ -269,7 +328,7 @@ function _compute_display_se(cond1::Array{Float64,3}, cond2::Array{Float64,3}, d
         jk2 = Float64(n2 - 1)
         se1 .*= jk1
         se2 .*= jk2
-        if design == :paired
+        if _is_paired_like(design)
             se_diff .*= jk1
         else
             @inbounds for i in eachindex(se_diff)
@@ -291,7 +350,7 @@ function _t_stat_kernel!(
     n_voxels = size(d1_flat, 2)
     store_se = !isnothing(se_flat)
 
-    if design == :paired
+    if _is_paired_like(design)
         n_p = size(d1_flat, 1)
         df = Float64(n_p - 1)
         inv_n = 1.0 / n_p

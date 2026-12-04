@@ -246,7 +246,7 @@ end
 
         critical_t = fill(2.0, 2, 3, 4)
 
-        mask_pos, mask_neg = EegFun._threshold_t_matrix_parametric_tf(t_matrix, critical_t, :both)
+        mask_pos, mask_neg = EegFun._threshold_t_matrix_parametric(t_matrix, critical_t, :both)
 
         @test mask_pos[1, 1, 1] == true   # 3.0 > 2.0
         @test mask_neg[2, 2, 3] == true   # -3.0 < -2.0
@@ -261,7 +261,7 @@ end
         t_matrix[2, 2, 2] = -3.0
 
         critical_t = fill(2.0, 2, 2, 2)
-        mask_pos, mask_neg = EegFun._threshold_t_matrix_parametric_tf(t_matrix, critical_t, :right)
+        mask_pos, mask_neg = EegFun._threshold_t_matrix_parametric(t_matrix, critical_t, :right)
 
         @test mask_pos[1, 1, 1] == true
         @test mask_neg[2, 2, 2] == false  # ignored for right tail
@@ -274,7 +274,7 @@ end
         t_matrix[2, 2, 2] = -3.0
 
         critical_t = fill(-2.0, 2, 2, 2)
-        mask_pos, mask_neg = EegFun._threshold_t_matrix_parametric_tf(t_matrix, critical_t, :left)
+        mask_pos, mask_neg = EegFun._threshold_t_matrix_parametric(t_matrix, critical_t, :left)
 
         @test mask_pos[1, 1, 1] == false
         @test mask_neg[2, 2, 2] == true
@@ -290,7 +290,7 @@ end
         mask_pos = falses(2, 2, 3)
         mask_neg = falses(2, 2, 3)
 
-        EegFun._threshold_t_matrix_parametric_tf!(mask_pos, mask_neg, t_matrix, critical_t, :both)
+        EegFun._threshold_t_matrix_parametric!(mask_pos, mask_neg, t_matrix, critical_t, :both)
 
         @test mask_pos[1, 1, 1] == true
         @test mask_neg[2, 2, 3] == true
@@ -391,7 +391,7 @@ end
         @test neg_clusters[1].polarity == :negative
     end
 
-    @testset "_compute_cluster_statistics_tf" begin
+    @testset "_compute_cluster_statistics (TF)" begin
         # Create a simple t_matrix and cluster
         t_matrix = ones(2, 2, 3) .* 2.0  # all t-values = 2.0
 
@@ -409,21 +409,21 @@ end
             [CartesianIndex(1, 1, 1), CartesianIndex(1, 1, 2), CartesianIndex(1, 1, 3)],
         )
 
-        updated, stats = EegFun._compute_cluster_statistics_tf([cluster], t_matrix, [:Ch1, :Ch2])
+        updated, stats = EegFun._compute_cluster_statistics([cluster], t_matrix; return_clusters = true)
 
         @test length(stats) == 1
         @test stats[1] ≈ 6.0  # 3 pixels × 2.0
         @test updated[1].cluster_stat ≈ 6.0
     end
 
-    @testset "_prefilter_mask_by_neighbors_tf!" begin
+    @testset "_prefilter_mask_by_neighbors! (TF)" begin
         # 3 electrodes, 2 freqs, 2 time points
         mask = trues(3, 2, 2)
 
         # Ch1-Ch2 connected, Ch3 isolated
         spatial_conn = sparse([1, 2], [2, 1], true, 3, 3)
 
-        EegFun._prefilter_mask_by_neighbors_tf!(mask, spatial_conn, 1)
+        EegFun._prefilter_mask_by_neighbors!(mask, spatial_conn, 1)
 
         # Ch3 has no spatial neighbors → removed
         @test all(mask[3, :, :] .== false)
@@ -626,24 +626,24 @@ end
         # 2 electrodes × 3 freqs × 4 time × 100 permutations
         perm_t = randn(2, 3, 4, 100)
 
-        thresh_pos, thresh_neg = EegFun._compute_nonparametric_threshold_common_tf(perm_t, 0.05, :both)
+        thresh_pos, thresh_neg = EegFun._compute_nonparametric_threshold_common(perm_t, 0.05, :both)
 
         @test thresh_pos > 0
         @test thresh_neg > 0
         @test thresh_pos == thresh_neg  # symmetric for :both
 
         # Right tail
-        tp_r, tn_r = EegFun._compute_nonparametric_threshold_common_tf(perm_t, 0.05, :right)
+        tp_r, tn_r = EegFun._compute_nonparametric_threshold_common(perm_t, 0.05, :right)
         @test isfinite(tp_r) && tp_r > 0
         @test isnan(tn_r)
 
         # Left tail
-        tp_l, tn_l = EegFun._compute_nonparametric_threshold_common_tf(perm_t, 0.05, :left)
+        tp_l, tn_l = EegFun._compute_nonparametric_threshold_common(perm_t, 0.05, :left)
         @test isnan(tp_l)
         @test isfinite(tn_l) && tn_l > 0
 
         # Invalid tail
-        @test_throws EegFun.EegFunError EegFun._compute_nonparametric_threshold_common_tf(perm_t, 0.05, :invalid)
+        @test_throws EegFun.EegFunError EegFun._compute_nonparametric_threshold_common(perm_t, 0.05, :invalid)
     end
 
     @testset "nonparametric thresholding in-place (TF)" begin
@@ -654,7 +654,7 @@ end
         mask_pos = falses(2, 2, 2)
         mask_neg = falses(2, 2, 2)
 
-        EegFun._threshold_t_matrix_nonparametric_tf!(mask_pos, mask_neg, t_matrix, 2.0, 2.0, :both)
+        EegFun._threshold_t_matrix_nonparametric!(mask_pos, mask_neg, t_matrix, 2.0, 2.0, :both)
 
         @test mask_pos[1, 1, 1] == true   # 5.0 > 2.0
         @test mask_neg[2, 2, 2] == true   # -5.0 < -2.0
@@ -664,14 +664,14 @@ end
         # Right tail
         fill!(mask_pos, false)
         fill!(mask_neg, false)
-        EegFun._threshold_t_matrix_nonparametric_tf!(mask_pos, mask_neg, t_matrix, 2.0, 2.0, :right)
+        EegFun._threshold_t_matrix_nonparametric!(mask_pos, mask_neg, t_matrix, 2.0, 2.0, :right)
         @test mask_pos[1, 1, 1] == true
         @test count(mask_neg) == 0
 
         # Left tail
         fill!(mask_pos, false)
         fill!(mask_neg, false)
-        EegFun._threshold_t_matrix_nonparametric_tf!(mask_pos, mask_neg, t_matrix, 2.0, 2.0, :left)
+        EegFun._threshold_t_matrix_nonparametric!(mask_pos, mask_neg, t_matrix, 2.0, 2.0, :left)
         @test count(mask_pos) == 0
         @test mask_neg[2, 2, 2] == true
 
@@ -679,7 +679,7 @@ end
         t_thresh = fill(2.0, 2, 2, 2)
         fill!(mask_pos, false)
         fill!(mask_neg, false)
-        EegFun._threshold_t_matrix_nonparametric_tf!(mask_pos, mask_neg, t_matrix, t_thresh, t_thresh, :both)
+        EegFun._threshold_t_matrix_nonparametric!(mask_pos, mask_neg, t_matrix, t_thresh, t_thresh, :both)
         @test mask_pos[1, 1, 1] == true
         @test mask_neg[2, 2, 2] == true
     end
@@ -690,14 +690,14 @@ end
     # ────────────────────────────────────────────────────────────
     @testset "critical t-values (TF)" begin
         # With df=9, alpha=0.05, two-tailed: critical t ≈ 2.262
-        crit = EegFun._compute_critical_t_values_tf(9.0, (2, 3, 4), 0.05, :both)
+        crit = EegFun._compute_critical_t_values(9.0, (2, 3, 4), 0.05, :both)
 
         @test size(crit) == (2, 3, 4)
         @test all(crit .≈ crit[1, 1, 1])  # uniform
         @test 2.2 < crit[1, 1, 1] < 2.4   # ~2.262
 
         # Invalid df
-        crit_nan = EegFun._compute_critical_t_values_tf(NaN, (2, 3, 4))
+        crit_nan = EegFun._compute_critical_t_values(NaN, (2, 3, 4))
         @test all(isnan, crit_nan)
     end
 
@@ -935,6 +935,54 @@ end
         @test EegFun.channel_labels(prep_ch_sub.data[1]) == [:Ch1, :Ch3]
         @test prep_ch_sub.data[1].layout.data.label == [:Ch1, :Ch3]
         @test prep_ch_sub.data[2].layout.data.label == [:Ch1, :Ch3]
+    end
+
+    @testset "One-sample TF tests (:onesample and mu)" begin
+        tfs_one = [
+            EegFun._create_test_tf_data(
+                participant = p,
+                file = "p$p",
+                condition = 1,
+                condition_name = "cond_1",
+                power_offset = 4.0,
+                noise = 0.2,
+            ) for p = 1:6
+        ]
+
+        prep_tf_auto = EegFun.prepare_stats(tfs_one)
+        @test prep_tf_auto.analysis.design == :onesample
+        @test occursin("Design: onesample", sprint(show, prep_tf_auto))
+        @test occursin("Null value: 0", sprint(show, prep_tf_auto))
+
+        an_tf_one = EegFun.analytic_test(prep_tf_auto)
+        @test an_tf_one.test_info.type == :onesample
+        @test an_tf_one.test_info.df == 5.0
+        @test all(>(0), an_tf_one.stat_matrix.t)
+
+        perm_tf_one = EegFun.permutation_test(
+            prep_tf_auto;
+            n_permutations = 30,
+            cluster_type = :temporal,
+            show_progress = false,
+            rng = Random.Xoshiro(11),
+        )
+        @test perm_tf_one.test_info.type == :onesample
+        @test EegFun.plot_tf_stats(an_tf_one; content = :difference, display_plot = false).fig isa Makie.Figure
+        @test EegFun.plot_tf_stats(perm_tf_one; content = :tvalues, display_plot = false).fig isa Makie.Figure
+
+        # Baseline + onesample tests baselined TF against mu = 0 (not NaN from baselining zeros)
+        tfs_raw = [
+            EegFun._create_test_tf_data(
+                participant = p,
+                file = "p$p",
+                condition = 1,
+                time_points = [-0.2, -0.1, 0.0, 0.1, 0.2],
+                power_offset = 10.0,
+                noise = 0.1,
+            ) for p = 1:5
+        ]
+        prep_tf_bl = EegFun.prepare_stats(tfs_raw; baseline_interval = (-0.2, 0.0), baseline_method = :db, mu = 0.0)
+        @test all(isfinite, EegFun.analytic_test(prep_tf_bl).stat_matrix.t)
     end
 
 

@@ -194,41 +194,6 @@ using EegFun
         @test merged2[:b] == 2.0
     end
 
-    @testset "Boolean column operations" begin
-        # Create test ContinuousData
-        df = DataFrame(
-            time = [0.1, 0.2, 0.3],
-            Fz = [1.0, 2.0, 3.0],
-            is_extreme = [true, false, true],
-            is_eog = [false, true, false],
-            is_artifact = [true, true, false],
-        )
-        layout = EegFun.Layout(DataFrame(label = [:Fz], inc = [0.0], azi = [0.0]), nothing, nothing, nothing)
-        analysis_info = EegFun.AnalysisInfo(reference = :avg, hp_filter = 0.1, lp_filter = 30.0)
-        continuous_data = EegFun.ContinuousData("test_data", df, layout, 250, analysis_info)
-
-        # Test AND operation
-        EegFun._combine_boolean_columns!(continuous_data, [:is_extreme, :is_eog], :and)
-        @test continuous_data.data[!, :combined_flags] == [false, false, false]
-
-        # Test OR operation
-        EegFun._combine_boolean_columns!(continuous_data, [:is_extreme, :is_eog], :or, output_column = :any_flag)
-        @test continuous_data.data[!, :any_flag] == [true, true, true]
-
-        # Test NAND operation
-        EegFun._combine_boolean_columns!(continuous_data, [:is_extreme, :is_eog], :nand, output_column = :nand_flags)
-        @test continuous_data.data[!, :nand_flags] == [true, true, true]
-
-        # Test NOR operation
-        EegFun._combine_boolean_columns!(continuous_data, [:is_extreme, :is_eog], :nor, output_column = :nor_flags)
-        @test continuous_data.data[!, :nor_flags] == [false, false, false]
-
-        # Test error handling
-        @test_throws EegFun.EegFunError EegFun._combine_boolean_columns!(continuous_data, Symbol[], :and)  # Empty columns
-        @test_throws EegFun.EegFunError EegFun._combine_boolean_columns!(continuous_data, [:nonexistent], :and)  # Non-existent column
-        @test_throws EegFun.EegFunError EegFun._combine_boolean_columns!(continuous_data, [:is_extreme], :invalid)  # Invalid operation
-    end
-
     @testset "Documentation generation" begin
         # Test _generate_kwargs_doc
         kwargs_dict = Dict{Symbol,Tuple{Any,String}}(:param1 => (1, "First parameter"), :param2 => (2.0, "Second parameter"))

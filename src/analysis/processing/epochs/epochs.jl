@@ -257,76 +257,142 @@ Extract time-locked epochs from `dat` matching `epoch_condition` over `epoch_int
 function extract_epochs(dat::ContinuousData, condition::Integer, epoch_condition::EpochCondition, epoch_interval)
     start_time, end_time = _interval_endpoints(epoch_interval)
     start_time <= end_time || @minimal_error("Epoch interval start ($start_time) must be less than or equal to end ($end_time)")
+    start_offset = round(Int, start_time * dat.sample_rate)
+    end_offset = round(Int, end_time * dat.sample_rate)
+    raw_zero_indices = _match_condition_zero_indices(dat, epoch_condition)
+    return _build_epoch_data(
+        dat,
+        Int(condition),
+        epoch_condition.name,
+        raw_zero_indices,
+        collect(1:length(raw_zero_indices)),
+        start_offset,
+        end_offset,
+    )
+end
 
-    matches = _raw_condition_matches(dat.data.trigger, epoch_condition)
-    isempty(matches) && @minimal_error("None of the trigger sequences $(epoch_condition.trigger_sequences) found!")
-
-    matches = _filter_matches(matches, epoch_condition, dat.data.trigger, dat.data.time)
-    isempty(matches) && @minimal_error("No trigger sequences found that meet timing constraints for condition '$(epoch_condition.name)'")
-
-    ref_pos = epoch_condition.reference_index
-    matches = filter(m -> ref_pos <= length(m), matches)
-    isempty(matches) && @minimal_error("Reference index $ref_pos exceeds sequence length for condition '$(epoch_condition.name)'")
-
+function extract_epochs(dat::ContinuousData, epoch_conditions::AbstractVector{<:EpochCondition}, epoch_interval)
+    isempty(epoch_conditions) && return EpochData[]
+    start_time, end_time = _interval_endpoints(epoch_interval)
+    start_time <= end_time || @minimal_error("Epoch interval start ($start_time) must be less than or equal to end ($end_time)")
     start_offset = round(Int, start_time * dat.sample_rate)
     end_offset = round(Int, end_time * dat.sample_rate)
 
-    cols_to_keep = setdiff(propertynames(dat.data), [:condition, :condition_name, :file])
-    meta_cols_kept = setdiff(meta_labels(dat), [:condition, :condition_name, :file])
-    epoch_col_pos = clamp(length(meta_cols_kept) + 1, 1, length(cols_to_keep) + 1)
-
-    n_kept = length(cols_to_keep)
-    n_out_cols = n_kept + 1
-    out_names = Vector{Symbol}(undef, n_out_cols)
-    src_cols = Vector{AbstractVector}(undef, n_out_cols)
-    for k = 1:(epoch_col_pos-1)
-        out_names[k] = cols_to_keep[k]
-        src_cols[k] = dat.data[!, columnindex(dat.data, cols_to_keep[k])]
-    end
-    out_names[epoch_col_pos] = :epoch
-    src_cols[epoch_col_pos] = Int[]
-    for k = epoch_col_pos:n_kept
-        out_names[k+1] = cols_to_keep[k]
-        src_cols[k+1] = dat.data[!, columnindex(dat.data, cols_to_keep[k])]
-    end
-
-    n_total = n_samples(dat)
-    time_col = dat.data[!, :time]
-    epochs = sizehint!(DataFrame[], length(matches))
-
-    for (epoch, m) in enumerate(matches)
-        zero_idx = m[ref_pos]
-        pre = zero_idx + start_offset
-        post = zero_idx + end_offset
-        if pre < 1 || post > n_total
-            @minimal_warning "Epoch $epoch extends beyond data bounds (pre=$pre, post=$post, data_length=$n_total) - skipping"
-            continue
+    cond_zeros = Vector{Vector{Int}}(undef, length(epoch_conditions))
+    all_events = Tuple{Int,Int,Int}[]
+    for (c_idx, cond) in enumerate(epoch_conditions)
+        zeros_c = _match_condition_zero_indices(dat, cond)
+        cond_zeros[c_idx] = zeros_c
+        for (m_idx, zero_idx) in enumerate(zeros_c)
+            push!(all_events, (zero_idx, c_idx, m_idx))
         end
-
-        rng = pre:post
-        win_len = post - pre + 1
-        out_cols = Vector{AbstractVector}(undef, n_out_cols)
-        for c = 1:n_out_cols
-            col_sym = out_names[c]
-            if c == epoch_col_pos
-                out_cols[c] = fill(epoch, win_len)
-            elseif col_sym == :time
-                out_cols[c] = _shifted_time_slice(time_col, pre, win_len, zero_idx)
-            else
-                out_cols[c] = _slice_col(src_cols[c], rng)
-            end
-        end
-        push!(epochs, DataFrame(out_cols, out_names; copycols = false))
+    end
+    sort!(all_events)
+    cond_trials = [zeros(Int, length(zs)) for zs in cond_zeros]
+    for (trial_num, (_, c_idx, m_idx)) in enumerate(all_events)
+        cond_trials[c_idx][m_idx] = trial_num
     end
 
-    return EpochData(dat.file, condition, epoch_condition.name, epochs, copy(dat.layout), dat.sample_rate, copy(dat.analysis_info))
+    return EpochData[
+        _build_epoch_data(dat, c_idx, epoch_conditions[c_idx].name, cond_zeros[c_idx], cond_trials[c_idx], start_offset, end_offset) for
+        c_idx in eachindex(epoch_conditions)
+    ]
 end
-
-extract_epochs(dat::ContinuousData, epoch_conditions::AbstractVector{<:EpochCondition}, epoch_interval) =
-    EpochData[extract_epochs(dat, idx, cond, epoch_interval) for (idx, cond) in enumerate(epoch_conditions)]
 
 extract_epochs(dat::ContinuousData, epoch_condition::EpochCondition, epoch_interval) =
     extract_epochs(dat, [epoch_condition], epoch_interval)
+
+"""
+    attach_metadata(dat::Union{EpochData,AbstractVector{<:EpochData}}, metadata::DataFrame; on::Symbol = :trial)
+
+Return a copy of `dat` with trial-level behavioral/experimental columns from `metadata` attached to each
+epoch `DataFrame`. Matches rows on column `on` (default `:trial`), or by 1-based `:trial`/epoch index when
+`on == :trial` and `metadata` has no `:trial` column.
+"""
+attach_metadata(dat::EpochData, metadata::DataFrame; on::Symbol = :trial) = attach_metadata!(copy(dat), metadata; on = on)
+
+attach_metadata(datasets::AbstractVector{<:EpochData}, metadata::DataFrame; on::Symbol = :trial) =
+    attach_metadata!(EpochData[copy(d) for d in datasets], metadata; on = on)
+
+"""
+    attach_metadata!(dat::Union{EpochData,AbstractVector{<:EpochData}}, metadata::DataFrame; on::Symbol = :trial)
+
+In-place mutating version of [`attach_metadata`](@ref).
+"""
+attach_metadata!(dat::EpochData, metadata::DataFrame; on::Symbol = :trial) = (attach_metadata!([dat], metadata; on = on); dat)
+
+function attach_metadata!(datasets::AbstractVector{<:EpochData}, metadata::DataFrame; on::Symbol = :trial)
+    isempty(datasets) && return datasets
+    nonempty = EpochData[d for d in datasets if !isempty(d.data)]
+    isempty(nonempty) && return datasets
+
+    cols_to_attach = setdiff(propertynames(metadata), [on, :time, :sample, :epoch])
+    isempty(cols_to_attach) && return datasets
+
+    for d in nonempty
+        overlap = intersect(cols_to_attach, d.layout.data[!, :label])
+        isempty(overlap) || @minimal_error("Metadata column(s) collide with EEG channel labels: $overlap")
+    end
+
+    has_key_col = hasproperty(metadata, on)
+    row_lookup = nothing
+    use_positional_epoch = false
+    if has_key_col
+        for d in nonempty, df in d.data
+            hasproperty(df, on) || @minimal_error("EpochData '$(d.condition_name)' does not contain join column :$on")
+        end
+        keys_col = metadata[!, on]
+        allunique(keys_col) || @minimal_error("Metadata join column :$on contains duplicate keys")
+        row_lookup = Dict{Any,Int}(keys_col[r] => r for r = 1:nrow(metadata))
+    elseif on === :trial
+        all_have_trial = all(hasproperty(df, :trial) for d in nonempty for df in d.data)
+        if !all_have_trial
+            if length(nonempty) == 1 && nrow(metadata) == length(nonempty[1].data)
+                use_positional_epoch = true
+            else
+                @minimal_error("Metadata DataFrame lacks :trial column and row count ($(nrow(metadata))) cannot be matched unambiguously")
+            end
+        end
+    else
+        @minimal_error("Metadata DataFrame does not contain join column :$on")
+    end
+
+    n_unmatched = 0
+    for d in nonempty
+        lay_labels = _as_symbol_vec(d.layout.data[!, :label])
+        for (ep_i, df) in enumerate(d.data)
+            r = if has_key_col
+                get(row_lookup, df[1, on], 0)
+            elseif use_positional_epoch
+                ep_i
+            else
+                t_val = df[1, :trial]
+                (t_val isa Integer && 1 <= t_val <= nrow(metadata)) ? Int(t_val) : 0
+            end
+            r == 0 && (n_unmatched += 1)
+            n_rows = nrow(df)
+            first_ch_pos = _first_layout_col_pos(lay_labels, df)
+            insert_pos = first_ch_pos == typemax(Int) ? ncol(df) + 1 : first_ch_pos
+            for col in cols_to_attach
+                src_col = metadata[!, col]
+                val_vec = if r > 0
+                    v = src_col[r]
+                    [v for _ = 1:n_rows]
+                else
+                    Union{Missing,nonmissingtype(eltype(src_col))}[missing for _ = 1:n_rows]
+                end
+                if hasproperty(df, col)
+                    df[!, col] = val_vec
+                else
+                    insertcols!(df, insert_pos, col => val_vec)
+                    insert_pos += 1
+                end
+            end
+        end
+    end
+    n_unmatched > 0 && @minimal_warning "$n_unmatched trial(s) had no matching row in metadata on :$on (filled with `missing`)."
+    return datasets
+end
 
 """
     average_epochs(dat::EpochData) -> ErpData
@@ -845,3 +911,86 @@ end
 
 _validate_epochs_pattern(pattern::String) =
     contains(pattern, "epochs") ? nothing : "average_epochs only works with epoch data. File pattern must contain 'epochs', got: '$pattern'"
+
+function _match_condition_zero_indices(dat::ContinuousData, epoch_condition::EpochCondition)::Vector{Int}
+    matches = _raw_condition_matches(dat.data.trigger, epoch_condition)
+    isempty(matches) && @minimal_error("None of the trigger sequences $(epoch_condition.trigger_sequences) found!")
+
+    matches = _filter_matches(matches, epoch_condition, dat.data.trigger, dat.data.time)
+    isempty(matches) && @minimal_error("No trigger sequences found that meet timing constraints for condition '$(epoch_condition.name)'")
+
+    ref_pos = epoch_condition.reference_index
+    matches = filter(m -> ref_pos <= length(m), matches)
+    isempty(matches) && @minimal_error("Reference index $ref_pos exceeds sequence length for condition '$(epoch_condition.name)'")
+
+    return Int[m[ref_pos] for m in matches]
+end
+
+function _build_epoch_data(
+    dat::ContinuousData,
+    condition::Int,
+    cond_name::String,
+    zero_indices::Vector{Int},
+    trial_numbers::Vector{Int},
+    start_offset::Int,
+    end_offset::Int,
+)::EpochData
+    has_existing_trial = hasproperty(dat.data, :trial)
+    cols_to_keep = setdiff(propertynames(dat.data), [:condition, :condition_name, :file, :epoch])
+    meta_cols_kept = setdiff(meta_labels(dat), [:condition, :condition_name, :file, :epoch])
+    epoch_col_pos = clamp(length(meta_cols_kept) + 1, 1, length(cols_to_keep) + 1)
+
+    n_kept = length(cols_to_keep)
+    add_trial_col = !has_existing_trial
+    n_added = add_trial_col ? 2 : 1
+    n_out_cols = n_kept + n_added
+    out_names = Vector{Symbol}(undef, n_out_cols)
+    src_cols = Vector{AbstractVector}(undef, n_out_cols)
+
+    for k = 1:(epoch_col_pos-1)
+        out_names[k] = cols_to_keep[k]
+        src_cols[k] = dat.data[!, columnindex(dat.data, cols_to_keep[k])]
+    end
+    out_names[epoch_col_pos] = :epoch
+    src_cols[epoch_col_pos] = Int[]
+    if add_trial_col
+        out_names[epoch_col_pos+1] = :trial
+        src_cols[epoch_col_pos+1] = Int[]
+    end
+    for k = epoch_col_pos:n_kept
+        out_names[k+n_added] = cols_to_keep[k]
+        src_cols[k+n_added] = dat.data[!, columnindex(dat.data, cols_to_keep[k])]
+    end
+
+    n_total = n_samples(dat)
+    time_col = dat.data[!, :time]
+    epochs = sizehint!(DataFrame[], length(zero_indices))
+
+    for (epoch, zero_idx) in enumerate(zero_indices)
+        pre = zero_idx + start_offset
+        post = zero_idx + end_offset
+        if pre < 1 || post > n_total
+            @minimal_warning "Epoch $epoch extends beyond data bounds (pre=$pre, post=$post, data_length=$n_total) - skipping"
+            continue
+        end
+
+        rng = pre:post
+        win_len = post - pre + 1
+        out_cols = Vector{AbstractVector}(undef, n_out_cols)
+        for c = 1:n_out_cols
+            col_sym = out_names[c]
+            if c == epoch_col_pos
+                out_cols[c] = fill(epoch, win_len)
+            elseif add_trial_col && c == epoch_col_pos + 1
+                out_cols[c] = fill(trial_numbers[epoch], win_len)
+            elseif col_sym == :time
+                out_cols[c] = _shifted_time_slice(time_col, pre, win_len, zero_idx)
+            else
+                out_cols[c] = _slice_col(src_cols[c], rng)
+            end
+        end
+        push!(epochs, DataFrame(out_cols, out_names; copycols = false))
+    end
+
+    return EpochData(dat.file, condition, cond_name, epochs, copy(dat.layout), dat.sample_rate, copy(dat.analysis_info))
+end
