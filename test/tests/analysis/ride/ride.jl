@@ -250,9 +250,42 @@ using Random
             inner_iters = 3,
             rng = MersenneTwister(7),
         )
+        ride_cp = copy(ride_erps)
         ride_erps[:S].analysis_info.reference = :csd
         ride_erps[:S].layout.data.label[1] = :ModifiedLabel
         @test epochs_meta.analysis_info.reference == :avg
         @test epochs_meta.layout.data.label[1] != :ModifiedLabel
+
+        # RideResult accessors, show, copy, constructors, and dim_order
+        @test EegFun.n_samples(ride_cp) == 40
+        @test EegFun.n_channels(ride_cp) == 2
+        @test length(EegFun.time_vector(ride_cp)) == 40
+        @test length(EegFun.channel_labels(ride_cp)) == 2
+        @test keys(ride_cp) == [:S, :C]
+        @test haskey(ride_cp, :S) && !haskey(ride_cp, :NonExistent)
+        @test_throws KeyError ride_cp[:NonExistent]
+        @test occursin("RideResult", sprint(show, ride_cp))
+        @test ride_cp.templates == ride_erps.templates && ride_cp.erps !== ride_erps.erps
+
+        raw_rr = EegFun.RideResult([:S], zeros(10, 2, 1), zeros(Int, 3, 1), zeros(10, 2, 3), true, 1)
+        @test isempty(EegFun.time_vector(raw_rr)) && isempty(EegFun.channel_labels(raw_rr))
+        @test !haskey(raw_rr, :S)
+        @test_throws EegFun.EegFunError raw_rr[:S]
+        @test occursin("none", sprint(show, raw_rr))
+
+        # dim_order permutation matches canonical (:samples, :channels, :trials)
+        data_t_s_c = permutedims(data[:, :, 1:4], (3, 1, 2))
+        comps_2 = [EegFun.RideComponent(:S, zeros(Int, 4)), EegFun.RideComponent(:C, 4)]
+        rr_canon = EegFun.ride_decompose(data[:, :, 1:4], comps_2; outer_iters = 1, inner_iters = 3, rng = MersenneTwister(9))
+        rr_perm = EegFun.ride_decompose(
+            data_t_s_c,
+            comps_2;
+            dim_order = (:trials, :samples, :channels),
+            outer_iters = 1,
+            inner_iters = 3,
+            rng = MersenneTwister(9),
+        )
+        @test rr_perm.templates ≈ rr_canon.templates
+        @test_throws EegFun.EegFunError EegFun.ride_decompose(data[:, :, 1:4], comps_2; dim_order = (:bad, :channels, :trials))
     end
 end

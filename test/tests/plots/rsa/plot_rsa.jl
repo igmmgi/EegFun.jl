@@ -42,5 +42,12 @@ using EegFun
         res_tc = EegFun.plot_rdm_timecourse(res; xlim = (-0.1, 0.4), display_plot = false)
         @test res_tc.fig isa Figure
         @test res_tc.axes[1].title[] == "RDM Timecourse"
+
+        # Noise-ceiling band rendering and auto y-limits expansion
+        res_nc = copy(res)
+        n_t = length(res_nc.times)
+        res_nc.noise_ceiling = EegFun.NoiseCeiling(fill(0.2, n_t), fill(0.6, n_t), 4)
+        out_nc = EegFun.plot_model_correlations(res_nc; display_plot = false)
+        @test out_nc.fig isa Figure && length(out_nc.axes) == 1
     end
 end

@@ -635,6 +635,99 @@ using EegFun
             c5 = EegFun._create_test_erp_data(participant = 1, condition = 5)
             @test EegFun._condition_select([c2, c5], [5]) == [c5]
         end
+
+        @testset "JLD2 schema upgrade rconvert shims and _eegfun_jld2_typemap" begin
+            for p in ("EegFun.LmmStatsResult", "EegFun.AnalysisInfo", "EegFun.RideResult", "EegFun.FilterInfo", "EegFun.EegConfig")
+                @test EegFun._eegfun_jld2_typemap(nothing, p, Any[]) isa JLD2.Upgrade
+            end
+
+            ai = JLD2.rconvert(
+                EegFun.AnalysisInfo,
+                (reference = :avg, hp_filter = 0.1, lp_filter = 30.0, sample_rate = 250, repaired_channels = [:Ch1]),
+            )
+            @test ai isa EegFun.AnalysisInfo && ai.sample_rate == 250.0 && ai.n_channels_repaired == 1
+
+            ecfg = JLD2.rconvert(EegFun.EegConfig, (artifact_value_abs_criterion = 120, rereference = ["M1", "M2"]))
+            @test ecfg isa EegFun.EegConfig && ecfg.artifact_value_abs_criterion == 120.0
+
+            finfo_orig = EegFun.create_lowpass_filter(30.0, 250.0)
+            finfo_up = JLD2.rconvert(
+                EegFun.FilterInfo,
+                (
+                    filter_type = finfo_orig.filter_type,
+                    filter_object = finfo_orig.filter_object,
+                    filter_method = finfo_orig.filter_method,
+                    cutoff_freq = 30.0,
+                    sample_rate = 250,
+                    order = 3,
+                    n_taps = nothing,
+                    transition_band = finfo_orig.transition_band,
+                ),
+            )
+            @test finfo_up isa EegFun.FilterInfo && finfo_up.sample_rate == 250.0
+
+            rr_up = JLD2.rconvert(
+                EegFun.RideResult,
+                (
+                    components = [:S, :C],
+                    templates = zeros(10, 2, 2),
+                    latencies = zeros(Int, 4, 2),
+                    residue = zeros(10, 2, 4),
+                    converged = true,
+                    iterations = 2,
+                ),
+            )
+            @test rr_up isa EegFun.RideResult && rr_up.latency_offsets == [0, 0] && isnothing(rr_up.erps)
+
+            ep_legacy = EegFun._create_test_epoch_data(n = 5, fs = 100, n_epochs = 2, n_channels = 2)
+            z3 = zeros(1, 2, 5)
+            lmm_from_epochs = JLD2.rconvert(
+                EegFun.LmmStatsResult,
+                (
+                    coefficients = ["(Intercept)"],
+                    channels = [:Ch1, :Ch2],
+                    time_points = collect(0.0:0.01:0.04),
+                    beta = z3,
+                    se = z3,
+                    z_values = z3,
+                    p_parametric = ones(1, 2, 5),
+                    p_corrected = ones(1, 2, 5),
+                    null_max = zeros(1, 0),
+                    tested = [1],
+                    singular_fits = fill(false, 2, 5),
+                    fit_status = fill(UInt8(0), 2, 5),
+                    inference = (method = :wald, n_permutations = 0),
+                    epochs = ep_legacy,
+                ),
+            )
+            @test lmm_from_epochs isa EegFun.LmmStatsResult
+            @test lmm_from_epochs.file == ep_legacy.file && lmm_from_epochs.sample_rate == 100.0
+            @test !isnothing(lmm_from_epochs.layout)
+
+            lmm_modern = JLD2.rconvert(
+                EegFun.LmmStatsResult,
+                (
+                    file = "modern_lmm",
+                    coefficients = ["(Intercept)"],
+                    channels = [:Ch1, :Ch2],
+                    time_points = collect(0.0:0.01:0.04),
+                    beta = z3,
+                    se = z3,
+                    z_values = z3,
+                    p_parametric = ones(1, 2, 5),
+                    p_corrected = ones(1, 2, 5),
+                    null_max = zeros(1, 0),
+                    tested = [1],
+                    singular_fits = fill(false, 2, 5),
+                    fit_status = fill(UInt8(0), 2, 5),
+                    inference = (method = :wald, n_permutations = 0),
+                    layout = nothing,
+                    sample_rate = 100.0,
+                    analysis_info = nothing,
+                ),
+            )
+            @test lmm_modern.file == "modern_lmm" && isnothing(lmm_modern.layout)
+        end
     end
 
     # Cleanup: restore state and remove temporary files

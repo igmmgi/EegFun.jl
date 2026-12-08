@@ -138,6 +138,9 @@ using DataFrames
         @test !isnothing(dc_idx)
         @test lowercase(strip(result.header.channel_unit[dc_idx])) == "mv"
         @test isapprox(dat.data[!, Symbol("DC00.1")], result.data[:, dc_idx] .* 1e3; rtol = 1e-6)
+
+        dat_edf_ref = EegFun.create_eegfun_data(result; reference_channel = :RefZ)
+        @test :RefZ in EegFun.channel_labels(dat_edf_ref) && dat_edf_ref.analysis_info.reference == :RefZ
     end
 
     @testset "FIF Import" begin

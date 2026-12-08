@@ -266,5 +266,10 @@ using EegFun
 
         jk_named = EegFun.jackknife_average(multi_erps; condition_selection = EegFun.conditions("cond_2"))
         @test length(jk_named) == 3 && isapprox(jk_named[2].data.Ch1[1], 2000.0; atol = 1e-10)
+
+        # Single-trial ErpMeasurementsResult guard
+        ep_trials = EegFun._create_test_epoch_data(n = 50, fs = 100, n_epochs = 4, n_channels = 2)
+        trial_meas = EegFun.erp_measurements(ep_trials, "mean_amplitude"; analysis_interval = (0.0, 0.2))
+        @test_throws EegFun.EegFunError EegFun.jackknife_average(trial_meas)
     end
 end

@@ -45,5 +45,9 @@ using EegFun
 
         cleaned = EegFun.reject_epochs(dat, state)
         @test EegFun.n_epochs(cleaned) == 16 - length(EegFun.get_rejected_epochs(state))
+
+        # get_rejected_epochs on EpochRejectionInfo & Vector{EpochRejectionInfo}
+        @test 2 in EegFun.get_rejected_epochs(auto_info)
+        @test EegFun.get_rejected_epochs([auto_info]) == [EegFun.get_rejected_epochs(auto_info)]
     end
 end
