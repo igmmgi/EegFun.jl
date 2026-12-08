@@ -109,6 +109,17 @@ import Logging
         fig = EegFun._eegfun_figure()
         @test EegFun._display_demo_figure(fig) === nothing
 
+        # Without a Makie backend, plot_databrowser() and _display_in_screen throw a single clean EegFunError (not chained Makie ErrorException)
+        let old_backend = Makie.CURRENT_BACKEND[]
+            try
+                Makie.CURRENT_BACKEND[] = missing
+                @test_throws EegFun.EegFunError EegFun.plot_databrowser()
+                @test_throws EegFun.EegFunError EegFun._display_in_screen(fig)
+            finally
+                Makie.CURRENT_BACKEND[] = old_backend
+            end
+        end
+
         # Interactive demos safely return nothing without GLMakie
         demo_functions = [
             EegFun.signal_example_decoding,

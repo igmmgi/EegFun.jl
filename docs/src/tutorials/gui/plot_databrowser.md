@@ -157,11 +157,11 @@ mkpath(DEMO_OUTPUT)
 # QUICK LAUNCHERS (NO DATA SETUP REQUIRED)
 #######################################################################
 
-# Quick demo with bundled raw dataset and full 72-channel layout (press "i" for shortcut help):
+# Open empty drag-and-drop databrowser window (drop any .bdf/.vhdr/.edf/.fif/.xdf/.set/.mat/.jld2 file):
 EegFun.plot_databrowser()
 
-# Open with interactive file-picker launcher dialog:
-# EegFun.plot_databrowser(launcher = true)
+# Quick demo with bundled raw dataset and full 72-channel layout (press "i" for shortcut help):
+EegFun.plot_databrowser(example = true)
 
 #######################################################################
 # CONTINUOUS DATA (WITHOUT & WITH LAYOUT)

@@ -19,12 +19,20 @@ function __init__()
             display(screen, fig)
             return screen
         end
-    EegFun.MAKIE_EXT_STATE.set_title = (title::String) -> begin
-        try
-            GLMakie.activate!(title = title)
-        catch
+    EegFun.MAKIE_EXT_STATE.set_title =
+        (title::String; screen = nothing) -> begin
+            try
+                GLMakie.activate!(title = title)
+            catch
+            end
+            if !isnothing(screen) && hasproperty(screen, :glscreen)
+                try
+                    gl = screen.glscreen
+                    !isnothing(gl) && GLMakie.GLFW.SetWindowTitle(gl, title)
+                catch
+                end
+            end
         end
-    end
 end
 
 end # module

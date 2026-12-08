@@ -46,6 +46,8 @@ end
 
 Base.showerror(io::IO, e::EegFunError) = print(io, e.msg)
 
+Base.showerror(io::IO, e::EegFunError, bt; backtrace = true) = showerror(io, e)
+
 ######################################
 ######### Internal Functions #########
 ######################################

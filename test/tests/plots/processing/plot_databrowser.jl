@@ -796,4 +796,75 @@ using DataFrames
         ch1 = st.channels.labels[1]
         @test st.channels.data_lines[ch1].colormap[][end] == :red
     end
+
+    @testset "empty browser, example = true, and in-place drag-and-drop without listener leaks" begin
+        res_empty = EegFun.plot_databrowser(; display_plot = false)
+        @test res_empty.fig isa Figure
+        @test isempty(res_empty.axes)
+        @test isnothing(res_empty.ax)
+        btn_labels = [string(b.label[]) for b in res_empty.fig.content if b isa Button]
+        @test "Open EEG File…" in btn_labels
+        @test "Load Example (example1.bdf)" in btn_labels
+
+        res_ex = EegFun.plot_databrowser(; example = true, display_plot = false)
+        @test length(res_ex.axes) == 1 && res_ex.axes[1] isa Axis
+
+        mktempdir() do tmpdir
+            cdat1 = EegFun._create_test_continuous_data(n = 500, fs = 250, n_channels = 3, seed = 41)
+            cdat1.layout = EegFun.Layout(
+                DataFrame(label = [:Ch1, :Ch2, :Ch3], inc = [0.0, 0.0, 0.0], azi = [0.0, 0.0, 0.0]),
+                nothing,
+                nothing,
+                nothing,
+            )
+            ica1 = EegFun.run_ica(cdat1; params = EegFun.IcaPrms(max_iter = 5))
+            cdat2 = EegFun._create_test_continuous_data(n = 600, fs = 250, n_channels = 4, seed = 42)
+
+            fpath1 = joinpath(tmpdir, "sub01.jld2")
+            fpath2 = joinpath(tmpdir, "sub02.jld2")
+            ica_path = joinpath(tmpdir, "sub01_ica.jld2")
+            lay_path = joinpath(tmpdir, "custom3.csv")
+            EegFun.save_data(fpath1, cdat1)
+            EegFun.save_data(fpath2, cdat2)
+            EegFun.save_data(ica_path, ica1)
+            write(lay_path, "label,inc,azi\nCh1,45.0,-90.0\nCh2,0.0,0.0\nCh3,45.0,90.0\n")
+
+            # 1. Drop URI-encoded EEG file onto empty browser -> mounts in-place
+            events(res_empty.fig).dropped_files[] = ["file://" * replace(fpath1, " " => "%20")]
+            @test length(res_empty.axes) == 1
+            ax_after_1 = res_empty.axes[1]
+            bbox_w_after_1 = ax_after_1.layoutobservables.computedbbox[].widths[1]
+            @test bbox_w_after_1 > 800.0
+            n_kbd_after_1 = length(Makie.Observables.listeners(events(res_empty.fig).keyboardbutton))
+            n_mbtn_after_1 = length(Makie.Observables.listeners(events(res_empty.fig).mousebutton))
+
+            # 2. Drop companion layout (.csv) and ICA (.jld2) onto loaded browser -> updates in-place & preserves axis width
+            events(res_empty.fig).dropped_files[] = [lay_path, ica_path]
+            @test length(res_empty.axes) == 1
+            @test res_empty.axes[1].layoutobservables.computedbbox[].widths[1] ≈ bbox_w_after_1 atol = 1.0
+            comp_btns = [b for b in res_empty.fig.content if b isa Button && string(b.label[]) == "ICA Components"]
+            @test length(comp_btns) == 1
+            @test length(Makie.Observables.listeners(events(res_empty.fig).keyboardbutton)) == n_kbd_after_1
+            @test length(Makie.Observables.listeners(events(res_empty.fig).dropped_files)) == 1
+
+            # 3. Drop second EEG file twice -> replaces in-place without shrinking Column 1 to Fixed(220) or leaking listeners
+            events(res_empty.fig).dropped_files[] = [fpath2]
+            n_mbtn_sub2 = length(Makie.Observables.listeners(events(res_empty.fig).mousebutton))
+            events(res_empty.fig).dropped_files[] = [fpath2]
+            @test length(res_empty.axes) == 1
+            @test res_empty.axes[1] !== ax_after_1
+            @test res_empty.axes[1].layoutobservables.computedbbox[].widths[1] ≈ bbox_w_after_1 atol = 1.0
+            @test isempty([b for b in res_empty.fig.content if b isa Button && string(b.label[]) == "ICA Components"])
+            @test length(Makie.Observables.listeners(events(res_empty.fig).keyboardbutton)) == n_kbd_after_1
+            @test length(Makie.Observables.listeners(events(res_empty.fig).mousebutton)) == n_mbtn_sub2
+            @test length(Makie.Observables.listeners(events(res_empty.fig).dropped_files)) == 1
+
+            # 4. BrainVision .eeg / .vmrk path auto-resolves to sibling .vhdr and deduplicates
+            bv_vhdr = EegFun.example_path("data/brainvision/example1.vhdr")
+            bv_eeg = replace(bv_vhdr, ".vhdr" => ".eeg")
+            @test EegFun._resolve_brainvision_drop(bv_eeg) == bv_vhdr
+            events(res_empty.fig).dropped_files[] = [bv_eeg, bv_vhdr]
+            @test length(res_empty.axes) == 1
+        end
+    end
 end

@@ -16,6 +16,10 @@ const MAKIE_EXT_STATE = MakieExtensionState(
     false,
     (; size = nothing) -> @minimal_error("Opening interactive windows requires GLMakie. Please run `using GLMakie`."),
     (fig; size = nothing) -> begin
+        backend = Makie.current_backend()
+        (backend === missing || isnothing(backend)) && @minimal_error(
+            "No Makie backend loaded. Please run `using GLMakie` (for interactive plots/GUIs) or `using CairoMakie` (for static plots).",
+        )
         try
             screen = MAKIE_EXT_STATE.create_screen(; size = size)
             display(screen, fig)
@@ -32,7 +36,7 @@ const MAKIE_EXT_STATE = MakieExtensionState(
         end
         Makie.save(path, fig; pt_per_unit = pt_per_unit)
     end,
-    (title::String) -> begin
+    (title::String; screen = nothing) -> begin
         backend = Makie.current_backend()
         if string(backend) == "GLMakie" && hasproperty(backend, :activate!)
             try
@@ -453,7 +457,7 @@ _save_vector_figure(path, fig; pt_per_unit = 1.0) = MAKIE_EXT_STATE.save_vector(
 
 _is_glmakie_available() = MAKIE_EXT_STATE.glmakie_active
 
-_set_window_title(title::String) = MAKIE_EXT_STATE.set_title(title)
+_set_window_title(title::String; screen = nothing) = MAKIE_EXT_STATE.set_title(title; screen = screen)
 
 function _check_interactive_demo_backend(demo_name::String = "Interactive demo")
     if isdefined(Main, :GLMakie)
@@ -491,8 +495,8 @@ end
 
 _has_focused_textbox(fig::Figure)::Bool = any(block -> block isa Textbox && block.focused[], fig.content)
 
-function _display_figure(fig)
-    on(events(fig).keyboardbutton) do event
+function _register_save_shortcut!(fig)
+    return on(events(fig).keyboardbutton) do event
         if event.action == Keyboard.press && event.key == Keyboard.s
             kb_state = events(fig).keyboardstate
             if (Keyboard.left_control in kb_state || Keyboard.right_control in kb_state) && !_has_focused_textbox(fig)
@@ -500,6 +504,10 @@ function _display_figure(fig)
             end
         end
     end
+end
+
+function _display_figure(fig)
+    _register_save_shortcut!(fig)
     _display_in_screen(fig)
 end
 

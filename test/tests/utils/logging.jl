@@ -158,6 +158,17 @@ using EegFun
         @test err isa EegFun.EegFunError
         @test err.msg == "boom"
         @test sprint(showerror, err) == "boom"
+        # 3-arg REPL display_error suppresses internal stacktrace spew for user-facing EegFunError
+        err_disp = let buf = IOBuffer()
+            try
+                EegFun.@minimal_error "Opening interactive windows requires GLMakie. Please run `using GLMakie`."
+            catch
+                Base.display_error(buf, Base.catch_stack())
+            end
+            String(take!(buf))
+        end
+        @test occursin("Opening interactive windows requires GLMakie", err_disp)
+        @test !occursin("Stacktrace:", err_disp)
 
         # No log file active: exception only, nothing logged
         @test_logs (@test_throws EegFun.EegFunError EegFun.@minimal_error "no log file")

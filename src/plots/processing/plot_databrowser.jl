@@ -246,6 +246,23 @@ const ContinuousDataBrowserState = DataBrowserState{ContinuousDataState}
 
 const EpochedDataBrowserState = DataBrowserState{EpochedDataState}
 
+mutable struct _DataBrowserSession
+    fig::Figure
+    screen::Any
+    base_kwargs::Dict{Symbol,Any}
+    raw_kwargs::NamedTuple
+    axes::Vector{Axis}
+    ax::Union{Nothing,Axis}
+    state::Union{Nothing,DataBrowserState}
+    current_data::Union{Nothing,EegData}
+    current_ica::Union{Nothing,InfoIca}
+    shared_layout::Union{Nothing,Layout}
+    analysis_settings::Observable{AnalysisSettings}
+    listeners::Vector{Any}
+    status_text::Observable{String}
+    layout_text::Observable{String}
+end
+
 const _CHANNEL_HEMISPHERE_GROUPS = Tuple{String,Function}[
     ("Left", ch -> occursin(r"\d*[13579]$", String(ch))),
     ("Right", ch -> occursin(r"\d*[24680]$", String(ch))),
@@ -275,55 +292,48 @@ const KEYBOARD_ACTIONS = Dict(
 
 """
     plot_databrowser(dat::EegData, ica = nothing; screen = nothing, kwargs...)
-    plot_databrowser(; launcher::Bool = false, screen = nothing, kwargs...)
+    plot_databrowser(; example::Bool = false, screen = nothing, kwargs...)
     plot_databrowser(filename::String, ica = nothing; input_dir = pwd(), participant_selection = participants(), screen = nothing, kwargs...)
     plot_databrowser(data::Vector{<:EegData}, ica = nothing; screen = nothing, kwargs...)
 
 Launch the interactive EEG data browser for continuous, epoched, or ERP datasets, with optional
 dynamic ICA component subtraction, filtering, re-referencing, channel repair, and region selection.
-Called with no arguments, opens the bundled `example1.bdf` dataset (`launcher = true` opens the
-drag-and-drop file launcher).
+Called with no arguments, opens an empty drag-and-drop browser window (`example = true` opens the
+bundled `example1.bdf` dataset). Dragging EEG files onto any open browser replaces the view in-place;
+dragging `.csv` layout files or `.jld2` ICA (`InfoIca`) files attaches them to the active dataset.
 
 $(_generate_kwargs_doc(PLOT_DATABROWSER_KWARGS))
 """
 function plot_databrowser(dat::EegData, ica = nothing; screen = nothing, kwargs...)
+    if get(kwargs, :display_plot, true) && isnothing(screen)
+        backend = Makie.current_backend()
+        (backend === missing || isnothing(backend)) &&
+            @minimal_error("Opening interactive windows requires GLMakie. Please run `using GLMakie`.")
+    end
     if string(Makie.current_backend()) == "CairoMakie"
         @minimal_warning "CairoMakie detected. For full interactivity in plot_databrowser, use GLMakie."
     end
 
     _set_window_title(_generate_window_title(dat))
     try
-        plot_kwargs = _merge_plot_kwargs(PLOT_DATABROWSER_KWARGS, kwargs)
-        fontsize_kw = isnothing(plot_kwargs[:theme_fontsize]) ? (;) : (; fontsize = plot_kwargs[:theme_fontsize])
-        fig = _eegfun_figure(; size = plot_kwargs[:figure_size], figure_padding = plot_kwargs[:figure_padding], fontsize_kw...)
-        ax = Axis(fig[1, 1], xlabel = plot_kwargs[:xlabel], ylabel = plot_kwargs[:ylabel], title = _get_title(dat))
-
-        state = _create_browser_state(dat, dat.layout.data.label, ax, ica, plot_kwargs)
-        state.extra_channel.fig = fig
-        _setup_ui(fig, ax, state, dat, ica, plot_kwargs)
-        _draw(ax, state)
-        _draw_extra_channel!(ax, state)
-        plot_kwargs[:show_scale_indicator] && _add_scale_indicator!(ax, state, plot_kwargs)
-
-        screen_obj = nothing
-        if plot_kwargs[:display_plot]
-            if !isnothing(screen)
-                display(screen, fig)
-                screen_obj = screen
-            else
-                screen_obj = _display_figure(fig)
-            end
-        end
-
-        return (fig = fig, axes = [ax], ax = ax, analysis_settings = state.analysis_settings, screen = screen_obj)
+        session = _create_databrowser_session(screen, kwargs)
+        _mount_dataset_in_session!(session, dat, ica)
+        _finalize_databrowser_display!(session, _generate_window_title(dat))
+        return (
+            fig = session.fig,
+            axes = session.axes,
+            ax = session.ax,
+            analysis_settings = session.analysis_settings,
+            screen = session.screen,
+        )
     finally
         _set_window_title("Makie")
     end
 end
 
-function plot_databrowser(; launcher::Bool = false, screen = nothing, kwargs...)
-    launcher && return _plot_databrowser_launcher(; screen = screen, kwargs...)
-    return plot_databrowser(_load_example_databrowser_data(); screen = screen, kwargs...)
+function plot_databrowser(; example::Bool = false, launcher::Bool = false, screen = nothing, kwargs...)
+    (example && !launcher) && return plot_databrowser(_load_example_databrowser_data(); screen = screen, kwargs...)
+    return _open_empty_databrowser(; screen = screen, kwargs...)
 end
 
 function plot_databrowser(data::Vector{<:EegData}, ica = nothing; screen = nothing, kwargs...)
@@ -443,12 +453,12 @@ _has_column(state::ContinuousDataState, col::Symbol) = hasproperty(state.current
 _has_column(state::EpochedDataState, col::Symbol) = hasproperty(state.current[].data[state.current_epoch[]], col)
 
 # UI
-function _setup_ui_base(fig, ax, state, dat, ica = nothing)
+function _setup_ui_base(fig, ax, state, dat, ica = nothing; listeners::Union{Nothing,Vector{Any}} = nothing)
     deregister_interaction!(ax, :rectanglezoom)
     deregister_interaction!(ax, :dragpan)
     _set_axes!(ax, state)
-    _handle_mouse_events!(ax, state)
-    _handle_keyboard_events!(fig, ax, state)
+    _handle_mouse_events!(ax, state; listeners = listeners)
+    _handle_keyboard_events!(fig, ax, state; listeners = listeners)
 
     state.markers = _init_markers(ax, state)
     toggles = _create_toggles(fig, ax, state, dat)
@@ -462,8 +472,16 @@ function _setup_ui_base(fig, ax, state, dat, ica = nothing)
     return (toggles, labels_menu, reference_menu, ica_menu, extra_menu)
 end
 
-function _setup_ui(fig, ax, state::DataBrowserState{<:AbstractDataState}, dat, ica = nothing, plot_kwargs = nothing)
-    toggles, labels_menu, reference_menu, ica_menu, extra_menu = _setup_ui_base(fig, ax, state, dat, ica)
+function _setup_ui(
+    fig,
+    ax,
+    state::DataBrowserState{<:AbstractDataState},
+    dat,
+    ica = nothing,
+    plot_kwargs = nothing;
+    listeners::Union{Nothing,Vector{Any}} = nothing,
+)
+    toggles, labels_menu, reference_menu, ica_menu, extra_menu = _setup_ui_base(fig, ax, state, dat, ica; listeners = listeners)
     epoch_menu = _get_epoch_menu(fig, ax, state)
     _build_grid_components!(fig, dat, state, toggles, labels_menu, reference_menu, ica_menu, extra_menu, epoch_menu)
     hideydecorations!(ax, label = true)
@@ -1655,9 +1673,11 @@ function _build_grid_components!(
         end
     end
 
+    colsize!(fig.layout, 1, Auto())
     colsize!(fig.layout, 2, Fixed(220))
     colgap!(fig.layout, 15)
     rowsize!(fig.layout, 1, Relative(1.0))
+    size(fig.layout)[1] >= 2 && rowsize!(fig.layout, 2, Auto())
 end
 
 _get_epoch_menu(fig, ax, state::ContinuousDataBrowserState) = nothing
@@ -1789,11 +1809,11 @@ function _finish_selection!(ax, state, mouse_x)
     _add_region_to_selection!(ax, state, t1, t2)
 end
 
-function _handle_mouse_events!(ax, state)
+function _handle_mouse_events!(ax, state; listeners::Union{Nothing,Vector{Any}} = nothing)
     shift_pressed = Ref(false)
     ctrl_pressed = Ref(false)
 
-    on(events(ax).keyboardbutton) do key_event
+    l_key = on(events(ax).keyboardbutton) do key_event
         if key_event.key in (Keyboard.left_shift, Keyboard.right_shift)
             shift_pressed[] = (key_event.action != Keyboard.release)
         elseif key_event.key in (Keyboard.left_control, Keyboard.right_control)
@@ -1801,7 +1821,7 @@ function _handle_mouse_events!(ax, state)
         end
     end
 
-    on(events(ax).mousebutton) do event
+    l_btn = on(events(ax).mousebutton) do event
         _is_mouse_in_browser_axis(ax, events(ax).mouseposition[]) || return
         mouse_x = mouseposition(ax)[1]
 
@@ -1830,11 +1850,14 @@ function _handle_mouse_events!(ax, state)
         end
     end
 
-    on(events(ax).mouseposition) do _
+    l_pos = on(events(ax).mouseposition) do _
         if state.selection.active[]
             _update_x_region_selection!(ax, state, state.selection.bounds[][1], mouseposition(ax)[1])
         end
     end
+
+    !isnothing(listeners) && push!(listeners, l_key, l_btn, l_pos)
+    return nothing
 end
 
 function _handle_left_click!(ax, state, event, mouse_x)
@@ -1950,8 +1973,8 @@ function _toggle_channel_selection!(ax, state, channel_idx)
     _apply_channel_visual_state!(ax, state)
 end
 
-function _handle_keyboard_events!(fig, ax, state)
-    on(events(fig).keyboardbutton) do event
+function _handle_keyboard_events!(fig, ax, state; listeners::Union{Nothing,Vector{Any}} = nothing)
+    l_kbd = on(events(fig).keyboardbutton) do event
         if event.action == Keyboard.press && event.key == Keyboard.i
             _show_plot_help(:databrowser)
         elseif event.action == Keyboard.press && event.key == Keyboard.r
@@ -1963,6 +1986,8 @@ function _handle_keyboard_events!(fig, ax, state)
             _handle_navigation!(ax, state, KEYBOARD_ACTIONS[event.key])
         end
     end
+    !isnothing(listeners) && push!(listeners, l_kbd)
+    return nothing
 end
 
 function _region_rect_points(ax, state, x1, x2)
@@ -2852,7 +2877,7 @@ function _plot_vertical_lines!(ax, marker, active)
     marker.visible = active
 end
 
-function _add_scale_indicator!(ax, state, plot_kwargs)
+function _add_scale_indicator!(ax, state, plot_kwargs; listeners::Union{Nothing,Vector{Any}} = nothing)
     scale_value = plot_kwargs[:scale_indicator_value]
     if !(plot_kwargs[:scale_indicator_position] isa Observable)
         plot_kwargs[:scale_indicator_position] = Observable{Tuple{Float64,Float64}}(Float64.(plot_kwargs[:scale_indicator_position]))
@@ -2891,7 +2916,7 @@ function _add_scale_indicator!(ax, state, plot_kwargs)
 
     is_dragging = Observable(false)
 
-    on(events(ax).mousebutton, priority = 10) do event
+    l_btn = on(events(ax).mousebutton, priority = 10) do event
         if event.button == Mouse.left
             if event.action == Mouse.press
                 mpos = mouseposition(ax)
@@ -2909,7 +2934,7 @@ function _add_scale_indicator!(ax, state, plot_kwargs)
         return Consume(false)
     end
 
-    on(events(ax).mouseposition, priority = 10) do _
+    l_pos = on(events(ax).mouseposition, priority = 10) do _
         if is_dragging[]
             mpos = mouseposition(ax)
             new_rel_x = (mpos[1] - xlims_obs[][1]) / (xlims_obs[][2] - xlims_obs[][1])
@@ -2919,9 +2944,12 @@ function _add_scale_indicator!(ax, state, plot_kwargs)
         end
         return Consume(false)
     end
+
+    !isnothing(listeners) && push!(listeners, l_btn, l_pos)
+    return nothing
 end
 
-# Entry Points & File Launcher
+# Entry Points & Drag-and-Drop Session Management
 function _load_example_databrowser_data()
     raw_path = example_path("data/bdf/example1.bdf")
     lay = read_layout(example_path("layouts/biosemi/biosemi72.csv"))
@@ -2931,81 +2959,175 @@ function _load_example_databrowser_data()
     return dat
 end
 
-function _plot_databrowser_launcher(; screen = nothing, kwargs...)
-    shared_layout = Ref{Union{Nothing,Layout}}(nothing)
-    layout_status = Observable{String}("Layout: NA")
+function _create_databrowser_session(screen, kwargs)
+    base_kwargs = _merge_plot_kwargs(PLOT_DATABROWSER_KWARGS, kwargs)
+    fontsize_kw = isnothing(base_kwargs[:theme_fontsize]) ? (;) : (; fontsize = base_kwargs[:theme_fontsize])
+    fig = _eegfun_figure(; size = base_kwargs[:figure_size], figure_padding = base_kwargs[:figure_padding], fontsize_kw...)
+    return _DataBrowserSession(
+        fig,
+        screen,
+        base_kwargs,
+        NamedTuple(kwargs),
+        Axis[],
+        nothing,
+        nothing,
+        nothing,
+        nothing,
+        nothing,
+        Observable(AnalysisSettings()),
+        Any[],
+        Observable{String}(""),
+        Observable{String}("Layout: auto / none selected"),
+    )
+end
 
-    fig = _eegfun_figure(size = (420, 260))
-    Label(fig[1, 1], "EegFun Data Browser", fontsize = 22, halign = :center)
-    Label(fig[2, 1], "Drop EEG file(s) here", fontsize = 14, halign = :center, color = :gray50)
-    status_label = Label(fig[3, 1], "", fontsize = 12, halign = :center, color = :gray40)
-    btn_layout = Button(fig[4, 1], label = "Select Layout File", width = 180, height = 30, fontsize = 14)
-    Label(fig[5, 1], layout_status, fontsize = 12, color = :gray30)
-    btn_example = Button(fig[6, 1], label = "Load Example (example1.bdf)", width = 230, height = 30, fontsize = 14)
-    n_loaded = Ref(0)
+function _finalize_databrowser_display!(session::_DataBrowserSession, title::String)
+    if session.base_kwargs[:display_plot]
+        if !isnothing(session.screen)
+            display(session.screen, session.fig)
+        else
+            session.screen = _display_in_screen(session.fig)
+        end
+        _set_window_title(title; screen = session.screen)
+    end
+    return session.screen
+end
 
-    function _load_layout(filepath::AbstractString)
+function _detach_session_listeners!(session::_DataBrowserSession)
+    for obs_fn in session.listeners
         try
-            lay = read_layout(filepath)
-            polar_to_cartesian_xy!(lay)
-            shared_layout[] = lay
-            layout_status[] = "Layout: $(basename(filepath))"
-            status_label.text = "Loaded layout successfully"
-        catch e
-            @error "Failed to load layout" exception = (e, catch_backtrace())
-            status_label.text = "Layout Error: $(sprint(showerror, e))"
+            Makie.off(obs_fn)
+        catch
         end
     end
+    empty!(session.listeners)
+    return nothing
+end
 
-    function _load_file(filepath::AbstractString)
-        filepath = _sanitize_dropped_path(filepath)
-        if !isfile(filepath)
-            status_label.text = "File not found: $(basename(filepath))"
-            return
-        end
-        if lowercase(splitext(filepath)[2]) == ".csv"
-            _load_layout(filepath)
-            return
-        end
+function _reset_session_figure!(session::_DataBrowserSession)
+    _detach_session_listeners!(session)
+    empty!(session.fig)
+    # `empty!(fig)` calls `trim!(fig.layout)`, which can shift Column 2's `Fixed(220)` into Column 1;
+    # reset the trimmed (1, 1) layout back to `Auto()` before rebuilding.
+    colsize!(session.fig.layout, 1, Auto())
+    rowsize!(session.fig.layout, 1, Auto())
+    l_drop = on(files -> _handle_dropped_files!(session, files), events(session.fig).dropped_files)
+    push!(session.listeners, l_drop)
+    if session.base_kwargs[:display_plot]
+        push!(session.listeners, _register_save_shortcut!(session.fig))
+    end
+    return nothing
+end
 
-        status_label.text = "Loading $(basename(filepath))…"
-        try
-            dat_eeg, ica_data = _read_any_eeg_file(filepath, shared_layout[])
-            dat_eeg.file = basename(filepath)
-            _set_window_title(_generate_window_title(dat_eeg))
-            plot_databrowser(dat_eeg, ica_data; screen = _create_screen(), kwargs...)
-            n_loaded[] += 1
-            status_label.text = n_loaded[] == 1 ? "Opened: $(basename(filepath))" : "Opened $(n_loaded[]) files"
-        catch e
-            @error "Failed to load file" exception = (e, catch_backtrace())
-            status_label.text = "Error: $(sprint(showerror, e))"
-        end
+function _mount_dataset_in_session!(session::_DataBrowserSession, dat::EegData, ica = nothing)
+    _reset_session_figure!(session)
+
+    plot_kwargs = deepcopy(session.base_kwargs)
+    ax = Axis(session.fig[1, 1], xlabel = plot_kwargs[:xlabel], ylabel = plot_kwargs[:ylabel], title = _get_title(dat))
+    state = _create_browser_state(dat, dat.layout.data.label, ax, ica, plot_kwargs)
+    state.extra_channel.fig = session.fig
+    _setup_ui(session.fig, ax, state, dat, ica, plot_kwargs; listeners = session.listeners)
+    _draw(ax, state)
+    _draw_extra_channel!(ax, state)
+    plot_kwargs[:show_scale_indicator] && _add_scale_indicator!(ax, state, plot_kwargs; listeners = session.listeners)
+
+    session.analysis_settings[] = state.analysis_settings[]
+    fwd = on(s -> (session.analysis_settings[] = s), state.analysis_settings)
+    push!(session.listeners, fwd)
+
+    session.ax = ax
+    empty!(session.axes)
+    push!(session.axes, ax)
+    session.state = state
+    session.current_data = dat
+    session.current_ica = ica
+
+    !isnothing(session.screen) && _set_window_title(_generate_window_title(dat); screen = session.screen)
+    return state
+end
+
+function _mount_empty_databrowser!(session::_DataBrowserSession)
+    _reset_session_figure!(session)
+    empty!(session.axes)
+    session.ax = nothing
+    session.state = nothing
+    session.current_data = nothing
+    session.current_ica = nothing
+    session.analysis_settings[] = AnalysisSettings()
+
+    Box(session.fig[1, 1], color = (:dodgerblue, 0.04), strokecolor = (:dodgerblue, 0.35), strokewidth = 2, cornerradius = 14)
+
+    panel = GridLayout(session.fig[1, 1], halign = :center, valign = :center, tellwidth = false, tellheight = false)
+    Label(panel[1, 1], "EegFun Data Browser", fontsize = 26, font = :bold, halign = :center)
+    Label(panel[2, 1], "Drag and drop an EEG file onto this window", fontsize = 16, halign = :center, color = :gray35)
+    Label(
+        panel[3, 1],
+        "Supports .bdf, .vhdr/.eeg, .edf, .fif, .xdf, .set, .mat, .jld2  •  Drop .csv layout or _ica.jld2 anytime",
+        fontsize = 13,
+        halign = :center,
+        color = :gray50,
+    )
+
+    btn_row = panel[4, 1] = GridLayout(halign = :center)
+    btn_open = Button(btn_row[1, 1], label = "Open EEG File…", width = 165, height = 34, fontsize = 14)
+    btn_layout = Button(btn_row[1, 2], label = "Select Layout (.csv)…", width = 185, height = 34, fontsize = 14)
+    btn_example = Button(btn_row[1, 3], label = "Load Example (example1.bdf)", width = 230, height = 34, fontsize = 14)
+    colgap!(btn_row, 12)
+
+    Label(panel[5, 1], session.layout_text, fontsize = 13, halign = :center, color = :gray35)
+    Label(panel[6, 1], session.status_text, fontsize = 13, halign = :center, color = :dodgerblue4)
+    rowgap!(panel, 12)
+
+    on(btn_open.clicks) do _
+        filepath = NativeFileDialog.pick_file(pwd())
+        !isempty(filepath) && isfile(filepath) && _handle_dropped_files!(session, [filepath])
     end
 
     on(btn_layout.clicks) do _
         filepath = NativeFileDialog.pick_file(pwd())
-        filepath != "" && isfile(filepath) && _load_layout(filepath)
+        !isempty(filepath) && isfile(filepath) && _handle_dropped_files!(session, [filepath])
     end
 
     on(btn_example.clicks) do _
-        status_label.text = "Loading example1.bdf…"
+        session.status_text[] = "Loading example1.bdf…"
         try
             dat = _load_example_databrowser_data()
-            _set_window_title(_generate_window_title(dat))
-            plot_databrowser(dat; screen = _create_screen(), kwargs...)
-            n_loaded[] += 1
-            status_label.text = "Opened example1.bdf"
+            _mount_dataset_in_session!(session, dat, nothing)
         catch e
             @error "Failed to load example data" exception = (e, catch_backtrace())
-            status_label.text = "Error: $(sprint(showerror, e))"
+            session.status_text[] = "Error: $(sprint(showerror, e))"
         end
     end
 
-    on(files -> foreach(_load_file, files), events(fig).dropped_files)
+    !isnothing(session.screen) && _set_window_title("EegFun Data Browser"; screen = session.screen)
+    return nothing
+end
 
-    screen_obj = _display_in_screen(fig)
+function _open_empty_databrowser(; screen = nothing, kwargs...)
+    if get(kwargs, :display_plot, true) && isnothing(screen)
+        backend = Makie.current_backend()
+        (backend === missing || isnothing(backend)) &&
+            @minimal_error("Opening interactive windows requires GLMakie. Please run `using GLMakie`.")
+    end
+    if string(Makie.current_backend()) == "CairoMakie"
+        @minimal_warning "CairoMakie detected. For full interactivity in plot_databrowser, use GLMakie."
+    end
+
     _set_window_title("EegFun Data Browser")
-    return (fig = fig, axes = Axis[], screen = screen_obj)
+    try
+        session = _create_databrowser_session(screen, kwargs)
+        _mount_empty_databrowser!(session)
+        _finalize_databrowser_display!(session, "EegFun Data Browser")
+        return (
+            fig = session.fig,
+            axes = session.axes,
+            ax = session.ax,
+            analysis_settings = session.analysis_settings,
+            screen = session.screen,
+        )
+    finally
+        _set_window_title("Makie")
+    end
 end
 
 function _percent_decode(s::AbstractString)
@@ -3036,20 +3158,160 @@ function _sanitize_dropped_path(filepath::AbstractString)
     return String(s)
 end
 
-function _read_any_eeg_file(filepath::String, layout::Union{Nothing,Layout} = nothing)
-    ext = lowercase(splitext(filepath)[2])
-    ica_data = nothing
+function _resolve_brainvision_drop(filepath::String)::String
+    base, ext = splitext(filepath)
+    lowercase(ext) in (".eeg", ".vmrk") || return filepath
+    for cand_ext in (".vhdr", ".VHDR")
+        cand = base * cand_ext
+        isfile(cand) && return cand
+    end
+    return filepath
+end
 
-    dat_eeg = if ext == ".jld2"
-        read_data(filepath)
-    elseif ext == ".set"
-        res = read_eeglab(filepath)
-        res isa Tuple ? ((dat_tmp, ica_data) = res; dat_tmp) : res
+function _apply_dropped_layout!(dat::EegData, lay::Layout)::Bool
+    df1 = _first_df(dat)
+    isnothing(df1) && return false
+    df_cols = Set(propertynames(df1))
+    matched = Symbol[ch for ch in lay.data.label if ch in df_cols]
+    if isempty(matched)
+        @minimal_warning "Layout has no channel labels matching dataset '$(dat.file)'; keeping existing layout."
+        return false
+    end
+    new_lay = copy(lay)
+    !has_2d_coords(new_lay) && polar_to_cartesian_xy!(new_lay)
+    !has_3d_coords(new_lay) && polar_to_cartesian_xyz!(new_lay)
+    length(matched) < nrow(new_lay.data) && subset_layout!(new_lay; channel_selection = channels(matched))
+    dat.layout = new_lay
+    return true
+end
+
+function _collect_dropped_eeg!(
+    eeg_items::Vector{Tuple{EegData,Union{Nothing,InfoIca}}},
+    obj,
+    ica::Union{Nothing,InfoIca},
+    filepath::String,
+    layout::Union{Nothing,Layout},
+)
+    if obj isa EegData
+        isempty(obj.file) && (obj.file = basename(filepath))
+        !isnothing(layout) && _apply_dropped_layout!(obj, layout)
+        push!(eeg_items, (obj, ica))
+    elseif obj isa AbstractVector{<:EegData}
+        for d in obj
+            isempty(d.file) && (d.file = basename(filepath))
+            !isnothing(layout) && _apply_dropped_layout!(d, layout)
+            push!(eeg_items, (d, ica))
+        end
     else
-        raw = read_raw_data(filepath)
-        isnothing(layout) ? create_eegfun_data(raw) : create_eegfun_data(raw, layout)
+        @minimal_error("Unsupported object of type $(typeof(obj)) in $filepath")
+    end
+    return nothing
+end
+
+function _handle_dropped_files!(session::_DataBrowserSession, raw_files::AbstractVector{<:AbstractString})
+    isempty(raw_files) && return nothing
+
+    resolved_paths = String[]
+    for raw_p in raw_files
+        clean_p = _sanitize_dropped_path(raw_p)
+        isempty(clean_p) && continue
+        if !isfile(clean_p)
+            msg = "File not found: $(basename(clean_p))"
+            session.status_text[] = msg
+            @minimal_warning msg
+            continue
+        end
+        norm_p = _resolve_brainvision_drop(clean_p)
+        norm_p in resolved_paths || push!(resolved_paths, norm_p)
+    end
+    isempty(resolved_paths) && return nothing
+
+    dropped_layout = nothing
+    dropped_ica = nothing
+    data_paths = String[]
+
+    # Pass 1: Read any dropped .csv layout files first so simultaneous (layout + raw EEG) drops use the layout
+    for filepath in resolved_paths
+        if lowercase(splitext(filepath)[2]) != ".csv"
+            push!(data_paths, filepath)
+        end
+    end
+    for filepath in resolved_paths
+        if lowercase(splitext(filepath)[2]) == ".csv"
+            try
+                lay = read_layout(filepath)
+                polar_to_cartesian_xy!(lay)
+                polar_to_cartesian_xyz!(lay)
+                dropped_layout = lay
+                if isnothing(session.current_data) || !isempty(data_paths)
+                    session.shared_layout = lay
+                    session.layout_text[] = "Layout: $(basename(filepath))"
+                end
+                session.status_text[] = "Loaded layout: $(basename(filepath))"
+            catch e
+                @error "Failed to load layout" filepath exception = (e, catch_backtrace())
+                session.status_text[] = "Layout Error: $(sprint(showerror, e))"
+            end
+        end
     end
 
-    isnothing(dat_eeg) && @minimal_error("Unsupported file format or failed to read: $filepath")
-    return (dat_eeg, ica_data)
+    eff_layout = isnothing(dropped_layout) ? session.shared_layout : dropped_layout
+
+    # Pass 2: Read dropped JLD2 / MAT / SET / raw EEG files
+    eeg_items = Tuple{EegData,Union{Nothing,InfoIca}}[]
+    for filepath in data_paths
+        ext = lowercase(splitext(filepath)[2])
+        session.status_text[] = "Loading $(basename(filepath))…"
+        try
+            if ext == ".jld2"
+                obj = read_data(filepath)
+                if obj isa InfoIca
+                    dropped_ica = obj
+                    session.status_text[] = "Loaded ICA: $(basename(filepath))"
+                else
+                    _collect_dropped_eeg!(eeg_items, obj, nothing, filepath, eff_layout)
+                end
+            elseif ext == ".set"
+                res = read_eeglab(filepath)
+                dat_tmp, ica_tmp = res isa Tuple ? res : (res, nothing)
+                dat_tmp.file = basename(filepath)
+                _collect_dropped_eeg!(eeg_items, dat_tmp, ica_tmp, filepath, eff_layout)
+            elseif ext == ".mat"
+                obj = read_fieldtrip(filepath)
+                _collect_dropped_eeg!(eeg_items, obj, nothing, filepath, eff_layout)
+            else
+                raw = read_raw_data(filepath)
+                dat_tmp = create_eegfun_data(raw)
+                dat_tmp.file = basename(filepath)
+                _collect_dropped_eeg!(eeg_items, dat_tmp, nothing, filepath, eff_layout)
+            end
+        catch e
+            @error "Failed to load dropped file" filepath exception = (e, catch_backtrace())
+            session.status_text[] = "Error: $(sprint(showerror, e))"
+        end
+    end
+
+    if !isempty(eeg_items)
+        dat1, ica1 = eeg_items[1]
+        eff_ica1 = isnothing(ica1) ? dropped_ica : ica1
+        _mount_dataset_in_session!(session, dat1, eff_ica1)
+        session.status_text[] = "Loaded $(dat1.file)"
+
+        if length(eeg_items) > 1
+            display_plot = session.base_kwargs[:display_plot]
+            for idx = 2:length(eeg_items)
+                dat_k, ica_k = eeg_items[idx]
+                eff_ica_k = isnothing(ica_k) ? dropped_ica : ica_k
+                s_k = display_plot ? _create_screen() : nothing
+                plot_databrowser(dat_k, eff_ica_k; screen = s_k, session.raw_kwargs...)
+            end
+        end
+    elseif !isnothing(session.current_data) && (!isnothing(dropped_layout) || !isnothing(dropped_ica))
+        dat_cur = session.current_data
+        !isnothing(dropped_layout) && _apply_dropped_layout!(dat_cur, dropped_layout)
+        eff_ica = isnothing(dropped_ica) ? session.current_ica : dropped_ica
+        _mount_dataset_in_session!(session, dat_cur, eff_ica)
+    end
+
+    return nothing
 end
