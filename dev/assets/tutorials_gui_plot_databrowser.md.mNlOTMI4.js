@@ -21,11 +21,11 @@ import{_ as i,o as a,c as n,an as t}from"./chunks/framework.DOajk1t_.js";const g
 <span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># QUICK LAUNCHERS (NO DATA SETUP REQUIRED)</span></span>
 <span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">#######################################################################</span></span>
 <span class="line"></span>
-<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># Quick demo with bundled raw dataset and full 72-channel layout (press &quot;i&quot; for shortcut help):</span></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># Open empty drag-and-drop databrowser window (drop any .bdf/.vhdr/.edf/.fif/.xdf/.set/.mat/.jld2 file):</span></span>
 <span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">EegFun</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">plot_databrowser</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span></span>
 <span class="line"></span>
-<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># Open with interactive file-picker launcher dialog:</span></span>
-<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># EegFun.plot_databrowser(launcher = true)</span></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># Quick demo with bundled raw dataset and full 72-channel layout (press &quot;i&quot; for shortcut help):</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">EegFun</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">plot_databrowser</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(example </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span></span>
 <span class="line"></span>
 <span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">#######################################################################</span></span>
 <span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># CONTINUOUS DATA (WITHOUT &amp; WITH LAYOUT)</span></span>
