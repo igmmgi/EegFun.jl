@@ -123,7 +123,53 @@ using EegFun
             @test :inc in propertynames(layout.data)
             @test :azi in propertynames(layout.data)
 
+            # Bare name (with and without .csv) and relative bundled subpath
+            @test EegFun.read_layout("biosemi64.csv").data == layout.data
+            @test EegFun.read_layout("biosemi64").data == layout.data
+            @test EegFun.read_layout("biosemi/biosemi64").data == layout.data
+            @test EegFun.read_layout("biosemi/biosemi64.csv").data == layout.data
+
+            # Ambiguous bundled filename warns and disambiguated subpath succeeds cleanly
+            ambig = @test_logs (:warn, r"Multiple bundled layouts match") match_mode = :any EegFun.read_layout("CACS-64_REF.csv")
+            @test nrow(ambig.data) > 0
+            cacs_paths = EegFun.list_layouts("CACS-64_REF.csv")
+            @test length(cacs_paths) > 1
+            disambig = @test_logs (:info, r"Reading layout") EegFun.read_layout(cacs_paths[1])
+            @test disambig.data == ambig.data
+
             @test_throws Exception EegFun.read_layout("nonexistent.csv")
+            @test_throws Exception EegFun.read_layout("")
+        end
+
+        @testset "list_layouts and standard 10-20/10-10/10-05 templates" begin
+            all_lays = EegFun.list_layouts()
+            @test !isempty(all_lays)
+            @test all(p -> endswith(p, ".csv") && !occursin('\\', p), all_lays)
+            @test issorted(all_lays)
+
+            std_lays = EegFun.list_layouts("standard")
+            @test "standard/standard_1020.csv" in std_lays
+            @test "standard/standard_1010.csv" in std_lays
+            @test "standard/standard_1005.csv" in std_lays
+
+            l20 = EegFun.read_layout("standard_1020")
+            l10 = EegFun.read_layout("standard_1010")
+            l05 = EegFun.read_layout("standard_1005")
+            @test nrow(l20.data) == 21
+            @test nrow(l10.data) == 76
+            @test nrow(l05.data) == 304
+            @test issubset(Set(l20.data.label), Set(l10.data.label))
+            @test issubset(Set(l10.data.label), Set(l05.data.label))
+
+            EegFun.polar_to_cartesian_xy!(l20)
+            EegFun.polar_to_cartesian_xyz!(l20)
+            @test all(isfinite, l20.data.x2) && all(isfinite, l20.data.z3)
+            cz = findfirst(==(:Cz), l20.data.label)
+            fp1 = findfirst(==(:Fp1), l20.data.label)
+            fp2 = findfirst(==(:Fp2), l20.data.label)
+            @test l20.data.x2[cz] ≈ 0.0 && l20.data.y2[cz] ≈ 0.0
+            @test l20.data.x2[fp1] ≈ -l20.data.x2[fp2]
+            @test l20.data.y2[fp1] ≈ l20.data.y2[fp2]
         end
 
         @testset "polar_to_cartesian" begin

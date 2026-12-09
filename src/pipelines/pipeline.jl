@@ -150,7 +150,7 @@ function _pipeline_setup(config::String, base_dir::String, dry_run::Bool, output
 
     layout_file_path = resolve_path(files_cfg.input.layout_file)
     if !isfile(layout_file_path)
-        layout_file = find_file(files_cfg.input.layout_file, joinpath(@__DIR__, "..", "..", "resources", "layouts"))
+        layout_file = _find_bundled_layout(files_cfg.input.layout_file)
         !isnothing(layout_file) && (layout_file_path = layout_file)
     end
     !isfile(layout_file_path) && @minimal_error "Layout file not found: $layout_file_path"

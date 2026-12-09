@@ -175,6 +175,7 @@ public has_2d_coords
 public has_3d_coords
 public has_neighbors
 public has_valid_coordinates
+public list_layouts
 public n_layout
 public neighbor_criterion
 public neighbors

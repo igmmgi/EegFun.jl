@@ -69,17 +69,42 @@ function has_valid_coordinates(layout::Layout)::Bool
 end
 
 """
-    read_layout(file::String) -> Layout
+    list_layouts(filter_str::Union{Nothing,AbstractString} = nothing) -> Vector{String}
+
+Return sorted relative paths of bundled electrode layout CSVs under `resources/layouts/`.
+When `filter_str` is provided, return only layouts whose path contains `filter_str` (case-insensitive).
+"""
+function list_layouts(filter_str::Union{Nothing,AbstractString} = nothing)::Vector{String}
+    layouts_dir = _bundled_layouts_dir()
+    isdir(layouts_dir) || return String[]
+    paths = String[]
+    for (root, _, files) in walkdir(layouts_dir)
+        for f in files
+            endswith(lowercase(f), ".csv") || continue
+            push!(paths, replace(relpath(joinpath(root, f), layouts_dir), '\\' => '/'))
+        end
+    end
+    sort!(paths)
+    if !isnothing(filter_str)
+        needle = lowercase(String(filter_str))
+        filter!(p -> occursin(needle, lowercase(p)), paths)
+    end
+    return paths
+end
+
+"""
+    read_layout(file::AbstractString) -> Layout
 
 Read an electrode layout CSV file and return a `Layout` object.
+
+If `file` is not a path on disk, searches the bundled layouts under `resources/layouts/`
+by relative subpath (e.g., `"biosemi/biosemi72.csv"`) or bare name with or without `.csv`
+(e.g., `"biosemi72"`, `"standard_1005"`). See [`list_layouts`](@ref).
 """
-function read_layout(file::String)
-    resolved = file
-    if !isfile(resolved) && isempty(dirname(resolved))
-        found = find_file(resolved, joinpath(pkgdir(EegFun), "resources", "layouts"))
-        !isnothing(found) && (resolved = found)
-    end
-    !isfile(resolved) && @minimal_error "Cannot open file: $file"
+function read_layout(file::AbstractString)
+    f = String(file)
+    resolved = isfile(f) ? f : _find_bundled_layout(f)
+    (isnothing(resolved) || !isfile(resolved)) && @minimal_error "Cannot open file: $file"
     @info "Reading layout from $resolved"
     df = DataFrame(CSV.File(resolved; types = Dict(:label => Symbol)))
     rename!(df, Symbol.(names(df)))
@@ -378,6 +403,39 @@ function _ica_with_plot_coords(ica::InfoIca)::InfoIca
         _with_2d_3d_coords(ica.layout),
         ica.is_sub_gaussian,
     )
+end
+
+_bundled_layouts_dir()::String = joinpath(pkgdir(EegFun), "resources", "layouts")
+
+function _find_bundled_layout(file::AbstractString)::Union{String,Nothing}
+    f = strip(String(file))
+    isempty(f) && return nothing
+    layouts_dir = _bundled_layouts_dir()
+    isdir(layouts_dir) || return nothing
+
+    norm_f = replace(f, '\\' => '/')
+    candidates = endswith(lowercase(norm_f), ".csv") ? (norm_f,) : (norm_f, norm_f * ".csv")
+
+    for cand in candidates
+        direct = joinpath(layouts_dir, cand)
+        isfile(direct) && return direct
+    end
+
+    isempty(dirname(norm_f)) || return nothing
+
+    matches = String[]
+    for (root, _, files) in walkdir(layouts_dir)
+        for fn in files
+            fn in candidates && push!(matches, joinpath(root, fn))
+        end
+    end
+    isempty(matches) && return nothing
+    sort!(matches)
+    if length(matches) > 1
+        rel_matches = [replace(relpath(m, layouts_dir), '\\' => '/') for m in matches]
+        @minimal_warning "Multiple bundled layouts match '$file'; using '$(rel_matches[1])'. Specify a subpath to disambiguate: $(join(rel_matches, ", "))"
+    end
+    return matches[1]
 end
 
 function _check_polar_cols(df::DataFrame)

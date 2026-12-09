@@ -87,7 +87,7 @@ function export_bids(;
 
     layout = nothing
     if !isempty(layout_file)
-        resolved_layout = isfile(layout_file) ? layout_file : find_file(layout_file, joinpath(pkgdir(EegFun), "resources", "layouts"))
+        resolved_layout = isfile(layout_file) ? layout_file : _find_bundled_layout(layout_file)
         if !isnothing(resolved_layout) && isfile(resolved_layout)
             layout = read_layout(resolved_layout)
             @info "Loaded layout: $(resolved_layout) ($(nrow(layout.data)) electrodes)"
