@@ -1,36 +1,20 @@
-This demo shows how to inspect trigger (event marker) data and search for trigger sequences in EEG recordings.
+Inspect event trigger counts, timing, and multi-event sequences in continuous EEG recordings to verify stimulus and response coding before epoch extraction.
 
-### Why Triggers?
-
-Triggers mark experimental events (stimulus onsets, responses, conditions) in the continuous EEG recording. Before epoching, you need to verify that triggers are present, correctly coded, and occur at the expected frequencies.
-
-### Key Functions
+## Trigger Utilities
 
 | Function | Purpose |
 | --- | --- |
-| `trigger_count` | Count occurrences of each trigger value |
-| `search_sequence` | Find indices where trigger patterns occur |
-| `plot_trigger_overview` | Visualise trigger distribution |
-| `plot_trigger_timing` | Visualise trigger timing |
+| `trigger_count` | Tabulate raw and cleaned occurrences of each trigger code |
+| `search_sequence` | Locate sample indices matching trigger patterns |
+| `plot_trigger_overview` | Plot trigger frequency distribution |
+| `plot_trigger_timing` | Plot trigger latencies and inter-event timing |
 
-### Sequence Search Features
+## Sequence Matching Patterns
 
-- **Single values**: find all onsets of trigger `1`
-- **Multi-trigger sequences**: find `[1, 2]` (cue followed by target)
-- **Wildcards**: `:any` matches any trigger between specific values
-- **Ranges**: `1:5` matches triggers 1 through 5
-- **Multiple sequences (OR logic)**: `[[1, 2], [3, 4]]` finds either sequence
+`search_sequence` matches flexible trigger definitions:
 
-## Workflow Summary
-
-### Trigger Counting
-
-- View raw and cleaned trigger counts in a formatted table
-
-### Sequence Searching
-
-- Find single triggers, multi-trigger sequences, and patterns with wildcards
-
-### Visualisation
-
-- Plot trigger timing and distribution
+- Single values: `1` finds every onset of trigger 1.
+- Multi-trigger sequences: `[1, 2]` matches a cue followed by a target.
+- Wildcards: `:any` matches any intervening trigger between specified codes.
+- Ranges: `1:5` matches trigger codes 1 through 5.
+- Alternatives (OR logic): `[[1, 2], [3, 4]]` matches either sequence.

@@ -5,7 +5,6 @@ using EegFun
 using DataFrames
 
 @testset "Read Raw Data" begin
-    # Base path for resources
     data_dir = joinpath(pkgdir(EegFun), "resources", "data")
 
     @testset "BDF Import" begin
@@ -188,14 +187,12 @@ using DataFrames
         @test !isempty(eeg_streams)
         @test size(eeg_streams[1].time_series, 1) > 0
 
-        # Test ContinuousData construction
         dat = EegFun.create_eegfun_data(result)
         @test dat isa EegFun.ContinuousData
         @test EegFun.sample_rate(dat) == 250
         @test size(EegFun.all_data(dat), 1) > 0
         @test "trigger" in names(EegFun.all_data(dat))
 
-        # Test trigger_count
         info = EegFun.trigger_count(dat)
         @test info isa EegFun.TriggerInfo
     end

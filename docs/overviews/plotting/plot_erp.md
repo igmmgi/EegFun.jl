@@ -1,62 +1,45 @@
-This demo demonstrates plotting event-related potentials (ERPs) with comprehensive customization options.
+`plot_erp` renders condition-averaged ERP waveforms in single-axis, grid, or topographic layouts, and composes with `plot_topography!` for figures with scalp-map insets.
 
-### What is an ERP Plot?
-
-ERP plots visualize averaged brain responses time-locked to events:
-
-- **Time course**: Amplitude changes over time
-- **Waveforms**: Characteristic positive and negative deflections
-- **Condition comparison**: Overlay multiple experimental conditions
-- **Channel-specific**: View individual electrodes or averages
-
-### Layout Options
-
-The demo shows three layout modes:
+## Layout Modes
 
 | Layout | Description |
 |--------|-------------|
-| **:single** | One plot with overlaid conditions |
-| **:grid** | Multiple subplots (one per channel) |
-| **:topo** | Channels arranged by scalp location |
+| `:single` | One axis with overlaid conditions or channels |
+| `:grid` | Multiple subplots, one per channel |
+| `:topo` | Subplots arranged by 2D scalp coordinates |
 
-### Single Layout
+## Single Layout
 
-**Average across channels**:
+Average across selected channels:
 
 ```julia
 EegFun.plot_erp(erps, average_channels = true)
 ```
 
-Shows grand average waveform across all selected channels.
-
-**Individual channels**:
+Overlay individual channels with color-coding:
 
 ```julia
 EegFun.plot_erp(erps, average_channels = false, colormap = :viridis)
 ```
 
-Overlays all channels with color-coding.
-
-**Selected channels**:
+Restrict to a channel subset:
 
 ```julia
-EegFun.plot_erp(erps, 
+EegFun.plot_erp(erps,
     channel_selection = EegFun.channels([:Cz, :PO7, :PO8]),
     average_channels = false
 )
 ```
 
-Shows only specified channels.
+## Grid Layout
 
-### Grid Layout
-
-Displays multiple channels as subplots:
+Plot each channel in its own subplot:
 
 ```julia
 EegFun.plot_erp(erps, layout = :grid)
 ```
 
-**Custom grid dimensions**:
+Control grid dimensions, skipped cells, and subplot gaps via `layout_kwargs`:
 
 ```julia
 EegFun.plot_erp(erps,
@@ -66,17 +49,11 @@ EegFun.plot_erp(erps,
 )
 ```
 
-**Skip positions**:
-
 ```julia
 EegFun.plot_erp(erps,
     layout_kwargs = (; grid_dims = (3, 4), grid_skip_positions = [(2, 1), (2, 3)])  # Leave empty
 )
 ```
-
-Creates custom layouts with empty spaces.
-
-**Adjust spacing**:
 
 ```julia
 EegFun.plot_erp(erps,
@@ -85,25 +62,23 @@ EegFun.plot_erp(erps,
 )
 ```
 
-### Topographic Layout
+## Topographic Layout
 
-Arranges channels by scalp position:
+Arrange channel axes according to their scalp coordinates:
 
 ```julia
 EegFun.plot_erp(erps, layout = :topo)
 ```
 
-Each channel plotted at its actual spatial location for intuitive interpretation.
+## Polarity, Legends, and Padding
 
-### Customization Options
-
-**Y-axis orientation**:
+Plot negative voltage upward (standard ERP convention):
 
 ```julia
-EegFun.plot_erp(erps, yreversed = true)  # Negative up (common convention)
+EegFun.plot_erp(erps, yreversed = true)  # Negative up
 ```
 
-**Legend placement**:
+Configure legend channel anchors, legend columns, and outer figure padding:
 
 ```julia
 EegFun.plot_erp(erps,
@@ -112,17 +87,15 @@ EegFun.plot_erp(erps,
 )
 ```
 
-**Figure padding**:
-
 ```julia
 EegFun.plot_erp(erps,
     figure_padding = (150, 150, 150, 150)  # left, right, bottom, top
 )
 ```
 
-### Combining with Topography
+## Combining ERP Waveforms with Topography Insets
 
-Create publication-quality figures with embedded topographies:
+Use the mutating `plot_erp!` and `plot_topography!` methods to place a scalp topography inset onto a Makie figure:
 
 ```julia
 using GLMakie
@@ -137,52 +110,3 @@ EegFun.plot_topography!(fig, ax2, erps[1],
     colorbar_plot = true
 )
 ```
-
-Shows ERP waveform with scalp distribution at a specific time point.
-
-### Common Use Cases
-
-**Condition comparison**:
-
-- Overlay multiple experimental conditions
-- Identify differences in amplitude or latency
-- Statistical intervals highlighted
-
-**Component identification**:
-
-- Classic ERP components (N1, P1, N170, P3, etc.)
-- Measure peak amplitudes and latencies
-- Compare across channels
-
-**Publication figures**:
-
-- High-quality vector graphics
-- Customizable colors and styles
-- Grid layouts for multiple channels
-
-### Interpretation
-
-**Positive/negative deflections**:
-
-- **P1, P2, P3**: Positive peaks (sometimes plotted downward with yreversed = true)
-- **N1, N2, N4**: Negative peaks (plotted upward)
-
-**Typical components**:
-
-- **P1/N1** (~100-200 ms): Early sensory processing
-- **N170** (~170 ms): Face perception (occipito-temporal)
-- **P3** (~300-600 ms): Attention, memory updating
-- **N400** (~400 ms): Semantic processing
-
-### Workflow Summary
-
-This demo shows:
-
-1. **Basic plotting**: All three layouts
-2. **Channel averaging**: Grand average vs individual channels
-3. **Custom grids**: Flexible subplot arrangements
-4. **Grid customization**: Gaps, skip positions, padding
-5. **Legend control**: Placement and formatting
-6. **Combined plots**: ERP + topography insets
-
-ERP plots are the foundation of event-related brain potential analysis!

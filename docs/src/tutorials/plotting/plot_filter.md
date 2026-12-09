@@ -1,114 +1,21 @@
 # Plot Filter
 
-This demo demonstrates visualizing filter frequency and phase responses to verify filter characteristics before applying them to data.
+Filter response plots display magnitude attenuation (in dB) and phase response across frequency so you can inspect cutoff accuracy, transition-band rolloff, passband ripple, and phase delay before filtering EEG data.
 
-## What is Filter Visualization?
+## Filter Types and Designs
 
-Filter response plots show how a filter affects different frequencies:
+- **High-pass** (typically 0.1–1 Hz): removes DC offsets and slow drifts while retaining slower ERP components.
+- **Low-pass** (typically 30–40 Hz): attenuates high-frequency muscle/environmental noise or prevents aliasing before downsampling.
+- **Band-pass**: combines high-pass and low-pass cutoffs to isolate a target frequency band.
 
-- **Magnitude response**: Attenuation (in dB) at each frequency
-- **Phase response**: Time delays introduced across frequencies
-- **Cutoff characteristics**: Transition band steepness and rolloff
+Two filter families are supported:
 
-## Why Visualize Filters?
+- **IIR (Butterworth)**: steeper rolloff with low order and fast execution, but nonlinear phase when applied causally in a single pass.
+- **FIR**: symmetric impulse response and linear phase (no phase distortion), at the cost of higher tap counts and longer transition responses.
 
-**Verify design parameters**:
+## Plot Controls
 
-- Confirm cutoff frequencies are correct
-- Check passband and stopband behavior
-- Ensure appropriate attenuation levels
-
-**Identify potential issues**:
-
-- Excessive ripple in passband
-- Slow transition bands
-- Phase distortion effects
-
-**Documentation**:
-
-- Include in methods sections
-- Show filter characteristics clearly
-- Support reproducibility
-
-## Filter Types Supported
-
-**High-pass filters**:
-
-- Remove slow drifts and DC offset
-- Typical: 0.1-1 Hz cutoff
-- Preserve task-related activity
-
-**Low-pass filters**:
-
-- Remove high-frequency noise
-- Typical: 30-40 Hz cutoff
-- Anti-aliasing before downsampling
-
-**Band-pass filters**:
-
-- Isolate specific frequency ranges
-- Combine high-pass and low-pass
-- Focus on frequency bands of interest
-
-## Filter Methods
-
-**IIR (Infinite Impulse Response)**:
-
-- Butterworth filters
-- Efficient computation
-- Steeper rolloff with fewer coefficients
-- Can introduce phase distortion
-
-**FIR (Finite Impulse Response)**:
-
-- Linear phase (no distortion)
-- Requires more coefficients
-- Computationally more expensive
-- Symmetric impulse response
-
-## Visualization Features
-
-**Reference lines**:
-
-- Common attenuation levels (-3dB, -6dB, -12dB)
-- Highlight filter characteristics
-- Customizable positions and styling
-
-**Customization**:
-
-- Line colors and widths
-- Title and labels
-- Frequency resolution (n_points)
-- Reference line positions
-
-## Workflow Summary
-
-This demo shows filter response visualization:
-
-## Create Filters
-
-- Lowpass IIR filter (30 Hz)
-- Highpass IIR filter (1 Hz)
-- Lowpass FIR filter (40 Hz)
-- Various cutoff frequencies
-
-## Plot Responses
-
-- Basic magnitude response plots
-- Compare IIR vs FIR characteristics
-- Visualize different cutoffs
-
-## Customize Appearance
-
-- Custom colors and line widths
-- Reference lines at specific dB levels
-- Titles and styling options
-
-## Verify Characteristics
-
-- Check cutoff frequency accuracy
-- Assess transition band steepness
-- Evaluate filter suitability
+Filter response plots support reference attenuation lines (e.g., `-3 dB`, `-6 dB`, `-12 dB`), adjustable frequency resolution (`n_points`), custom line colors and widths, and custom titles for comparing IIR vs. FIR designs or different cutoff frequencies (such as 1 Hz high-pass, 30 Hz IIR low-pass, and 40 Hz FIR low-pass) side by side.
 
 
 ## Code Examples

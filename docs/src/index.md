@@ -30,7 +30,7 @@ features:
   - icon:
       src: /plots-grid.svg
     title: Visualization
-    details: Interactive plots, topographic maps, and publication-quality figures with Makie.jl
+    details: interactive plots, topographic maps, and vector/raster figures with Makie.jl
 ---
 ````
 
@@ -96,7 +96,7 @@ EegFun.plot_topography(erps, interval_selection = (0.1, 0.2)) # between 100 and 
 [Getting Started Tutorial](tutorials/getting-started.md)
 :::
 
-<a href="/EegFun.pdf" target="_blank" download>📖 Download the EegFun PDF Book</a>
+<a href="/EegFun.pdf" target="_blank" download>Download the EegFun PDF Book</a>
 
 | Section | Description |
 |---------|-------------|

@@ -1,114 +1,15 @@
-This demo demonstrates visualizing individual epoch waveforms with flexible layout options.
+`plot_epochs` displays single-trial time-locked waveforms across channels and conditions, optionally overlaid with the trial-averaged ERP. Inspecting unaveraged epochs helps verify trigger alignment, check baseline correction, assess trial-to-trial variability, and spot outlier trials before rejection.
 
-### What is Epoch Plotting?
+## Layout Modes
 
-Epoch plots display individual trial timecourses, showing:
+| Layout | Arrangement | Best For |
+| --- | --- | --- |
+| `:single` (default) | All selected channels overlaid on one axis | Comparing a small channel subset or overlaying conditions |
+| `:grid` | One subplot per channel on a synchronized grid | Inspecting many channels simultaneously |
+| `:topo` | Subplots positioned by 2D scalp coordinates (with optional scale axis) | Preserving spatial relationships across the montage |
 
-- **Single-trial waveforms**: Raw epoch data (not averaged)
-- **Time-locked activity**: Aligned to stimulus or response events
-- **Trial variability**: Individual differences across repetitions
-- **ERP overlay**: Optional averaged waveform on top
+## Styling and Interactivity
 
-### Layout Options
+Plots support channel selection, single-trial line transparency, average-waveform line width, color palettes, custom axis limits, and grid spacing or dimension overrides.
 
-**`:single`** (default):
-
-- All channels overlaid on one plot
-- Best for comparing few channels
-- Clear view of channel differences
-
-**`:grid`**:
-
-- Each channel in separate subplot
-- Auto-calculated grid dimensions
-- Best for many channels
-- Synchronized axes
-
-**`:topo`**:
-
-- Channels arranged by scalp position
-- Preserves spatial relationships
-- Intuitive interpretation
-- Optional scale axis
-
-### Use Cases
-
-**Trial-level inspection**:
-
-- View variability across trials
-- Identify outlier epochs
-- Assess signal quality
-
-**Verify epoching**:
-
-- Check time interval selection
-- Confirm event alignment
-- Validate baseline correction
-
-**Artifact detection**:
-
-- Spot trial-specific artifacts
-- Find contaminated epochs
-- Guide rejection decisions
-
-**Condition comparison**:
-
-- Overlay multiple conditions
-- Compare trial-level activity
-- Assess consistency
-
-### Customization Options
-
-**Channel selection**:
-
-- Select specific channels or regions
-- Focus on electrodes of interest
-
-**Visual styling**:
-
-- Individual trial transparency
-- Average line width
-- Color schemes
-- Axis limits
-
-**Layout parameters**:
-
-- Grid dimensions
-- Spacing and gaps
-- Scale axis (topo layout)
-
-### Interactive Features
-
-When `interactive=true` (default):
-
-- **Control panel** (press 'c'): Toggle conditions, adjust baseline
-- **Keyboard shortcuts**: Scaling, help
-- **Linked axes**: Synchronized zoom/pan across subplots
-
-## Workflow Summary
-
-This demo shows epoch visualization workflows:
-
-### Load and Prepare Data
-
-- Read raw data
-- Apply preprocessing
-- Extract epochs
-
-### Basic Plotting
-
-- Plot single condition
-- Select specific channels
-- Compare conditions with overlay
-
-### Layout Options
-
-- Single plot: All channels together
-- Grid layout: Individual subplots
-- Topo layout: Spatial arrangement
-
-### Channel Selection
-
-- Focus on specific channels
-- Combine with different layouts
-- Maintain consistent scaling
+When `interactive = true` (default), subplots share linked zoom and pan axes, keyboard shortcuts handle scaling and help, and pressing `c` opens the control panel for toggling conditions and adjusting the baseline window live.

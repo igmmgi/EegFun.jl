@@ -29,11 +29,9 @@ using EegFun
         @test 2 in EegFun.get_rejected_epochs(state)
         @test 15 in EegFun.get_rejected_epochs(state)
 
-        # User manually unchecks epoch 2 on page 1
         state.checkboxes[2].active[] = false
         @test !(2 in EegFun.get_rejected_epochs(state))
 
-        # Navigate to page 2, then page 3, then back to page 1
         state.current_page[] = 2
         state.current_page[] = 3
         @test 15 in EegFun.get_rejected_epochs(state)

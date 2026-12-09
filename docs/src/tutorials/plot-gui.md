@@ -1,6 +1,6 @@
 # Plot GUI
 
-The Plot GUI is a quick-access point for interactively exploring your EEG data. Launch it with a single command and use it to inspect any raw EEG file or saved JLD2 data file — or an entire batch of files at once using filename patterns.
+The Plot GUI is a quick-access point for interactively exploring your EEG data. Launch it with a single command to inspect any raw EEG file, saved JLD2 file, or batch of files using filename patterns.
 
 ## Launching the GUI
 
@@ -17,7 +17,7 @@ A window opens with three columns allowing file selection, plot selection, and p
 
 The window is divided into three columns.
 
-### Column 1 — File & Plot Selection
+### Column 1: File & Plot Selection
 
 | Control | Description |
 | --- | --- |
@@ -27,11 +27,11 @@ The window is divided into three columns.
 | *(file / pattern box)* | Type a filename, full path, or batch pattern directly |
 | Select Layout | Opens a file picker to load an electrode layout (`.csv`) |
 | *(layout label)* | Shows the currently loaded layout filename |
-| Plot Type | Dropdown — direct plots or category submenus (*ICA >*, *ERP Analysis >*, *Diagnostic Plots >*) |
+| Plot Type | Dropdown for direct plots or category submenus (*ICA >*, *ERP Analysis >*, *Diagnostic Plots >*) |
 | *(submenu)* | Appears when a category is selected; choose the specific plot type |
-| *(components box)* | Active only for ICA plots — enter component numbers to plot |
+| *(components box)* | Active only for ICA plots; enter component numbers to plot |
 
-### Column 2 — Data Filters
+### Column 2: Data Filters
 
 | Control | Description |
 | --- | --- |
@@ -42,7 +42,7 @@ The window is divided into three columns.
 | Channel(s) | Multi-select menu (populated when a layout is loaded) |
 | *(selected label)* | Shows the currently selected channels |
 
-### Column 3 — Axis Settings
+### Column 3: Axis Settings
 
 | Control | Description |
 | --- | --- |
@@ -51,7 +51,7 @@ The window is divided into three columns.
 | Z Limits | Min / max for the colour axis (TF and ERP Image) |
 | Baseline | Start / end times in seconds for baseline correction |
 | Baseline Type TF | Baseline normalisation method for Time-Frequency plots |
-| Invert Y axis | Checkbox — flips the Y axis (ERP, Epochs, ERP Image) |
+| Invert Y axis | Checkbox that flips the Y axis (ERP, Epochs, ERP Image) |
 | PLOT | Triggers the selected plot |
 
 ## Step-by-Step: Plotting a Single File
@@ -60,7 +60,7 @@ The window is divided into three columns.
 
 Click **Select Directory** to set the working directory.
 
-For **batch mode** (pattern input) this is essential — it tells the GUI where to search for matching files. If left unset, the GUI falls back to `pwd()`, which is the directory Julia was launched from and is rarely where your data lives.
+For **batch mode** (pattern input), setting the directory is required so the GUI knows where to search for matching files. If left unset, the GUI falls back to `pwd()`, which is the directory Julia was launched from and is rarely where your data lives.
 
 For **single-file mode** (Select File picks a full path) the directory is not required.
 
@@ -96,22 +96,22 @@ For more specialised plots, select a **category** to reveal a submenu:
 
 ### 4. Configure controls (optional)
 
-All controls are optional — leave them blank to use sensible defaults.
+All controls are optional; leave them blank to use defaults.
 
-**X / Y / Z limits** — Enter a min and max value in the paired text boxes to constrain the plotted time range (X), amplitude scale (Y), or colour scale (Z). Both boxes must be filled for the limit to apply.
+**X / Y / Z limits**: Enter a min and max value in the paired text boxes to constrain the plotted time range (X), amplitude scale (Y), or colour scale (Z). Both boxes must be filled for the limit to apply.
 
-**Baseline** — Enter start and end times in seconds (e.g. `-0.2` and `0.0`) and choose a correction method from the dropdown.
+**Baseline**: Enter start and end times in seconds (e.g. `-0.2` and `0.0`) and choose a correction method from the dropdown.
 
-**Channels** — If a layout file is loaded, pick one or more channels from the Channels menu. Click **Select** to clear the selection.
+**Channels**: If a layout file is loaded, pick one or more channels from the Channels menu. Click **Select** to clear the selection.
 
-**Layout** — Choose how channels are arranged:
+**Layout**: Choose how channels are arranged:
 
-- *Single* — all selected channels overlaid on one axis
-- *Grid* — one axis per channel in a grid
-- *Topo* — channels positioned according to their electrode locations
-- *Single Avg* — channels averaged together before plotting
+- *Single*: all selected channels overlaid on one axis
+- *Grid*: one axis per channel in a grid
+- *Topo*: channels positioned according to their electrode locations
+- *Single Avg*: channels averaged together before plotting
 
-**Invert Y axis** — Tick this checkbox to plot positive deflections downward, matching the neurophysiology convention used in some ERP labs. Applies to ERP, Epochs, and ERP Image plots.
+**Invert Y axis**: Tick this checkbox to plot positive deflections downward, matching the neurophysiology convention used in some ERP labs. Applies to ERP, Epochs, and ERP Image plots.
 
 ### 5. Click Plot
 
@@ -155,9 +155,9 @@ Enter condition numbers in the **Condition** box using the same syntax. Leave bl
 
 Select **ICA >** from the Plot Type dropdown to see two options.
 
-**Components** — Plots the ICA component topographies. The file must be an `InfoIca` `.jld2` produced by `run_ica()`.
+**Components**: Plots the ICA component topographies. The file must be an `InfoIca` `.jld2` produced by `run_ica()`.
 
-**Activation** — Plots the ICA component activation time-courses. The GUI automatically locates the original EEG source file from the path stored inside the `InfoIca` object. If the source file is a raw format (`.bdf`, `.set`, `.vhdr`), a 0.1 Hz high-pass filter and average rereference are applied automatically before plotting.
+**Activation**: Plots the ICA component activation time-courses. The GUI automatically locates the original EEG source file from the path stored inside the `InfoIca` object. If the source file is a raw format (`.bdf`, `.set`, `.vhdr`), a 0.1 Hz high-pass filter and average rereference are applied automatically before plotting.
 
 Use the **Components** text box to restrict which components are shown:
 
@@ -181,11 +181,11 @@ Some plot types (Data Browser with a raw `.bdf` file, Layout View) require an el
 - **Data Browser** with a `.bdf` file requires a layout to be loaded.
 - **Z limits** apply only to Time-Frequency and ERP Image plots (colour axis).
 - **Baseline** fields apply to ERP and Time-Frequency plots.
-- The GUI state is preserved between plots — change one setting at a time to compare results.
+- The GUI state is preserved between plots, so you can change one setting at a time to compare results.
 - If a plot fails, a brief warning appears in the Julia REPL. The GUI remains open and usable.
 
 ## Next Steps
 
-- **Preprocessing your data** — [Manual Preprocessing](manual-preprocessing.md) or [Batch Processing](batch-processing.md) to produce clean epochs and ERPs to explore in the GUI
-- **Layouts** — [Layouts and Neighbors](layouts-neighbors.md) for loading the layout file required by topographic and data browser plots
-- **Artifact review** — [Artifact Handling](artifact-handling.md) for the `detect_bad_epochs_interactive` GUI workflow
+- [Manual Preprocessing](manual-preprocessing.md) or [Batch Processing](batch-processing.md): produce clean epochs and ERPs to explore in the GUI
+- [Layouts and Neighbors](layouts-neighbors.md): load layout files for topographic and data browser plots
+- [Artifact Handling](artifact-handling.md): `detect_bad_epochs_interactive` GUI workflow

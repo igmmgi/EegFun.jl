@@ -1,84 +1,40 @@
 # TF Morlet
 
-This demo demonstrates time-frequency analysis using Morlet wavelets to decompose EEG signals into time-varying frequency content.
+`tf_morlet` decomposes epoched EEG into time-varying spectral power and phase by convolving the signal with complex Morlet wavelets (sinusoids tapered by a Gaussian envelope to limit spectral leakage). The examples below verify recovery on synthetic oscillations (5, 25, and 35 Hz) before comparing cycle counts, frequency spacing, and baseline normalization on real epochs.
 
-## What are Morlet Wavelets?
+## Controlling Time-Frequency Resolution (`cycles`)
 
-Morlet wavelets are oscillating waves with Gaussian envelopes that provide localized time-frequency analysis:
+The `cycles` argument sets the trade-off between temporal and spectral precision:
 
-- **Wavelet**: Small wave that is both time-limited and frequency-specific
-- **Gaussian envelope**: Smooth windowing that minimizes spectral leakage
-- **Time-frequency trade-off**: Cannot have perfect precision in both simultaneously
-
-## Key Parameter: Number of Cycles
-
-The `cycles` parameter controls the time-frequency resolution trade-off:
-
-**Fixed cycles** (e.g., `cycles = 5`):
-
-- Same spectral bandwidth at all frequencies
-- **Low frequencies**: Broad temporal windows (poor time resolution)
-- **High frequencies**: Narrow temporal windows (good time resolution)
-
-**Variable cycles** (e.g., `cycles = (3, 10)`):
-
-- Adaptive resolution across frequencies
-- **Low frequencies**: Fewer cycles = better temporal precision
-- **High frequencies**: More cycles = better spectral precision
-- Balances resolution optimally across the spectrum
+- **Fixed cycles** (e.g., `cycles = 5`): keeps the number of cycles constant across frequencies, producing broader temporal windows (finer frequency precision) at low frequencies and narrower windows (finer time precision) at high frequencies.
+- **Variable cycles** (e.g., `cycles = (3, 10)`): scales cycles linearly from fewer cycles at low frequencies (preserving temporal localization) to more cycles at high frequencies (improving spectral precision).
 
 ## Frequency Spacing
 
-**Linear spacing** (`frequencies = 1:1:40`):
+- **Linear spacing** (`frequencies = 1:1:40`): constant Hz steps, well suited to narrow frequency bands.
+- **Logarithmic spacing** (`frequencies = logrange(1, 40, length = 30)`): proportional frequency steps for wide ranges (e.g., 2–80 Hz); pair with `yscale = :log10` when plotting.
 
-- Equal Hz steps
-- Good for narrow frequency ranges
-- Easier interpretation
+## Baseline Correction and Edge Effects
 
-**Logarithmic spacing** (`frequencies = logrange(1, 40, length = 30)`):
-
-- Proportional frequency steps
-- Better for wide ranges (e.g., 2-80 Hz)
-- Use with `yscale = :log10` in plots
-
-## Baseline Correction
-
-Apply baseline correction to isolate event-related changes:
+Normalize power to a pre-stimulus baseline to isolate event-related synchronization and desynchronization:
 
 ```julia
 baseline_interval = (-0.5, -0.2)  # Pre-stimulus baseline
-baseline_method = :db           # Decibel conversion (10*log10(activity/baseline))
+baseline_method = :db             # Decibel conversion (10*log10(activity/baseline))
 ```
 
-**Baseline methods**:
+Supported baseline methods include `:db` (decibel power ratio), `:percent` (percent change from baseline), and `:zscore`.
 
-- **:db**: Decibel scale (relative power change)
-- **:percent**: Percent change from baseline
-- **:zscore**: Z-score normalization
-
-## Edge Effects
-
-The `filter_edges` and `pad` parameters control edge artifacts:
+Control wavelet edge contamination with mirror padding or edge trimming:
 
 ```julia
 EegFun.tf_morlet(epochs, pad = :both)         # Mirror padding
 EegFun.tf_morlet(epochs, filter_edges = true) # Remove edge samples
 ```
 
-## Workflow Summary
+## Reference
 
-This demo shows:
-
-1. **Synthetic validation**: Known frequencies (5, 25, 35 Hz) for sanity checking
-2. **Fixed cycles**: Constant resolution across frequencies
-3. **Variable cycles**: Adaptive resolution with `cycles = (3, 10)`
-4. **Linear vs log spacing**: Different frequency sampling strategies
-5. **Baseline correction**: Isolating event-related power changes
-
-
-## Further Reading
-
-Cohen, M. X. (2014). *Analyzing Neural Time Series Data: Theory and Practice*. Chapter 12: Morlet Wavelets and Wavelet Convolution
+Cohen, M. X. (2014). *Analyzing Neural Time Series Data: Theory and Practice*. Chapter 12: Morlet Wavelets and Wavelet Convolution.
 
 
 ## Code Examples

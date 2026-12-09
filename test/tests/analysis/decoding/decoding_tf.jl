@@ -7,10 +7,6 @@ using DataFrames
 using EegFun
 
 @testset "TF Decoding" begin
-
-    # ────────────────────────────────────────────────────────────
-    # 1. _prepare_decoding_data (TimeFreqEpochData)
-    # ────────────────────────────────────────────────────────────
     @testset "_prepare_decoding_data (TF)" begin
         Random.seed!(200)
         n_channels = 3
@@ -52,7 +48,6 @@ using EegFun
         @test size(data_arrays[1]) == (n_features, n_times, n_epochs)
         @test size(data_arrays[2]) == (n_features, n_times, n_epochs)
 
-        # Data should be finite
         @test all(isfinite, data_arrays[1])
         @test all(isfinite, data_arrays[2])
     end
@@ -68,14 +63,9 @@ using EegFun
         @test n_trials[2] == 6
         @test size(data_arrays[1], 3) == 10
         @test size(data_arrays[2], 3) == 6
-        # Feature dimension should be same for both
         @test size(data_arrays[1], 1) == size(data_arrays[2], 1)
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 2. decode_libsvm (TimeFreqEpochData)
-    # ────────────────────────────────────────────────────────────
     @testset "decode_libsvm (TF) - basic" begin
         Random.seed!(210)
         # Create TF epoch data with clear condition difference
@@ -116,7 +106,6 @@ using EegFun
     @testset "decode_libsvm (TF) - vector of participants" begin
         Random.seed!(211)
 
-        # 2 participants, each with 2 conditions
         participants = Vector{Vector{EegFun.TimeFreqEpochData}}()
         for p = 1:2
             cond1 = EegFun._create_test_tf_epoch_data(participant = p, condition = 1, n_epochs = 12, power_offset = 8.0, noise = 1.0)

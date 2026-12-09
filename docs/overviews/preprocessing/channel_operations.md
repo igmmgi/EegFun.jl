@@ -1,36 +1,12 @@
-This demo shows how to manipulate channels by averaging groups together, computing differences between them, and deleting unwanted channels.
+Derive bipolar EOG or custom difference channels, average electrodes into region-of-interest (ROI) composites, and remove unwanted non-EEG channels from both data tables and layouts.
 
-### Key Functions
+## Channel Manipulation Functions
 
-| Function | Purpose | Example |
+| Function | Purpose | Common Use |
 | --- | --- | --- |
-| `channel_difference!` | Subtract one channel group from another | EOG calculation |
-| `calculate_eog_channels!` | Calculate both vEOG and hEOG from config | Convenience wrapper |
-| `channel_average!` | Average channel groups into new columns | ROI means |
-| `channel_delete!` | Remove channels from data and layout | Drop non-EEG channels |
+| `channel_difference!` | Subtract one channel group from another | Derive vEOG (`Fp1`/`Fp2` minus `IO1`/`IO2`), hEOG (`F9` minus `F10`), or custom bipolar pairs |
+| `calculate_eog_channels!` | Compute both vEOG and hEOG from an `EogConfig` | Single-call EOG setup |
+| `channel_average!` | Average electrode groups into named composite columns | Frontal or parietal ROI means, or reducing a dataset to averaged channels |
+| `channel_delete!` | Remove single or multiple channels from data and layout | Drop non-EEG channels (e.g., photodiode, external reference) |
 
-### Common Use Cases
-
-- **EOG channels**: `channel_difference!` calculates vEOG (Fp1/Fp2 minus IO1/IO2) and hEOG (F9 minus F10)
-- **ROI averages**: `channel_average!` creates region-of-interest means (e.g., frontal, parietal)
-- **Cleanup**: `channel_delete!` removes non-EEG channels (e.g., photodiode, reference)
-
-## Workflow Summary
-
-### Channel Difference
-
-- Calculate EOG channels from electrode pairs
-- Create arbitrary difference channels
-
-### EOG Configuration
-
-- Use `EogConfig` to calculate both EOG channels in one call
-
-### Channel Averaging
-
-- Average channel groups with custom labels
-- Reduce dataset to only averaged channels
-
-### Channel Deletion
-
-- Remove single or multiple channels (mutating and non-mutating versions)
+Non-mutating variants (`channel_average`, `channel_delete`) are also available when you want to keep the original dataset unchanged.

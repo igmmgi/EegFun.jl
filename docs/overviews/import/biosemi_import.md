@@ -1,71 +1,21 @@
-This demo demonstrates importing BioSemi BDF files into EegFun.jl.
+Import BioSemi `.bdf` recordings into `EegFun.ContinuousData` and attach an electrode layout for preprocessing and visualization.
 
-### What is BioSemi BDF Format?
+## Format and Data Mapping
 
-BioSemi is a popular manufacturer of active electrode EEG systems. The BDF (BioSemi Data Format) is a 24-bit variant of the European Data Format (EDF) designed specifically for BioSemi's ActiveTwo and ActiveOne systems.
+BioSemi ActiveTwo and ActiveOne systems store recordings in BDF (BioSemi Data Format), a 24-bit variant of EDF containing continuous raw EEG time series, sampling rate and channel metadata, and a dedicated Status channel (last channel) carrying binary-encoded triggers.
 
-**Key features**:
+Importing takes two steps: `EegFun.read_raw_data()` detects the `.bdf` extension and returns an intermediate `BiosemiData` object, and `EegFun.create_eegfun_data()` combines it with an electrode layout to produce a native `ContinuousData` structure.
 
-- 24-bit resolution for high-precision recordings
-- Continuous raw data storage
-- Trigger channel for event markers (last channel)
-- Standard format widely supported across analysis tools
+## Electrode Layouts
 
-### Import Capabilities
-
-**Data loading**:
-
-- Raw continuous EEG time series (24-bit precision)
-- Sampling rate and channel metadata
-- Trigger/event markers (encoded in Status channel)
-
-**What you need**:
-
-- `.bdf` file (contains all data)
-- Electrode layout file matching your cap configuration
-- BioSemi systems typically use standard cap layouts (16, 32, 64, 72, or 128 channels)
-
-### Data Mapping
-
-**EegFun.read_raw_data** loads BioSemi data, then **create_eegfun_data** converts to native EegFun types:
-
-- BioSemi BDF → `BiosemiData` (intermediate) → `ContinuousData` (EegFun)
-- Triggers extracted from Status channel
-- Layout coordinates added separately
-
-## Important Notes
-
-### Layout Files
-
-BioSemi doesn't embed electrode positions in the data file, so you must provide a matching layout. EegFun includes standard BioSemi layouts in `resources/layouts/biosemi/`:
+BioSemi `.bdf` files do not embed electrode coordinates, so you must load a layout matching your cap configuration and convert its polar coordinates to Cartesian for plotting (`read_layout()` and `polar_to_cartesian_xy!()`). Standard BioSemi layouts are bundled under `resources/layouts/biosemi/`:
 
 - `biosemi16.csv`
 - `biosemi32.csv`
 - `biosemi64.csv`
-- `biosemi72.csv` (64 + 8 external channels)
+- `biosemi72.csv` (64 scalp + 8 external channels)
 - `biosemi128.csv`
 
-Choose the layout matching your recording setup.
+## Triggers
 
-### Trigger Encoding
-
-BioSemi encodes triggers in a dedicated Status channel using binary encoding. EegFun automatically extracts these during import, making them available via `trigger_count()` and epoch extraction functions.
-
-## Workflow Summary
-
-This demo shows the complete BioSemi import workflow:
-
-### Load Raw BDF Data
-
-- Use `read_raw_data()` with path to `.bdf` file
-- Automatic format detection based on file extension
-
-### Prepare Layout
-
-- Load appropriate BioSemi layout file
-- Convert polar coordinates to cartesian for visualization
-
-### Create EegFun Data Structure
-
-- Combine raw data with layout using `create_eegfun_data()`
-- Results in `ContinuousData` ready for analysis
+Triggers are encoded as binary bits in the Status channel and extracted automatically during import. Once converted to `ContinuousData`, they are ready for inspection with `trigger_count()` and event-locked epoch extraction.

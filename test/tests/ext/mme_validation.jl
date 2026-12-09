@@ -83,7 +83,6 @@ end
         @test result.p_parametric[1, 1, k] ≈ 2.0 * ccdf(TDist(result.inference.df_parametric[k]), abs(z11)) atol = 1e-12
     end
 
-    # Accessors and show
     @test EegFun.channel_labels(result) == [Symbol("Ch$j") for j = 1:4]
     @test EegFun.n_channels(result) == 4
     @test EegFun.n_samples(result) == 10
@@ -91,7 +90,6 @@ end
     str = sprint(show, result)
     @test occursin("LmmStatsResult", str) && occursin("4 channels", str) && occursin("Wald z only", str)
 
-    # With permutations
     res_p = quiet(() -> EegFun.fit_mass_lmm(epochs, f; n_perms = 99, rng = MersenneTwister(2)))
     plain = sprint(show, MIME"text/plain"(), res_p)
     @test occursin("sign flipping by :subject", plain)
@@ -202,7 +200,6 @@ end
     @test any(isapprox(maximum(abs, res.inference.z_perm_obs[:, :, ic]); rtol = 1e-8), res.null_max[:, ic])
     @test minimum(res.p_corrected[:, :, ic]) >= 1 / 32
 
-    # --- Sign matrix tests ---
     H, exh = LMM_EXT._sign_flip_matrix(4, 100, rng)
     @test exh && size(H) == (4, 8) && all(H[1, :] .== 1) && length(unique(eachcol(H))) == 8
 
@@ -241,7 +238,6 @@ end
     chisq_mc = sum((counts_mc .- expected_mc) .^ 2 ./ expected_mc)
     @test chisq_mc < 65.0
 
-    # Too few blocks
     eeg4, meta4 = _sim_lmm(rng; S = 4, n_s = 10)
     @test_throws EegFun.EegFunError quiet(() -> EegFun.fit_mass_lmm(eeg4, meta4, f; n_perms = 100))
     @test quiet(() -> EegFun.fit_mass_lmm(eeg4, meta4, f; n_perms = 0)) isa EegFun.LmmStatsResult
@@ -261,7 +257,6 @@ end
     @test_throws EegFun.EegFunError quiet(() -> EegFun.fit_mass_lmm(eeg, meta, f_cross; n_perms = 50, flip_by = :subject))
     @test quiet(() -> EegFun.fit_mass_lmm(eeg, meta, f_cross; n_perms = 0)) isa EegFun.LmmStatsResult
 
-    # Unknown flip_by column
     @test_throws EegFun.EegFunError quiet(() -> EegFun.fit_mass_lmm(eeg, meta, f; n_perms = 50, flip_by = :nope))
 end
 
@@ -447,7 +442,6 @@ end
         end
         @test pr.critical_t == (1.5, -1.5)
 
-        # End-to-end plotting smoke tests (no display)
         plt_erp = EegFun.plot_erp_stats(res; coef = "condition: B", display_plot = false)
         @test plt_erp.fig isa Figure
         plt_hm = EegFun.plot_stat_heatmap(res; coef = 2, display_plot = false)

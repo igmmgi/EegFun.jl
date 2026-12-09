@@ -1,12 +1,12 @@
-# EOG — Corneo-Retinal Dipole & Bipolar Derivation Demo
+# EOG: Corneo-Retinal Dipole & Bipolar Derivation Demo
 
-Interactive Electrooculography (hEOG) simulator illustrating how horizontal eye rotations re-orient the corneo-retinal standing dipole and generate deflections in a bipolar difference amplifier.
+Interactive electrooculography (hEOG) simulator showing how horizontal eye rotations re-orient the corneo-retinal standing dipole and generate deflections in a bipolar difference amplifier.
 
-## What it shows
+## What It Shows
 
-- **Corneo-retinal standing potential**: The cornea is positive (+) relative to the retina (−), forming a ~0.4–1.0 mV dipole in each eye.
-- **Bipolar derivation**: Right outer canthus ($V_{(+)}$) minus left outer canthus ($V_{(-)}$) cancels common-mode background EEG while doubling opposite-polarity eye-movement potentials.
-- **Saccade playback**: Real-time saccade animation (0° → target gaze angle → 0°) with synchronized waveform playhead and optional dipole electric field lines.
+- **Corneo-retinal standing potential**: the cornea is positive (+) relative to the retina (−), forming a ~0.4–1.0 mV dipole in each eye.
+- **Bipolar derivation**: right outer canthus ($V_{(+)}$) minus left outer canthus ($V_{(-)}$) cancels common-mode background EEG while doubling opposite-polarity eye-movement potentials.
+- **Saccade playback**: real-time saccade animation (0° → target gaze angle → 0°) with a synchronized waveform playhead and optional dipole electric field lines.
 
 ## Controls
 

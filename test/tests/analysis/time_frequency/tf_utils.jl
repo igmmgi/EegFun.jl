@@ -18,7 +18,6 @@ using Statistics
     end
 
     @testset "_tf_df_to_matrix" begin
-        # Create a simple TF DataFrame: 3 freqs × 4 times
         freqs = [5.0, 10.0, 15.0]
         times = [0.0, 0.1, 0.2, 0.3]
         n_f = length(freqs)
@@ -34,7 +33,6 @@ using Statistics
 
         @test size(mat) == (3, 4)
 
-        # Verify all values roundtrip correctly
         row_index = EegFun._tf_build_row_index(df)
         for (fi, f) in enumerate(freqs)
             for (ti, t) in enumerate(times)
@@ -43,13 +41,11 @@ using Statistics
             end
         end
 
-        # Test with subset of frequencies
         mat_sub = EegFun._tf_df_to_matrix(df, :Ch1, [5.0, 15.0], times)
         @test size(mat_sub) == (2, 4)
         @test mat_sub[1, :] == mat[1, :]  # 5 Hz row
         @test mat_sub[2, :] == mat[3, :]  # 15 Hz row
 
-        # Test with missing freq/time → NaN
         mat_miss = EegFun._tf_df_to_matrix(df, :Ch1, [5.0, 99.0], times)
         @test size(mat_miss) == (2, 4)
         @test !any(isnan, mat_miss[1, :])  # 5 Hz exists
@@ -117,7 +113,6 @@ using Statistics
             @test isequal(isnan.(conv3d[trial, :, :]), isnan.(power2d))
         end
 
-        # Without eegconv
         power3d_only = ones(n_trials, n_f, n_t)
         EegFun._filter_edges!(power3d_only, nothing, n_f, time_indices, windows, n_samples)
         @test isequal(power3d_only, power3d)

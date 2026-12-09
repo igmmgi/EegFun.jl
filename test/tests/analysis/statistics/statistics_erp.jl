@@ -7,10 +7,8 @@ using SparseArrays
 using DataFrames
 using Statistics
 
-# ============================================================
 # Helper: build a Vector{ErpData} with N participants × 2 conditions
 # Each participant gets a unique file name so prepare_stats can match them
-# ============================================================
 function _build_erp_test_data(;
     n_participants = 6,
     n_channels = 3,
@@ -66,7 +64,6 @@ function _build_erp_independent_test_data(;
     layout = EegFun._create_test_layout(n_channels = n_channels)
     channel_labels = [Symbol("Ch$i") for i = 1:n_channels]
 
-    # Group 1: condition 1
     for p = 1:n_group1
         df = DataFrame(
             time = time,
@@ -82,7 +79,6 @@ function _build_erp_independent_test_data(;
         push!(erps, EegFun.ErpData("participant$p", 1, "condition_1", df, layout, fs, EegFun.AnalysisInfo(), 20))
     end
 
-    # Group 2: condition 2
     for p = (n_group1+1):(n_group1+n_group2)
         df = DataFrame(
             time = time,
@@ -100,13 +96,7 @@ function _build_erp_independent_test_data(;
     return erps
 end
 
-# ============================================================
 @testset "ERP Statistics" begin
-    # ============================================================
-
-    # ────────────────────────────────────────────────────────────
-    # 1. prepare_stats (ERP)
-    # ────────────────────────────────────────────────────────────
     @testset "prepare_stats" begin
         Random.seed!(42)
         n_participants = 6
@@ -147,7 +137,6 @@ end
 
     @testset "prepare_stats - requires 2 conditions" begin
         Random.seed!(43)
-        # Build data with only 1 condition
         erps_one = [EegFun._create_test_erp_data(participant = i, condition = 1) for i = 1:4]
         @test_throws Exception EegFun.prepare_stats(erps_one; design = :paired)
     end
@@ -156,7 +145,6 @@ end
         Random.seed!(44)
         erps = _build_erp_test_data(n_channels = 5)
 
-        # Select only first 2 channels
         prepared = EegFun.prepare_stats(erps; design = :paired, channel_selection = EegFun.channels([:Ch1, :Ch2]))
 
         @test size(prepared.analysis.data[1], 2) == 2  # only 2 channels
@@ -175,10 +163,6 @@ end
         @test first(prep_bl.data[1].data.time) >= 0.3 - 1e-6
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 2. _compute_t_matrix (ERP)
-    # ────────────────────────────────────────────────────────────
     @testset "_compute_t_matrix - paired" begin
         Random.seed!(46)
         n_participants = 8
@@ -196,16 +180,12 @@ end
         @test size(p_matrix) == (n_electrodes, n_time)
         @test size(se_matrix) == (n_electrodes, n_time)
 
-        # df for paired = n_participants - 1
         @test df == Float64(n_participants - 1)
 
-        # All t-values should be large and positive (cond A > cond B)
         @test all(t_matrix .> 10.0)
 
-        # All p-values should be very small
         @test all(p_matrix .< 0.001)
 
-        # SE should be positive
         @test all(se_matrix .> 0)
     end
 
@@ -219,7 +199,6 @@ end
         # Zero difference → NaN t-values (0/0)
         @test all(isnan, t_matrix)
 
-        # SE should be zero (no variability in differences)
         @test all(se_matrix .== 0.0)
     end
 
@@ -251,10 +230,6 @@ end
         @test size(se_matrix) == size(t_matrix)
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 3. Thresholding (ERP)
-    # ────────────────────────────────────────────────────────────
     @testset "parametric thresholding" begin
         t_matrix = zeros(3, 5)
         t_matrix[1, 1] = 3.0    # large positive
@@ -321,23 +296,15 @@ end
         @test all(crit .≈ crit[1, 1])   # uniform
         @test 2.2 < crit[1, 1] < 2.4    # ~2.262
 
-        # Invalid df
         crit_nan = EegFun._compute_critical_t_values(NaN, (3, 5))
         @test all(isnan, crit_nan)
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 4. Clustering (ERP - 2D)
-    # ────────────────────────────────────────────────────────────
     @testset "2D BFS clustering - temporal" begin
-        # 3 electrodes × 5 time points
         mask = falses(3, 5)
-        # Create a cluster connected in time at electrode 1
         mask[1, 2] = true
         mask[1, 3] = true
         mask[1, 4] = true
-        # Create an isolated point
         mask[3, 1] = true
 
         electrodes = [:Ch1, :Ch2, :Ch3]
@@ -348,17 +315,14 @@ end
 
         @test length(clusters) == 2  # two separate clusters
 
-        # Find the larger cluster (3 points)
         big = findfirst(c -> length(c.time_indices) == 3, clusters)
         @test !isnothing(big)
 
-        # The isolated point is its own cluster
         small = findfirst(c -> length(c.time_indices) == 1, clusters)
         @test !isnothing(small)
     end
 
     @testset "2D BFS clustering - spatiotemporal" begin
-        # 2 electrodes × 3 time points
         mask = falses(2, 3)
         mask[1, 1] = true
         mask[2, 1] = true   # spatial neighbor at same time
@@ -366,12 +330,10 @@ end
 
         electrodes = [:Ch1, :Ch2]
         time_points = [0.0, 0.1, 0.2]
-        # Ch1 and Ch2 are spatial neighbors
         spatial_conn = sparse([1, 2], [2, 1], true, 2, 2)
 
         clusters = EegFun._find_clusters_connected_components(mask, electrodes, time_points, spatial_conn, :spatiotemporal)
 
-        # All 3 points should form one connected cluster
         @test length(clusters) == 1
     end
 
@@ -395,7 +357,6 @@ end
     end
 
     @testset "_compute_cluster_statistics" begin
-        # Create a simple t_matrix and cluster
         t_matrix = ones(2, 3) .* 2.0  # all t-values = 2.0
 
         cluster = EegFun.Cluster(
@@ -428,7 +389,6 @@ end
     end
 
     @testset "_prefilter_mask_by_neighbors" begin
-        # 3 electrodes × 3 time points
         mask = trues(3, 3)
 
         # Ch1-Ch2 connected, Ch3 isolated
@@ -443,10 +403,6 @@ end
         @test all(filtered[2, :] .== true)
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 5. Inference helpers
-    # ────────────────────────────────────────────────────────────
     @testset "_compute_cluster_pvalues" begin
         cluster = EegFun.Cluster(1, [:Ch1], [1, 2], (0.0, 0.1), 5.0, 1.0, false, :positive, [(1, 1), (1, 2)])
         # With permutation max values all < 5.0, p should be very small
@@ -484,13 +440,8 @@ end
         @test mask[4] == false   # 0.06 > 0.0125
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 6. Nonparametric thresholding (ERP)
-    # ────────────────────────────────────────────────────────────
     @testset "nonparametric threshold common" begin
         Random.seed!(80)
-        # 3 electrodes × 5 time × 100 permutations
         perm_t = randn(3, 5, 100)
 
         thresh_pos, thresh_neg = EegFun._compute_nonparametric_threshold_common(perm_t, 0.05, :both)
@@ -504,24 +455,20 @@ end
         Random.seed!(81)
         perm_t = randn(3, 5, 50)
 
-        # Both tails
         thresh_pos, thresh_neg = EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :both)
         @test size(thresh_pos) == (3, 5)
         @test size(thresh_neg) == (3, 5)
         @test all(thresh_pos .> 0)
         @test thresh_pos == thresh_neg
 
-        # Right tail
         thresh_pos_r, thresh_neg_r = EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :right)
         @test all(isfinite.(thresh_pos_r))
         @test all(isnan.(thresh_neg_r))
 
-        # Left tail
         thresh_pos_l, thresh_neg_l = EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :left)
         @test all(isnan.(thresh_pos_l))
         @test all(isfinite.(thresh_neg_l))
 
-        # Test thresholding with individual matrix thresholds
         t_mat = zeros(3, 5)
         t_mat[1, 1] = 100.0
         t_mat[3, 5] = -100.0
@@ -529,7 +476,6 @@ end
         @test m_pos[1, 1] == true
         @test m_neg[3, 5] == true
 
-        # Invalid tail error
         @test_throws EegFun.EegFunError EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :invalid)
     end
 
@@ -549,10 +495,6 @@ end
         @test count(mask_neg) == 1
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 7. analytic_test (ERP)
-    # ────────────────────────────────────────────────────────────
     @testset "analytic_test" begin
         Random.seed!(50)
         erps = _build_erp_test_data(n_participants = 8, offset_cond1 = 2.0, offset_cond2 = 0.0, noise = 0.05)
@@ -566,7 +508,6 @@ end
         @test result.test_info.tail == :both
         @test result.test_info.correction_method == :none
 
-        # Dimensions
         @test size(result.stat_matrix.t, 1) == 3   # n_channels
         @test size(result.stat_matrix.p) == size(result.stat_matrix.t)
         @test size(result.masks.positive) == size(result.stat_matrix.t)
@@ -575,10 +516,8 @@ end
         # With sinusoidal signal at different amplitudes, there should be significant differences
         @test count(result.masks.positive) + count(result.masks.negative) > 0
 
-        # Critical t should be positive
         @test result.critical_t > 0
 
-        # SE should have correct dimensions and be positive
         @test size(result.se) == size(result.stat_matrix.t)
         @test all(x -> x > 0 || isnan(x), result.se)
 
@@ -587,7 +526,6 @@ end
         @test size(result.se_cond1) == (3, n_display_time)
         @test size(result.se_cond2) == (3, n_display_time)
 
-        # Electrodes and time_points
         @test length(result.electrodes) == 3
     end
 
@@ -634,10 +572,6 @@ end
         @test_throws Exception EegFun.analytic_test(prepared; tail = :invalid)
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 8. permutation_test (ERP)
-    # ────────────────────────────────────────────────────────────
     @testset "permutation_test - basic" begin
         Random.seed!(60)
         erps = _build_erp_test_data(n_participants = 6, offset_cond1 = 2.0, offset_cond2 = 0.0, noise = 0.05)
@@ -650,23 +584,18 @@ end
         @test result.test_info.cluster_info.cluster_type == :temporal
         @test result.test_info.cluster_info.n_permutations == 50
 
-        # Check dimensions
         @test size(result.stat_matrix.t, 1) == 3   # n_channels
         @test size(result.masks.positive) == size(result.stat_matrix.t)
         @test size(result.masks.negative) == size(result.stat_matrix.t)
 
-        # Permutation distribution should have 50 entries
         @test length(result.permutation_distribution.positive) == 50
         @test length(result.permutation_distribution.negative) == 50
 
-        # Result metadata
         @test length(result.electrodes) == 3
 
-        # SE should have correct dimensions
         @test size(result.se) == size(result.stat_matrix.t)
         @test all(x -> x > 0 || isnan(x), result.se)
 
-        # Clusters should be Cluster vectors
         @test result.clusters.positive isa Vector{EegFun.Cluster}
         @test result.clusters.negative isa Vector{EegFun.Cluster}
     end
@@ -707,10 +636,6 @@ end
         @test result.test_info.cluster_info.threshold_method == :nonparametric_common
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 9. Type show methods
-    # ────────────────────────────────────────────────────────────
     @testset "StatisticalData show" begin
         Random.seed!(70)
         erps = _build_erp_test_data(n_participants = 4)
@@ -751,17 +676,12 @@ end
         @test contains(output, "AnalyticResult")
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 10. Independent Design (ERP)
-    # ────────────────────────────────────────────────────────────
     @testset "Independent Design - ERP Statistics" begin
         Random.seed!(80)
         n_group1 = 4
         n_group2 = 5
         erps = _build_erp_independent_test_data(n_group1 = n_group1, n_group2 = n_group2, n_channels = 3)
 
-        # Basic preparation
         prepared = EegFun.prepare_stats(erps; design = :independent)
         @test prepared isa EegFun.StatisticalData
         @test prepared.analysis.design == :independent
@@ -769,14 +689,11 @@ end
         @test size(prepared.analysis.data[1], 1) == n_group1
         @test size(prepared.analysis.data[2], 1) == n_group2
 
-        # Validation: invalid design symbol
         @test_throws EegFun.EegFunError EegFun.prepare_stats(erps; design = :invalid)
 
-        # Validation: < 2 participants in a group
         erps_too_few = filter(erp -> erp.file in ["participant1", "participant5", "participant6"], erps)
         @test_throws EegFun.EegFunError EegFun.prepare_stats(erps_too_few; design = :independent)
 
-        # _compute_t_matrix with independent design
         t_mat, df, p_mat, se_diff =
             EegFun._compute_t_matrix(prepared.analysis.data[1], prepared.analysis.data[2], :independent; compute_p_values = true)
         expected_df = Float64(n_group1 + n_group2 - 2)
@@ -786,62 +703,48 @@ end
         @test all(0.0 .<= p_mat .<= 1.0)
         @test all(se_diff .> 0.0)
 
-        # Analytic test
         res_an = EegFun.analytic_test(prepared)
         @test res_an isa EegFun.AnalyticResult
         @test res_an.test_info.df == expected_df
         @test size(res_an.masks.positive) == (3, length(prepared.analysis.time_points))
 
-        # Permutation test
         res_perm = EegFun.permutation_test(prepared; n_permutations = 25, cluster_type = :temporal)
         @test res_perm isa EegFun.PermutationResult
         @test res_perm.test_info.df == expected_df
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 11. Nonparametric thresholding - tails and matrix thresholds
-    # ────────────────────────────────────────────────────────────
     @testset "Nonparametric thresholding - tails and matrix thresholds" begin
         Random.seed!(81)
         perm_t = randn(2, 3, 50)
 
-        # _compute_nonparametric_threshold_individual: :right tail
         thresh_pos_r, thresh_neg_r = EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :right)
         @test size(thresh_pos_r) == (2, 3)
         @test all(!isnan, thresh_pos_r)
         @test all(isnan, thresh_neg_r)
 
-        # _compute_nonparametric_threshold_individual: :left tail
         thresh_pos_l, thresh_neg_l = EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :left)
         @test size(thresh_neg_l) == (2, 3)
         @test all(!isnan, thresh_neg_l)
         @test all(isnan, thresh_pos_l)
 
-        # _compute_nonparametric_threshold_individual: invalid tail
         @test_throws EegFun.EegFunError EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :invalid)
 
-        # Matrix thresholding in-place
         t_matrix = [3.0 -3.0; -4.0 4.0]
         pos_mat = fill(2.0, 2, 2)
         neg_mat = fill(2.0, 2, 2)
 
-        # :right tail with matrix thresholds
         m_pos_r, m_neg_r = EegFun._threshold_t_matrix_nonparametric(t_matrix, pos_mat, neg_mat, :right)
         @test m_pos_r[1, 1] == true
         @test m_pos_r[1, 2] == false
         @test all(.!m_neg_r)
 
-        # :left tail with matrix thresholds
         m_pos_l, m_neg_l = EegFun._threshold_t_matrix_nonparametric(t_matrix, pos_mat, neg_mat, :left)
         @test m_neg_l[1, 2] == true
         @test m_neg_l[1, 1] == false
         @test all(.!m_pos_l)
 
-        # Invalid tail error
         @test_throws EegFun.EegFunError EegFun._threshold_t_matrix_nonparametric(t_matrix, pos_mat, neg_mat, :invalid)
 
-        # Permutation tests with one-tailed non-parametric thresholding
         erps = _build_erp_test_data(n_participants = 4, offset_cond1 = 3.0, offset_cond2 = 0.0, noise = 0.05)
         prepared = EegFun.prepare_stats(erps; design = :paired)
 
@@ -866,9 +769,6 @@ end
         @test res_left.test_info.tail == :left
     end
 
-    # ────────────────────────────────────────────────────────────
-    # Reproducibility & threading
-    # ────────────────────────────────────────────────────────────
     @testset "permutation_test - reproducible via rng" begin
         erps = _build_erp_test_data(n_participants = 6, n_channels = 3)
         prepared = EegFun.prepare_stats(erps; design = :paired)
@@ -885,7 +785,6 @@ end
         @test n1.critical_t == n2.critical_t
         @test n1.permutation_distribution.positive == n2.permutation_distribution.positive
 
-        # independent design
         erps_ind = _build_erp_independent_test_data()
         prep_ind = EegFun.prepare_stats(erps_ind; design = :independent)
         i1 = EegFun.permutation_test(prep_ind; kw..., rng = Random.Xoshiro(3))
@@ -1071,7 +970,6 @@ end
         @test EegFun.analytic_test(jk_prep_one).stat_matrix.t ≈ an_one.stat_matrix.t atol = 1e-10
         @test_throws EegFun.EegFunError EegFun.permutation_test(jk_prep_one; n_permutations = 10, show_progress = false)
 
-        # Plotting onesample stats
         @test EegFun.plot_erp_stats(an_one; plot_se = true, plot_tvalues = true, display_plot = false).fig isa Makie.Figure
         @test EegFun.plot_erp_stats(perm_one; plot_significance = true, display_plot = false).fig isa Makie.Figure
     end

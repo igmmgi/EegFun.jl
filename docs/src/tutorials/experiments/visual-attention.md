@@ -1,6 +1,6 @@
 # Example Experiment: Visual Attention (Posner Cueing)
 
-This tutorial uses a complete example dataset to walk through the EegFun.jl analysis pipeline from raw data exploration through to publication-ready plots and statistical analyses.
+This tutorial uses a complete example dataset to walk through the EegFun.jl analysis pipeline from raw data exploration through group plots and statistical analyses.
 
 ## The Experiment
 
@@ -72,7 +72,7 @@ EegFun.plot_layout_2d(dat)
 ![Biosemi 72-channel layout](../../public/demos/experiments/visual-attention/biosemi72.png)
 
 
-Define channel neighbors (used later potential electrode repair via nearest neighbors, or for cluster based statistics):
+Define channel neighbors (used later for potential electrode repair via nearest neighbors or cluster-based statistics):
 
 ```julia
 EegFun.get_neighbors_xy!(dat, 0.35)
@@ -110,7 +110,7 @@ EegFun.plot_trigger_overview(dat)
 ![Trigger overview](../../public/demos/experiments/visual-attention/trigger_overview.png)
 
 
-Inspect trigger timing — when each trigger occurred and the interval between triggers:
+Inspect trigger timing (when each trigger occurred and the interval between triggers):
 
 ```julia
 # Trigger timing
@@ -129,7 +129,7 @@ EegFun.plot_databrowser(dat)
 
 ![Data browser](../../public/demos/experiments/visual-attention/databrowser.png)
 
-Before going further, remove the DC offset with a high-pass filter and rereference to the average — this makes the traces much easier to read:
+Before going further, remove the DC offset with a high-pass filter and rereference to the average so the traces are easier to read:
 
 ```julia
 # Remove DC offset
@@ -149,7 +149,7 @@ EegFun.plot_databrowser(dat)
 > [!IMPORTANT]
 > Preprocessing is not magic. While some artifacts can be repaired, there is no substitute for collecting clean data. Careful data collection is one of the most important steps in any EEG study.
 
-The databrowser also supports interactive topographic maps and channel spectra — click on any time point to see the scalp topography, or select a channel to view its power spectrum.
+The databrowser also supports interactive topographic maps and channel spectra: click on any time point to see the scalp topography, or select a channel to view its power spectrum.
 
 ### 1.5 Derive EOG Channels
 
@@ -189,7 +189,7 @@ Before extracting epochs, it is useful to see where they would land on the conti
 # Mark the epoch window (−1000 ms to 1000 ms) around every target trigger (5)
 EegFun.mark_epoch_intervals!(dat, [5], [-0.5, 1.0])
 
-# Browse again — the epoch regions now appear as shaded overlays
+# Browse again (epoch regions now appear as shaded overlays)
 EegFun.plot_databrowser(dat)
 ```
 
@@ -198,7 +198,7 @@ The highlighted regions let you quickly check whether epoch boundaries overlap, 
 
 ### 1.7 Channel Quality and Extreme Values
 
-Use `channel_summary` to get a quick overview of each channel's range, variance, and standard deviation — this helps spot noisy or flat channels:
+Use `channel_summary` to get a quick overview of each channel's range, variance, and standard deviation, which helps spot noisy or flat channels:
 
 ```julia
 # Summary across the entire recording
@@ -223,7 +223,7 @@ Next, flag every sample where **any** channel exceeds ±200 μV. This creates a 
 # Mark extreme samples
 EegFun.is_extreme_value!(dat, 200)
 
-# Browse — extreme-value regions now appear as red highlights
+# Browse (extreme-value regions now appear as red highlights)
 EegFun.plot_databrowser(dat)
 ```
 
@@ -238,7 +238,7 @@ Combine the channel summary and joint probability metrics to automatically flag 
 cs = EegFun.channel_summary(dat)
 jp = EegFun.channel_joint_probability(dat)
 
-# Or restrict to just the epoch regions — often more relevant
+# Or restrict to just the epoch regions (often more relevant)
 cs = EegFun.channel_summary(dat,
     sample_selection = EegFun.samples(:epoch_interval)
 )
@@ -261,7 +261,7 @@ EegFun.plot_databrowser(dat)
 
 ### 1.9 ICA
 
-First, mark extreme values on the main data — these will be excluded from ICA training and component identification:
+First, mark extreme values on the main data so they are excluded from ICA training and component identification:
 
 ```julia
 # Mark extreme values on the original data (used for ICA exclusion)
@@ -298,9 +298,9 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 ![ICA component topographies](../../public/demos/experiments/visual-attention/ica_topography.png)
 ![ICA component activation](../../public/demos/experiments/visual-attention/ica_activation.png)
 
-Components are ordered by the percentage of total variance they explain — the first few typically capture the most prominent signals or artifacts. In most EEG recordings, the largest components are **vertical EOG activity** (eye blinks, showing a frontal topography) and **horizontal eye movements** (lateral frontal pattern). Standard ERP analyses use ICA primarily to remove these ocular components so that the cleaned data better reflects neural activity.
+Components are ordered by the percentage of total variance they explain, so the first few typically capture the most prominent signals or artifacts. In most EEG recordings, the largest components are **vertical EOG activity** (eye blinks, showing a frontal topography) and **horizontal eye movements** (lateral frontal pattern). Standard ERP analyses use ICA primarily to remove these ocular components so that the cleaned data better reflects neural activity.
 
-You can immediately browse the data with ICA components overlaid — this lets you see each component's contribution to the signal and toggle removal interactively:
+You can immediately browse the data with ICA components overlaid to inspect each component's contribution to the signal and toggle removal interactively:
 
 ```julia
 EegFun.plot_databrowser(dat, ica_result)
@@ -332,7 +332,7 @@ EegFun.subtract_ica_components!(dat, ica_result,
 
 ### 1.10 Define Epoch Conditions
 
-Define the epoch conditions directly in Julia. Each condition maps a cue trigger to a descriptive label — we will epoch around trigger 5 (target onset = 0), with the cue identity telling us which condition each trial belongs to:
+Define the epoch conditions directly in Julia. Each condition maps a cue trigger to a descriptive label: we epoch around trigger 5 (target onset = 0), with the cue identity indicating which condition each trial belongs to:
 
 ```julia
 epoch_conditions = [
@@ -345,12 +345,12 @@ epoch_conditions = [
 
 Each `EpochCondition` specifies:
 
-- **`name`** — a descriptive label for the condition
-- **`trigger_sequences`** — the trigger pattern to match (here cue → target)
-- **`reference_index`** — which trigger in the sequence is t = 0 (2 = the target onset)
+- **`name`**: descriptive label for the condition
+- **`trigger_sequences`**: trigger pattern to match (here cue → target)
+- **`reference_index`**: which trigger in the sequence is t = 0 (2 = the target onset)
 
 > [!TIP]
-> For batch processing, you can define these same conditions in a TOML file and load them with `EegFun.condition_parse_epoch("epochs.toml")` — we'll cover this in Part 2.
+> For batch processing, you can define these same conditions in a TOML file and load them with `EegFun.condition_parse_epoch("epochs.toml")` (covered in Part 2).
 
 ### 1.11 Extract Epochs
 
@@ -362,7 +362,7 @@ epochs = EegFun.extract_epochs(dat, epoch_conditions, (-0.5, 1.0))
 EegFun.baseline!(epochs, (-0.2, 0.0))
 ```
 
-Before running artifact rejection, inspect the single-trial data. `plot_epochs` offers several layouts — a single channel overlay, a grid of all channels, or a topographic arrangement:
+Before running artifact rejection, inspect the single-trial data. `plot_epochs` offers several layouts: a single channel overlay, a grid of all channels, or a topographic arrangement:
 
 ```julia
 # Example plots with epoched data
@@ -378,7 +378,7 @@ EegFun.plot_epochs(epochs, condition_selection = EegFun.conditions(2), layout = 
 
 ### 1.12 Reject Artifacts
 
-Two-stage artifact rejection — first repair channels that can be repaired (interpolated), then reject remaining bad epochs:
+Two-stage artifact rejection: first repair channels that can be interpolated, then reject remaining bad epochs:
 
 ```julia
 rejection_info = EegFun.detect_bad_epochs_automatic(epochs, abs_criterion = 100.0, z_criterion = 0.0)
@@ -398,7 +398,7 @@ EegFun.repair_artifacts!(epochs, rejection_info)
 # Second pass on repaired data
 rejection_info2 = EegFun.detect_bad_epochs_automatic(epochs, abs_criterion = 100.0, z_criterion = 0.0)
 
-# Visually review epochs in a grid — automatically detected artifacts are pre-checked
+# Visually review epochs in a grid (automatically detected artifacts are pre-checked)
 EegFun.detect_bad_epochs_interactive(epochs[1], artifact_info = rejection_info2[1], dims = (3, 3))
 ```
 
@@ -436,10 +436,10 @@ AttentionExp/
 └── output_data/                      # Preprocessed output (after batch processing)
 ```
 
-The walk-through in Part 1 gave you the general idea of a single-participant analysis pipeline — loading data, filtering, ICA, epoch extraction, artifact rejection, and ERP averaging. In practice, we want to run these steps automatically across all participants so that every file receives the same analysis in a consistent, reproducible way. Visual inspection of the raw data and of the individual-level outputs remains important, but the automated pipeline ensures a uniform setup that is easy to document and log.
+The walk-through in Part 1 gave you the general idea of a single-participant analysis pipeline (loading data, filtering, ICA, epoch extraction, artifact rejection, and ERP averaging). In practice, we want to run these steps automatically across all participants so that every file receives the same analysis in a consistent, reproducible way. Visual inspection of the raw data and of the individual-level outputs remains important, but the automated pipeline ensures a uniform setup that is easy to document and log.
 
 > [!NOTE]
-> The pipeline below uses `preprocess`, which provides sensible defaults for a standard ERP analysis. If you need a different set of steps or parameters, you can generate a fully customisable pipeline scaffold with `EegFun.generate_pipeline_template("my_pipeline.jl", "my_preprocess")` and a matching configuration file with `EegFun.generate_config_template(filename = "my_config.toml")`. The template provides all the boilerplate — logging, configuration loading, file iteration, and error handling — so you can focus on combining the lower-level functions from Part 1 (filtering, ICA, epoching, artifact rejection, etc.) into your own processing sequence.
+> The pipeline below uses `preprocess`, which provides sensible defaults for a standard ERP analysis. If you need a different set of steps or parameters, you can generate a customisable pipeline scaffold with `EegFun.generate_pipeline_template("my_pipeline.jl", "my_preprocess")` and a matching configuration file with `EegFun.generate_config_template(filename = "my_config.toml")`. The template handles the boilerplate (logging, configuration loading, file iteration, and error handling) so you can focus on combining the lower-level functions from Part 1 (filtering, ICA, epoching, artifact rejection, etc.) into your own processing sequence.
 
 ### 2.1 Batch Preprocessing
 
@@ -495,7 +495,7 @@ The most commonly adjusted parameters are shown below. The full configuration (w
 ::: details Full default configuration (click to expand)
 
 ```toml
-# ──── Files ────
+# Files
 
 [files.input]
 directory = "."
@@ -515,7 +515,7 @@ save_erp_data_unrejected = true
 save_erp_data_final = true
 save_ica_data = true
 
-# ──── Preprocessing ────
+# Preprocessing
 
 [preprocess]
 epoch_start = -1
@@ -523,8 +523,8 @@ epoch_end = 1
 reference_channel = "avg"
 
 [preprocess.eeg]
-extreme_value_abs_criterion = 500    # μV — flags extreme samples
-artifact_value_abs_criterion = 100   # μV — epoch rejection threshold
+extreme_value_abs_criterion = 500    # μV, flags extreme samples
+artifact_value_abs_criterion = 100   # μV, epoch rejection threshold
 artifact_value_z_criterion = 0       # z-score (0 = off)
 
 [preprocess.eog]
@@ -533,7 +533,7 @@ vEOG_criterion = 50
 hEOG_channels = [["F9"], ["F10"], ["hEOG"]]
 hEOG_criterion = 30
 
-# ──── Filters ────
+# Filters
 
 [preprocess.filter.highpass]
 apply = true
@@ -567,13 +567,13 @@ method = "iir"
 func = "filtfilt"
 type = "lp"
 
-# ──── ICA ────
+# ICA
 
 [preprocess.ica]
 apply = true
 percentage_of_data = 100.0
 
-# ──── Layout ────
+# Layout
 
 [preprocess.layout]
 neighbor_criterion = 0.35
@@ -626,7 +626,7 @@ EegFun.plot_erp("grand_average_erps_final.jld2", channel_selection = EegFun.chan
 
 ### 2.4 Combining Conditions
 
-Sometimes we want to average ERP comditions. For example, we might just want to look at a basic valid vs. invalid comparison.
+Sometimes we want to average ERP conditions. For example, we might just want to look at a basic valid vs. invalid comparison.
 
 ```julia
 # Average conditions: [1,3] = Valid (left+right), [2,4] = Invalid (left+right)
@@ -649,14 +649,14 @@ label_plot = false)
 
 ### 2.5 Create Difference Waves
 
-Sometimes we want to plot the diifference between ERP comditions. For example, we might just want to look at the validity effect by computing
+Sometimes we want to plot the difference between ERP conditions. For example, we might just want to look at the validity effect by computing
 the **Invalid − Valid** difference wave:
 
 ```julia
 # For a basic plot, we can just do this on the averaged data; condition 1 = Valid, condition 2 = Invalid
 EegFun.condition_difference("erps_final", [(1, 2)])
 
-# And plot (We now have a single difference wavee)
+# And plot (we now have a single difference wave)
 fig = EegFun.plot_erp("grand_average_erps_final.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0), average_channels = true) 
 ```
 
@@ -692,7 +692,7 @@ fig.axes[1].yticklabelsize = 30
 # and so on ...
 ```
 
-![Publication-quality ERP with highlighted components](../../public/demos/experiments/visual-attention/erp_plot1_custom.png)
+![Customised ERP plot with highlighted components](../../public/demos/experiments/visual-attention/erp_plot1_custom.png)
 
 ---
 
@@ -719,7 +719,7 @@ EegFun.plot_erp_measurement_gui("grand_average_erps_final.jld2")
 The GUI lets you select channels, time windows, and measurement types interactively to determine optimal parameters before running batch extraction.
 
 > [!WARNING]
-> The purpose of this step is to **verify** that your measurement window and type capture the component you intend to measure — not to search for channels or intervals where a difference happens to be significant. Choosing parameters based on observed effects inflates false-positive rates. Define your measurement strategy based on prior literature or orthogonal data, then use the GUI to confirm the settings look sensible.
+> The purpose of this step is to **verify** that your measurement window and type capture the component you intend to measure, not to search for channels or intervals where a difference happens to be significant. Choosing parameters based on observed effects inflates false-positive rates. Define your measurement strategy based on prior literature or orthogonal data, then use the GUI to confirm the settings look sensible.
 
 ### 3.2 Extract ERP Measurements
 
@@ -809,10 +809,10 @@ EegFun.plot_topography_stats(result_perm, interval_selection = EegFun.times(0.05
 
 ## Further Reading
 
-- [Manual Preprocessing](../../tutorials/manual-preprocessing.md) — Rationale behind each preprocessing step
-- [Batch Processing](../../tutorials/batch-processing.md) — `preprocess()` configuration
-- [Selection Patterns](../../tutorials/selection-patterns.md) — The selector API
-- [Artifact Handling](../../tutorials/artifact-handling.md) — Strategies for trial rescue
+- [Manual Preprocessing](../../tutorials/manual-preprocessing.md): Rationale behind each preprocessing step
+- [Batch Processing](../../tutorials/batch-processing.md): `preprocess()` configuration
+- [Selection Patterns](../../tutorials/selection-patterns.md): The selector API
+- [Artifact Handling](../../tutorials/artifact-handling.md): Strategies for trial rescue
 
 ---
 
@@ -832,28 +832,28 @@ All code from this tutorial combined for easy copy-paste.
 ```julia
 using EegFun
 
-# ── 1.1 Load Raw Data ──
+# 1.1 Load Raw Data
 dat = EegFun.read_raw_data("example1.bdf")
 layout = EegFun.read_layout("biosemi72.csv")
 dat = EegFun.create_eegfun_data(dat, layout)
 
-# ── 1.2 Channel Layout and Neighbors ──
+# 1.2 Channel Layout and Neighbors
 EegFun.plot_layout_2d(dat)
 EegFun.get_neighbors_xy!(dat, 0.35)
 EegFun.plot_layout_2d(dat, neighbors = true)
 
-# ── 1.3 Inspect Triggers ──
+# 1.3 Inspect Triggers
 EegFun.trigger_count(dat)
 EegFun.plot_trigger_overview(dat)
 EegFun.plot_trigger_timing(dat)
 
-# ── 1.4 Browse the Raw Data ──
+# 1.4 Browse the Raw Data
 EegFun.plot_databrowser(dat)
 EegFun.highpass_filter!(dat, 0.1)
 EegFun.rereference!(dat, :avg)
 EegFun.plot_databrowser(dat)
 
-# ── 1.5 Derive EOG Channels ──
+# 1.5 Derive EOG Channels
 EegFun.channel_difference!(dat,
     channel_selection1 = EegFun.channels([:Fp1, :Fp2]),
     channel_selection2 = EegFun.channels([:IO1, :IO2]),
@@ -867,11 +867,11 @@ EegFun.channel_difference!(dat,
 EegFun.detect_eog_onsets!(dat, 50, :vEOG, :is_vEOG)
 EegFun.detect_eog_onsets!(dat, 50, :hEOG, :is_hEOG)
 
-# ── 1.6 Visualise Epoch Regions ──
+# 1.6 Visualise Epoch Regions
 EegFun.mark_epoch_intervals!(dat, [5], [-0.5, 1.0])
 EegFun.plot_databrowser(dat)
 
-# ── 1.7 Channel Quality and Extreme Values ──
+# 1.7 Channel Quality and Extreme Values
 cs = EegFun.channel_summary(dat)
 cs_epoch = EegFun.channel_summary(dat,
     sample_selection = EegFun.samples(:epoch_interval)
@@ -882,7 +882,7 @@ EegFun.plot_channel_summary(cs_epoch, :range)
 EegFun.is_extreme_value!(dat, 200)
 EegFun.plot_databrowser(dat)
 
-# ── 1.8 Detect and Repair Bad Channels ──
+# 1.8 Detect and Repair Bad Channels
 cs = EegFun.channel_summary(dat,
     sample_selection = EegFun.samples(:epoch_interval)
 )
@@ -892,7 +892,7 @@ jp = EegFun.channel_joint_probability(dat,
 bad_channels = EegFun.identify_bad_channels(cs, jp)
 EegFun.plot_databrowser(dat)  # Press R to open repair menu
 
-# ── 1.9 ICA ──
+# 1.9 ICA
 EegFun.is_extreme_value!(dat, 250)
 dat_ica = copy(dat)
 EegFun.highpass_filter!(dat_ica, 1.0)
@@ -911,7 +911,7 @@ EegFun.subtract_ica_components!(dat, ica_result,
     component_selection = EegFun.components(all_removed)
 )
 
-# ── 1.10 Define Epoch Conditions ──
+# 1.10 Define Epoch Conditions
 epoch_conditions = [
     EegFun.EpochCondition(name = "valid_left",   trigger_sequences = [[1, 5]], reference_index = 2),
     EegFun.EpochCondition(name = "invalid_left",  trigger_sequences = [[2, 5]], reference_index = 2),
@@ -919,14 +919,14 @@ epoch_conditions = [
     EegFun.EpochCondition(name = "invalid_right", trigger_sequences = [[4, 5]], reference_index = 2),
 ]
 
-# ── 1.11 Extract Epochs ──
+# 1.11 Extract Epochs
 epochs = EegFun.extract_epochs(dat, epoch_conditions, (-1.0, 1.0))
 EegFun.baseline!(epochs, (-0.2, 0.0))
 EegFun.plot_epochs(epochs, condition_selection = EegFun.conditions(1), channel_selection = EegFun.channels(:PO7))
 EegFun.plot_epochs(epochs, condition_selection = EegFun.conditions(1), layout = :grid)
 EegFun.plot_epochs(epochs, condition_selection = EegFun.conditions(2), layout = :topo)
 
-# ── 1.12 Reject Artifacts ──
+# 1.12 Reject Artifacts
 rejection_info = EegFun.detect_bad_epochs_automatic(epochs, abs_criterion = 100.0, z_criterion = 0.0)
 EegFun.plot_artifact_detection(epochs[1], rejection_info[1])
 EegFun.plot_artifact_detection(epochs[2], rejection_info[2])
@@ -936,7 +936,7 @@ rejection_info2 = EegFun.detect_bad_epochs_automatic(epochs, abs_criterion = 100
 EegFun.detect_bad_epochs_interactive(epochs[1], artifact_info = rejection_info2[1], dims = (3, 3))
 epochs_final = EegFun.reject_epochs(epochs, rejection_info2)
 
-# ── 1.13 Average and Plot Single-Participant ERPs ──
+# 1.13 Average and Plot Single-Participant ERPs
 erps = EegFun.average_epochs(epochs_final)
 EegFun.plot_erp(erps, channel_selection = EegFun.channels([:PO7, :PO8, :O1, :O2]))
 EegFun.plot_topography(erps, interval_selection = EegFun.times(0.17))
@@ -949,32 +949,32 @@ EegFun.plot_topography(erps, interval_selection = EegFun.times(0.17))
 ```julia
 using EegFun
 
-# ── 2.1 Batch Preprocessing ──
+# 2.1 Batch Preprocessing
 EegFun.preprocess("pipeline.toml")
 EegFun.pipeline_report("./preprocessed_files")
 
-# ── 2.2 Batch Filter ERPs ──
+# 2.2 Batch Filter ERPs
 EegFun.lowpass_filter("erps_final", 30.0)
 
-# ── 2.3 Grand Average ──
+# 2.3 Grand Average
 EegFun.grand_average("erps_final")
 
-# ── 2.4 Create Condition Averages ──
+# 2.4 Create Condition Averages
 EegFun.condition_average("erps_final", [[1, 3], [2, 4]],
     input_dir = "filtered_erps_final_lp_30.0hz"
 )
 
-# ── 2.5 Create Difference Waves ──
+# 2.5 Create Difference Waves
 EegFun.condition_difference("erps_final", [(2, 1)],
     input_dir = "filtered_erps_final_lp_30.0hz/averages_erps_final_1-3_2-4"
 )
 
-# ── 2.6 Grand Average (Condition-Averaged) ──
+# 2.6 Grand Average (Condition-Averaged)
 EegFun.grand_average("erps_final",
     input_dir = "filtered_erps_final_lp_30.0hz/averages_erps_final_1-3_2-4"
 )
 
-# ── 2.7 Publication-Quality Plots ──
+# 2.7 Group Plots
 ga = EegFun.read_data(
     "filtered_erps_final_lp_30.0hz/averages_erps_final_1-3_2-4/grand_average_erps_final/grand_average_erps_final.jld2"
 )
@@ -995,11 +995,11 @@ EegFun.plot_erp(ga_diff, channel_selection = EegFun.channels([:PO7, :PO8, :O1, :
 ```julia
 using EegFun, AnovaFun
 
-# ── 3.1 ERP Measurement GUI ──
+# 3.1 ERP Measurement GUI
 erps = EegFun.read_data("example1_erps_final.jld2")
 EegFun.plot_erp_measurement_gui(erps)
 
-# ── 3.2 Extract ERP Measurements ──
+# 3.2 Extract ERP Measurements
 mean_amp = EegFun.erp_measurements(
     "erps_final",
     "mean_amplitude",
@@ -1010,7 +1010,7 @@ mean_amp = EegFun.erp_measurements(
     baseline_interval = (-0.2, 0.0),
 )
 
-# ── 3.3 Traditional Statistics ──
+# 3.3 Traditional Statistics
 df = mean_amp.data
 valid_po7   = (df[df.condition .== 1, :PO7] .+ df[df.condition .== 3, :PO7]) ./ 2
 invalid_po7 = (df[df.condition .== 2, :PO7] .+ df[df.condition .== 4, :PO7]) ./ 2
@@ -1019,7 +1019,7 @@ result = paired_ttest(valid_po7, invalid_po7)
 result.t   # t-statistic
 result.p   # p-value
 
-# ── 3.4 Permutation-Based Statistics ──
+# 3.4 Permutation-Based Statistics
 stat_data = EegFun.prepare_stats(
     "erps_final",
     :paired;

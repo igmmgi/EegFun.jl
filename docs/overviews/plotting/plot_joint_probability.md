@@ -1,98 +1,13 @@
-This demo demonstrates using joint probability analysis to detect bad channels based on multi-dimensional statistical outliers.
+Joint probability screening flags outlier channels by evaluating how probable each electrode's amplitude distribution is relative to the rest of the montage, catching distributional anomalies that univariate checks (variance or kurtosis alone) can miss.
 
-### What is Joint Probability?
+## How It Works
 
-Joint probability analysis detects outlier channels by examining how each channel's distribution relates to all other channels simultaneously:
+Each channel's probability density is estimated and compared against the joint distribution across all channels. Channels whose distributions depart sharply from the rest of the array receive low joint probability scores, which can be plotted per electrode alongside variance and kurtosis metrics to document objective channel-exclusion criteria.
 
-- **Multi-dimensional comparison**: Unlike single metrics (variance, kurtosis), joint probability considers the full distribution
-- **Statistical outlier detection**: Channels that don't fit the overall pattern are flagged
-- **More sensitive**: Catches unusual channels that may pass single-metric tests
+## Interpreting Scores and Thresholds
 
-### How It Works
+- **Isolated low-probability electrodes**: candidate bad channels caused by loose contact, transient pops, or local noise.
+- **Uniform probabilities across channels**: consistent recording quality without clear univariate or distributional outliers.
+- **Spatial clusters of low probability**: regional contact problems or localized artifacts (e.g., lateral muscle tension).
 
-1. **Calculate channel statistics**: Extract features from each channel (amplitude, variance, etc.)
-2. **Build joint distribution**: Model the typical pattern across all channels
-3. **Compute probabilities**: For each channel, calculate how likely its pattern is
-4. **Identify outliers**: Channels with very low probability are suspicious
-
-### Interpreting Results
-
-**Low probability values** (close to 0):
-
-- Channel doesn't fit typical pattern
-- Potential bad channel
-- May have unusual artifacts or noise
-
-**Consistent probability values** (similar across channels):
-
-- Data quality is uniform
-- No obvious outliers
-
-**Spatial clusters** of low probability:
-
-- Systematic recording issues
-- Poor contact in a region
-- Regional artifacts
-
-### Use Cases
-
-**Pre-processing quality control**:
-
-- Automated bad channel detection
-- Objective identification criteria
-- Reduces manual inspection time
-
-**Complement other metrics**:
-
-- Use with variance and kurtosis
-- Catches different types of artifacts
-- More comprehensive quality assessment
-
-**Research validation**:
-
-- Document channel exclusion decisions
-- Consistent criteria across datasets
-- Reproducible preprocessing
-
-### Threshold Selection
-
-The default threshold identifies statistical outliers, but you may need to adjust based on:
-
-- **Data quality**: Noisy data may need more lenient thresholds
-- **Channel count**: More channels → more statistical power
-- **Analysis goals**: Conservative vs aggressive cleaning
-
-### Advantages Over Single Metrics
-
-**Variance alone**: Misses channels with unusual distributions but normal variance
-
-**Kurtosis alone**: Misses channels with shifted means or different scales
-
-**Joint probability**: Combines multiple dimensions to catch subtle issues
-
-## Workflow Summary
-
-This demo shows joint probability analysis:
-
-### Load and Preprocess
-
-- Read continuous data
-- Apply basic preprocessing (reference, filter)
-
-### Compute Joint Probability
-
-- Calculate multi-dimensional statistics
-- Build probability distribution
-- Returns metrics for each channel
-
-### Visualize Results
-
-- Plot probability values per channel
-- Identify low-probability outliers
-- Assess spatial patterns
-
-### Use Results for QC
-
-- Flag suspicious channels
-- Combine with other metrics
-- Make informed exclusion decisions
+Adjust the rejection threshold based on overall recording noise, channel count (higher-density caps yield tighter distributional estimates), and how conservatively you want to flag borderline channels.

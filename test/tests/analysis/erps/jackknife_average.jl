@@ -10,16 +10,12 @@ using EegFun
 @testset "Jackknife Average" begin
     @testset "In-memory jackknife_average function" begin
         @testset "Basic jackknife averaging" begin
-            # Create test ERP data for 4 participants
             erps = [EegFun._create_test_erp_data(participant = i, condition = 1) for i = 1:4]
 
-            # Create jackknife averages
             jackknife_results = EegFun.jackknife_average(erps)
 
-            # Should have 4 jackknife averages (one per participant)
             @test length(jackknife_results) == 4
 
-            # Each jackknife should be an ErpData object
             for jk in jackknife_results
                 @test jk isa EegFun.ErpData
                 @test jk.sample_rate == 1000.0
@@ -28,7 +24,6 @@ using EegFun
         end
 
         @testset "Jackknife calculation verification" begin
-            # Create simple test data with known values
             erps = [EegFun._create_test_erp_data(participant = i, condition = 1, fs = 50) for i = 1:3]
 
             jackknife_results = EegFun.jackknife_average(erps)
@@ -37,29 +32,24 @@ using EegFun
             # Jackknife 2 should be average of participants 1 and 3
             # Jackknife 3 should be average of participants 1 and 2
 
-            # Verify first jackknife (excluding participant 1)
             jk1 = jackknife_results[1]
             expected_ch = (erps[2].data.Ch1 .+ erps[3].data.Ch1) ./ 2
             @test all(abs.(jk1.data.Ch1 .- expected_ch) .< 1e-10)
 
-            # Verify second jackknife (excluding participant 2)
             jk2 = jackknife_results[2]
             expected_ch = (erps[1].data.Ch1 .+ erps[3].data.Ch1) ./ 2
             @test all(abs.(jk2.data.Ch1 .- expected_ch) .< 1e-10)
 
-            # Verify third jackknife (excluding participant 3)
             jk3 = jackknife_results[3]
             expected_ch = (erps[1].data.Ch1 .+ erps[2].data.Ch1) ./ 2
             @test all(abs.(jk3.data.Ch1 .- expected_ch) .< 1e-10)
         end
 
         @testset "Jackknife with different channels" begin
-            # Test that all channels are processed correctly
             erps = [EegFun._create_test_erp_data(participant = i, condition = 1, fs = 50, n_channels = 3) for i = 1:3]
 
             jackknife_results = EegFun.jackknife_average(erps)
 
-            # Verify all channels are present in jackknife results
             for jk in jackknife_results
                 @test hasproperty(jk.data, :Ch1)
                 @test hasproperty(jk.data, :Ch2)
@@ -68,13 +58,11 @@ using EegFun
         end
 
         @testset "Error handling: insufficient participants" begin
-            # Only 1 participant - should throw error
             erps = [EegFun._create_test_erp_data(participant = 1, condition = 1)]
             @test_throws Exception EegFun.jackknife_average(erps)
         end
 
         @testset "Error handling: mismatched sample rates" begin
-            # Create ERPs with different sample rates
             erp1 = EegFun._create_test_erp_data(participant = 1, condition = 1)
             erp2 = EegFun._create_test_erp_data(participant = 2, condition = 1)
             erp2 = EegFun.ErpData(
@@ -92,7 +80,6 @@ using EegFun
         end
 
         @testset "Error handling: mismatched time points" begin
-            # Create ERPs with different numbers of time points
             erp1 = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100)
             erp2 = EegFun._create_test_erp_data(participant = 2, condition = 1, fs = 50)
 
@@ -104,7 +91,6 @@ using EegFun
 
             jackknife_results = EegFun.jackknife_average(erps)
 
-            # Check that metadata is preserved
             for (i, jk) in enumerate(jackknife_results)
                 @test hasproperty(jk.data, :time)
                 # condition and condition_name are now in struct, not DataFrame
@@ -115,7 +101,6 @@ using EegFun
         end
 
         @testset "n_epochs calculation" begin
-            # Create ERPs with specific n_epochs
             erps = [EegFun._create_test_erp_data(participant = i, condition = 1) for i = 1:4]
             for (i, erp) in enumerate(erps)
                 erps[i] = EegFun.ErpData(

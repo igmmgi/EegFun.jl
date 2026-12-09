@@ -6,10 +6,6 @@ using Statistics
 using EegFun
 
 @testset "ERP Decoding" begin
-
-    # ────────────────────────────────────────────────────────────
-    # 1. _prepare_decoding_data (EpochData)
-    # ────────────────────────────────────────────────────────────
     @testset "_prepare_decoding_data (ERP)" begin
         Random.seed!(300)
         cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 8, n_channels = 3, n = 100, fs = 1000)
@@ -26,7 +22,6 @@ using EegFun
         @test size(data_arrays[1]) == (3, 100, 8)
         @test size(data_arrays[2]) == (3, 100, 8)
 
-        # Data should be finite
         @test all(isfinite, data_arrays[1])
         @test all(isfinite, data_arrays[2])
     end
@@ -42,13 +37,9 @@ using EegFun
         @test n_trials[2] == 6
         @test size(data_arrays[1], 3) == 10
         @test size(data_arrays[2], 3) == 6
-        # Channel dimension should be same for both
         @test size(data_arrays[1], 1) == size(data_arrays[2], 1)
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 3. decode_libsvm (EpochData)
-    # ────────────────────────────────────────────────────────────
     @testset "decode_libsvm (ERP) - basic" begin
         Random.seed!(310)
         # Create epoch data with distinguishable conditions (amplitude differs by condition)
@@ -66,21 +57,16 @@ using EegFun
         @test result.parameters.chance_level ≈ 0.5
         @test result.parameters.class_coding == :binary
 
-        # All scores should be valid probabilities
         @test all(0 .<= result.average_score .<= 1)
 
-        # Should have standard error
         @test !isnothing(result.stderror)
         @test length(result.stderror) == 50
 
-        # Should have confusion matrix
         @test !isnothing(result.confusion_matrix)
         @test size(result.confusion_matrix) == (50, 2, 2)
 
-        # Condition names should be set
         @test result.condition_names == ["condition_1", "condition_2"]
 
-        # Channels should be set
         @test length(result.channels) == 3
     end
 
@@ -100,7 +86,6 @@ using EegFun
         cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 100, fs = 1000)
         cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 12, n_channels = 3, n = 100, fs = 1000)
 
-        # Select a subset of time points  
         result = EegFun.decode_libsvm([cond1, cond2]; interval_selection = EegFun.times(0.01, 0.05), n_iterations = 2, n_folds = 2)
 
         @test length(result.times) < 100  # Should be smaller than full time range
@@ -156,24 +141,17 @@ using EegFun
         Random.seed!(313)
         cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 50, fs = 1000)
 
-        # Need at least 2 conditions
         @test_throws Exception EegFun.decode_libsvm([cond1]; n_iterations = 2, n_folds = 2)
 
-        # Need at least 2 folds
         cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 10, n_channels = 3, n = 50, fs = 1000)
         @test_throws Exception EegFun.decode_libsvm([cond1, cond2]; n_iterations = 2, n_folds = 1)
 
-        # Empty epochs
         @test_throws Exception EegFun.decode_libsvm(EegFun.EpochData[]; n_iterations = 2, n_folds = 2)
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 4. Batch decode_libsvm (Vector of participants)
-    # ────────────────────────────────────────────────────────────
     @testset "decode_libsvm (ERP) - vector of participants" begin
         Random.seed!(320)
 
-        # 2 participants, each with 2 conditions
         participants = Vector{Vector{EegFun.EpochData}}()
         for p = 1:2
             cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
@@ -188,13 +166,9 @@ using EegFun
         @test results[1].times == results[2].times
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 5. grand_average (DecodedData)
-    # ────────────────────────────────────────────────────────────
     @testset "grand_average (DecodedData)" begin
         Random.seed!(330)
 
-        # Decode 3 participants
         all_decoded = EegFun.DecodedData[]
         for p = 1:3
             cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
@@ -212,7 +186,6 @@ using EegFun
         @test !isnothing(ga.stderror)
         @test all(0 .<= ga.average_score .<= 1)
 
-        # Grand average should be mean of individual scores
         expected_avg = mean([d.average_score for d in all_decoded])
         @test ga.average_score ≈ expected_avg
 

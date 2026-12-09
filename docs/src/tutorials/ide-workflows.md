@@ -3,7 +3,7 @@
 > [!TIP]
 > Working in a good editor significantly improves the Julia experience. Choose whichever option fits your existing workflow best.
 
-While the Julia REPL is powerful on its own, most users pair it with an IDE that provides syntax highlighting, inline documentation, and — most importantly — tight REPL integration so that code can be sent from a script to a live Julia REPL session with a single keypress combination.
+While the Julia REPL works well on its own, most users pair it with an IDE that provides syntax highlighting, inline documentation, and tight REPL integration so that code can be sent from a script to a live Julia REPL session with a single keypress combination.
 
 ## VS Code/VSCodium
 

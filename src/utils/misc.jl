@@ -292,13 +292,12 @@ function _generate_kwargs_doc(kwargs_dict::Dict{Symbol,Tuple{Any,String}})::Stri
     _add_section("Layout Options", layout_keys)
     _add_section("Legend Options", legend_keys)
 
-    push!(
-        doc_lines,
-        "> **Further Legend Options**",
-        "> `EegFun.jl` passes any argument prefixed with `legend_` directly to Makie's legend system.",
-        "> While only the most common options are listed above, you can pass **any** standard Makie legend attribute (e.g., `legend_bgcolor`, `legend_patchsize`).",
-        "> See the Makie.jl documentation for a full list of discoverable arguments.",
-    )
+    if !isempty(legend_keys)
+        push!(
+            doc_lines,
+            "> Any keyword argument prefixed with `legend_` is forwarded directly to Makie's `Legend` (e.g., `legend_bgcolor`, `legend_patchsize`).",
+        )
+    end
     return join(doc_lines, "\n")
 end
 

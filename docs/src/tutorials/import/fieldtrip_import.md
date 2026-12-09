@@ -1,37 +1,16 @@
 # FieldTrip Import
 
-This demo demonstrates importing FieldTrip `.mat` files into EegFun.jl. FieldTrip is a MATLAB toolbox for EEG/MEG analysis, and its structures are a common way to exchange processed data.
-
-## About FieldTrip .mat Format
-
-FieldTrip stores data in MATLAB structures (generic `.mat` files). 
-EegFun.jl uses `MAT.jl` to parse them and map them onto EegFun types.
-
-**Key features**:
-
-- Supports raw, epoched, and averaged (timelock) data
-
-## Import Capabilities
-
-**Data loading**:
-
-- Import of continuous `raw` data
-- Import of segmented `epochs` data
-- Import of averaged `timelock` (ERP) data
+Import FieldTrip `.mat` structures into `ContinuousData`, `EpochData`, or `ErpData` using `EegFun.read_fieldtrip()`.
 
 ## Data Mapping
 
-**EegFun.read_fieldtrip** maps MATLAB structures to EegFun:
+FieldTrip exchanges processed EEG/MEG data as MATLAB `.mat` files, which EegFun parses via `MAT.jl`. `EegFun.read_fieldtrip()` inspects the structure, reconstructs the sampling rate and time axis, and maps each FieldTrip type to its EegFun equivalent:
 
-- FieldTrip `raw` / `epochs` → `ContinuousData` / `EpochData`
-- FieldTrip `timelock` → `ErpData`
-- Sample rates and time axes are automatically reconstructed
+- `raw` → `ContinuousData`
+- `epochs` → `EpochData`
+- `timelock` → `ErpData`
 
-## Workflow Summary
-
-1. **Load Layout**: Load a layout file and prepare it for plotting.
-2. **Import Data**: Use `read_fieldtrip()` providing the path and the layout.
-3. **Validation**: Visualize the imported structures using `plot_databrowser()` for continuous/epoched data or `plot_erp()` for averaged data.
+Because FieldTrip data structures do not bundle an EegFun layout, load and prepare the electrode layout first and pass it alongside the `.mat` file path to `read_fieldtrip()`. Inspect imported continuous or epoched recordings with `plot_databrowser()`, and averaged waveforms with `plot_erp()`.
 
 
 ## Code Examples

@@ -1,42 +1,7 @@
-This demo demonstrates how to generate summary statistics across all channels for data quality assessment.
+Compute montage-wide descriptive statistics with `channel_summary()` to inspect recording quality across all electrodes, spot systematic biases or asymmetries, and verify the effect of preprocessing steps.
 
-### What is Channel Summary?
+## Summary Statistics and Filtering
 
-Channel summary provides aggregate statistics across all EEG channels, offering a quick overview of data characteristics. This complements channel-specific metrics by revealing patterns across the entire montage.
+`channel_summary()` reports per-channel mean amplitude, variance/standard deviation, minimum and maximum values, and sample counts, which can be printed in a formatted table via `log_pretty_table()`.
 
-**Statistical measures**:
-
-- Mean amplitude per channel
-- Variance/standard deviation
-- Minimum and maximum values
-- Sample counts
-
-### Use Cases
-
-**Data quality overview**:
-
-- Quick assessment of recording quality across all channels
-- Identify systematic patterns or issues across the montage
-- Compare data quality before and after preprocessing
-
-**Channel comparison**:
-
-- Identify channels with systematically different properties
-- Detect asymmetries or systematic biases in the recording
-- Verify that preprocessing affected channels as expected
-
-## Workflow Summary
-
-This demo shows channel summary analysis:
-
-### Generate Initial Summary
-
-- Load and preprocess data (average reference, high-pass filter)
-- Calculate summary statistics across all channels
-- Display results using formatted table
-
-### Summary with Sample Selection
-
-- Mark extreme values for exclusion
-- Recalculate summary excluding artifacts
-- Compare clean vs. raw summary statistics
+Passing `sample_selection` (for example, `samples_not()` after marking extreme voltage excursions) recalculates statistics on clean segments so you can compare raw and artifact-excluded distributions side by side. Passing `channel_selection` restricts the summary to specific electrode subsets such as midline sites.

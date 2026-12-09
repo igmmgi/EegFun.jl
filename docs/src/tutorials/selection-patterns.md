@@ -1,14 +1,14 @@
 # Selection Patterns
 
-EegFun.jl uses **predicate generators** — functions that return selection rules — to filter channels, samples, epochs, components, and time intervals. This approach keeps analysis code readable, composable, and independent of the data at hand.
+EegFun.jl uses **predicate generators** (functions that return selection rules) to filter channels, samples, epochs, components, and time intervals. This keeps analysis code readable, composable, and independent of the data at hand.
 
 ## Why Predicates?
 
 You might wonder why we use `channels([:Cz, :Pz])` instead of just `[:Cz, :Pz]`.
 
-1. **Lazy evaluation** — the selection rule is defined once but resolved when the data is actually accessed, so it works regardless of which channels a file happens to contain
-2. **Order preservation** — `channels([:Pz, :Cz])` returns data in the order you specified, not file order
-3. **Composability** — you can combine rules and pass them to any function that accepts a selection keyword
+1. **Lazy evaluation**: the selection rule is defined once and resolved when the data is accessed, so it works regardless of which channels a file contains.
+2. **Order preservation**: `channels([:Pz, :Cz])` returns data in the order you specified, not file order.
+3. **Composability**: rules can be passed to any function that accepts a selection keyword.
 
 ## File Selection
 
@@ -52,7 +52,7 @@ raw_data_files = "task-flanker.*\\.bdf$"
 In Julia scripts, use `EegFun.get_files` to resolve a pattern against a directory:
 
 ```julia
-# Pattern matching — same regex syntax as the TOML config
+# Pattern matching (same regex syntax as the TOML config)
 files = EegFun.get_files("./raw_data", "\\.bdf$")
 
 # Only participants with two-digit IDs
@@ -203,6 +203,6 @@ EegFun.subtract_ica_components!(dat, ica, component_selection = EegFun.component
 
 ## Next Steps
 
-- **Using selections in preprocessing** — [Manual Preprocessing](manual-preprocessing.md) shows channel and sample selectors applied throughout the pipeline
-- **Using selections with artifacts** — [Artifact Handling](artifact-handling.md) uses `channel_selection` and `sample_selection` in detection functions
-- **File patterns in batch pipelines** — [Batch Processing](batch-processing.md) uses the regex file selector in TOML configuration
+- [Manual Preprocessing](manual-preprocessing.md): channel and sample selectors applied throughout the pipeline
+- [Artifact Handling](artifact-handling.md): `channel_selection` and `sample_selection` in detection functions
+- [Batch Processing](batch-processing.md): regex file selector in TOML configuration

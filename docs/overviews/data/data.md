@@ -1,57 +1,20 @@
-This demo demonstrates the core data structures in EegFun.jl and how to access and subset data.
+EegFun stores EEG recordings at each stage of analysis in three core container types (`ContinuousData`, `EpochData`, and `ErpData`), backed by `DataFrame` tables and paired with electrode layout and recording metadata.
 
-### Core Data Structures
+## Core Data Structures
 
-**ContinuousData**:
+| Type | Contents | Underlying Table |
+| --- | --- | --- |
+| `ContinuousData` | Unsegmented EEG time series with channels, triggers, sampling rate, and metadata | Single `DataFrame` |
+| `EpochData` | Event-locked trials grouped by experimental condition | Vector of `DataFrame`s (one per trial) |
+| `ErpData` | Trial-averaged event-related potentials | Single `DataFrame` |
 
-- Raw EEG time series from continuous recording
-- Contains electrode data, triggers, sampling rate, metadata
-- Single DataFrame
+## Accessing and Subsetting Data
 
-**EpochData**:
+Four accessors extract specific column groups from any of these types:
 
-- Segmented trials around experimental events
-- Organized by experimental conditions
-- Vector of DataFrames (one per trial)
+- `all_data`: complete table (channels, metadata, and extra columns).
+- `channel_data`: EEG electrode columns only.
+- `meta_data`: timing and event columns (time, sample index, triggers).
+- `extra_data`: derived or auxiliary columns (EOG channels, boolean artifact flags).
 
-**ErpData**:
-
-- Averaged event-related potentials
-- Single DataFrame
-
-### Data Access Functions
-
-**all_data**: Complete data including channels and metadata
-
-**channel_data**: Only EEG channel columns
-
-**meta_data**: Only metadata columns (time, sample, triggers, etc.)
-
-**extra_data**: Derived/computed channels (EOG, artifacts, boolean flags, etc.)
-
-## Workflow Summary
-
-This demo shows basic data operations:
-
-### Load and Structure Data
-
-- Load raw BioSemi data
-- Load electrode layout
-- Create ContinuousData structure
-
-### Access Data Components
-
-- Extract all data, channel data, and metadata
-- Understand different data access patterns
-
-### Create Epochs
-
-- Define epoch conditions around triggers
-- Extract segmented trials
-- Access epoch data with selection functions
-
-### Subset Data
-
-- Subset by channel selection (specific electrodes)
-- Subset by sample selection (time intervals)
-- Create smaller datasets for analysis
+Datasets can be segmented around trigger conditions into `EpochData` and narrowed down with channel and sample/time selection predicates to isolate specific electrodes or intervals for downstream analysis.

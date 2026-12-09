@@ -1,34 +1,10 @@
 # Decoding
 
-This demo demonstrates time-resolved multivariate pattern analysis (MVPA) for decoding experimental conditions from EEG data.
+Time-resolved multivariate pattern analysis (MVPA) trains a classifier across all scalp channels at each time point to test when distributed spatial patterns distinguish between experimental conditions.
 
-## What is MVPA Decoding?
+## Pipeline
 
-MVPA uses machine learning classifiers to decode experimental conditions from spatial patterns of brain activity:
-
-- **Multivariate**: Uses all channels simultaneously (not one channel at a time)
-- **Pattern analysis**: Finds distributed spatial patterns that discriminate conditions
-- **Time-resolved**: Decodes at each time point separately to track when information is available
-
-This reveals **when** and **how well** neural patterns can distinguish between experimental conditions.
-
-## Why Use Decoding?
-
-**Information content**:
-
-Decoding tells you **when information is present** in neural patterns, even if traditional ERPs don't show clear differences.
-
-**Spatial patterns**:
-
-Uses distributed activity across channels, potentially more sensitive than univariate approaches.
-
-**Temporal dynamics**:
-
-Track when discriminative information emerges, peaks, and decays across the trial.
-
-## Workflow
-
-**1. Prepare data**:
+Prepare epoched data across participants for selected conditions and time intervals:
 
 ```julia
 participant_epochs = EegFun.prepare_decoding(
@@ -38,7 +14,7 @@ participant_epochs = EegFun.prepare_decoding(
 )
 ```
 
-**2. Run decoding**:
+Run k-fold cross-validated SVM classification at each time point (splitting trials into `n_folds` folds, training on `k - 1` folds, testing on the held-out fold, and averaging across folds and `n_iterations` repetitions):
 
 ```julia
 all_decoded = EegFun.decode_libsvm(
@@ -48,105 +24,31 @@ all_decoded = EegFun.decode_libsvm(
 )
 ```
 
-Uses cross-validated support vector machine (SVM) classification.
-
-**3. Grand average**:
+Compute the group grand average, test decoding accuracy against chance (50% for two-class decoding), and plot the time course with significance markers:
 
 ```julia
 grand_avg = EegFun.grand_average(all_decoded)
-```
-
-Average decoding accuracy across participants.
-
-**4. Statistical testing**:
-
-```julia
 stats = EegFun.test_against_chance(all_decoded, alpha = 0.05)
 stats_cluster = EegFun.test_against_chance_cluster(all_decoded, alpha = 0.05)
-```
-
-**5. Visualization**:
-
-```julia
 EegFun.plot_decoding(grand_avg, stats)
 ```
 
-## Cross-Validation
-
-Decoding uses **k-fold cross-validation**:
-
-1. Split data into k folds
-2. Train on k-1 folds
-3. Test on held-out fold
-4. Repeat for all folds
-5. Average accuracy across folds
-
-This prevents overfitting and gives unbiased accuracy estimates.
-
-## Statistical Testing
-
-**Multiple Comparison Correction**:
+## Multiple Comparison Correction
 
 | Method | Description |
 |--------|-------------|
-| **:none** | No correction (liberal) |
-| **:bonferroni** | Divide alpha by number of time points (conservative) |
-| **:cluster** | Cluster-based permutation testing (recommended) |
+| `:none` | Uncorrected point-wise tests (liberal) |
+| `:bonferroni` | Divides `alpha` by the number of time points (very conservative for dense time series) |
+| `:cluster` | Cluster-based permutation testing over contiguous time intervals, controlling family-wise error rate |
 
-**Cluster-based testing**:
+Interpret only time intervals that survive multiple-comparison correction (cluster-based testing by default) and report corrected p-values alongside cluster extents.
 
-Identifies contiguous time intervals where decoding is above chance while controlling family-wise error rate.
+## Data and Cross-Validation Settings
 
-## Interpreting Results
+- **Class balance and trial counts**: equalize trial counts across conditions (`equalize_trials = true`) so chance accuracy stays unbiased, aim for at least 30–50 clean trials per condition, and reject artifacts before decoding.
+- **Cross-validation parameters**: `n_folds` typically ranges from 3 to 10 (fewer folds when trial counts are low), and `n_iterations` from 5 to 20 to stabilize accuracy estimates at the cost of extra runtime.
 
-**Decoding accuracy**:
-
-- **50%** = Chance level (for 2-class problems)
-- **60-70%** = Moderate decoding (information present)
-- **>80%** = Strong decoding (highly discriminative patterns)
-
-**Temporal profile**:
-
-- **Early peaks** (< 200 ms): Sensory processing
-- **Mid-latency** (200-400 ms): Perceptual/cognitive processing
-- **Late sustained** (> 400 ms): Decision-making, motor preparation
-
-**Significance**:
-
-Only interpret time points that survive statistical testing with appropriate correction.
-
-## Demo Structure
-
-**Synthetic data**:
-
-Creates artificial data with controllable signal-to-noise ratio to validate the pipeline.
-
-**Real data**:
-
-Applies decoding to actual experimental data, comparing two conditions across participants.
-
-**Multiple corrections**:
-
-Demonstrates different statistical correction methods for comparison.
-
-## Best Practices
-
-**Data requirements**:
-
-- **Balanced classes**: Equal number of trials per condition (use `equalize_trials = true`)
-- **Sufficient trials**: At least 30-50 trials per condition
-- **Clean data**: Artifact rejection before decoding
-
-**Cross-validation settings**:
-
-- **n_folds**: 3-10 folds (fewer for small trial counts)
-- **n_iterations**: 5-20 iterations (more = more stable, but slower)
-
-**Statistical testing**:
-
-- Use cluster-based correction as default
-- Bonferroni is very conservative for time-series data
-- Report corrected p-values and time intervals
+The examples below validate the pipeline on synthetic data with controllable SNR before applying it to real multi-participant EEG data and comparing correction methods.
 
 
 ## Code Examples

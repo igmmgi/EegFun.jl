@@ -197,7 +197,6 @@ using OrderedCollections
         epoch2 = DataFrame(time = [0.1, 0.2], sample = [1, 2], Fz = [5.0, 6.0], Cz = [7.0, 8.0])
         ep = EegFun.EpochData("test", 1, "cond", [epoch1, epoch2], layout, 250, analysis_info)
 
-        # ndims, isempty
         @test ndims(cont) == 2
         @test ndims(ep) == 3
         @test !isempty(cont)
@@ -211,7 +210,6 @@ using OrderedCollections
         @test collect(ep) == [epoch1, epoch2]
         @test all(x -> x isa DataFrame, ep)
 
-        # firstindex, lastindex (per dimension), axes
         @test firstindex(cont, 1) == 1
         @test firstindex(cont, 2) == 1
         @test lastindex(cont, 1) == 3
@@ -221,24 +219,20 @@ using OrderedCollections
         @test axes(cont, 2) == Base.OneTo(2)
         @test axes(ep, 1) == Base.OneTo(2)
 
-        # begin indexing
         @test size(cont[begin:2, :]) == (2, 2)
         @test size(ep[begin:1, :, :]) == (1, 2, 2)
 
-        # Shorthand channel subsetting
         @test EegFun.channel_labels(cont[:Cz]) == [:Cz]
         @test EegFun.channel_labels(cont[[:Fz, :Cz]]) == [:Fz, :Cz]
         @test EegFun.channel_labels(cont["Cz"]) == [:Cz]
         @test EegFun.channel_labels(cont[["Fz", "Cz"]]) == [:Fz, :Cz]
         @test EegFun.channel_labels(ep[:Cz]) == [:Cz]
 
-        # CartesianIndex getindex & setindex!
         @test cont[CartesianIndex(2, 2)] isa EegFun.ContinuousData
         cont_copy = copy(cont)
         cont_copy[CartesianIndex(1, 1)] = 99.0
         @test cont_copy.data[1, :Fz] == 99.0
 
-        # Tensor conversions & vec
         @test size(Array(cont)) == (3, 2)
         @test size(Array(ep)) == (2, 2, 2)
         # No implicit conversions (would silently drop layout/metadata); explicit constructors only
@@ -253,7 +247,6 @@ using OrderedCollections
         @test length(vec(cont)) == 6
         @test length(vec(ep)) == 8
 
-        # Channel membership & keys
         @test :Cz in cont
         @test !(:Oz in cont)
         @test "Cz" in cont
@@ -263,7 +256,6 @@ using OrderedCollections
         @test :Cz in ep
         @test keys(ep) == [:Fz, :Cz]
 
-        # Equality & isapprox
         @test cont == copy(cont)
         @test isequal(cont, copy(cont))
         @test ep == copy(ep)
@@ -306,7 +298,6 @@ using OrderedCollections
         @test hash(nb1) == hash(nb2)
         @test nb1 != EegFun.Neighbors([:Pz], [1.0], [1.0])
 
-        # summary
         @test summary(cont) == "3 timepoints × 2 channels ContinuousData (\"test\")"
         @test summary(ep) == "2 epochs × 2 timepoints × 2 channels EpochData (\"test\")"
     end
@@ -317,7 +308,6 @@ using OrderedCollections
         @test EegFun.channel_labels(layout) == [:Fz, :Cz, :Pz]
         @test EegFun.n_channels(layout) == 3
 
-        # TF Data frequency_vector
         tf_df =
             DataFrame(freq = [4.0, 4.0, 8.0, 8.0, 12.0, 12.0], time = [0.0, 0.1, 0.0, 0.1, 0.0, 0.1], Fz = fill(1.0, 6), Cz = fill(2.0, 6))
         tf_data = EegFun.TimeFreqData("test_tf", 1, "Cond1", tf_df, copy(tf_df), layout, 100, :wavelet, nothing, EegFun.AnalysisInfo())
@@ -343,7 +333,6 @@ using OrderedCollections
         spec_data = EegFun.SpectrumData("test_spec", 1, "Cond1", spec_df, layout, 100, :welch, EegFun.AnalysisInfo())
         @test EegFun.frequency_vector(spec_data) == [2.0, 4.0, 6.0]
 
-        # TFStatisticalData
         tf_analysis = EegFun.TFAnalysisData(:paired, [zeros(2, 2, 3, 2), zeros(2, 2, 3, 2)], [4.0, 8.0, 12.0], [0.0, 0.1])
         tf_stat = EegFun.TFStatisticalData([tf_data, tf_data], tf_analysis)
         @test EegFun.time_vector(tf_stat) == [0.0, 0.1]

@@ -8,10 +8,6 @@ using LinearAlgebra
 using EegFun
 
 @testset "RSA" begin
-
-    # ────────────────────────────────────────────────────────────
-    # 1. Dissimilarity measures
-    # ────────────────────────────────────────────────────────────
     @testset "dissimilarity measures" begin
         Random.seed!(500)
         a = [1.0, 2.0, 3.0, 4.0, 5.0]
@@ -22,11 +18,9 @@ using EegFun
         @test EegFun._compute_dissimilarity(a, c, :correlation) ≈ 0.0 atol = 1e-10
         @test EegFun._compute_dissimilarity(a, b, :correlation) ≈ 2.0 atol = 1e-10
 
-        # Spearman
         @test EegFun._compute_dissimilarity(a, c, :spearman) ≈ 0.0 atol = 1e-10
         @test EegFun._compute_dissimilarity(a, b, :spearman) ≈ 2.0 atol = 1e-10
 
-        # Euclidean
         @test EegFun._compute_dissimilarity(a, c, :euclidean) ≈ 0.0 atol = 1e-10
         @test EegFun._compute_dissimilarity(a, b, :euclidean) > 0.0
 
@@ -36,16 +30,11 @@ using EegFun
         eucl = EegFun._compute_dissimilarity(a, b, :euclidean)
         @test mahal ≈ eucl atol = 1e-10
 
-        # Mahalanobis without covariance matrix → error
         @test_throws EegFun.EegFunError EegFun._compute_dissimilarity(a, b, :mahalanobis)
 
-        # Unknown measure → error
         @test_throws Exception EegFun._compute_dissimilarity(a, b, :unknown)
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 2. RDM computation
-    # ────────────────────────────────────────────────────────────
     @testset "RDM computation" begin
         Random.seed!(501)
         patterns = [randn(10) for _ = 1:4]
@@ -53,15 +42,12 @@ using EegFun
         rdm = EegFun._compute_rdm(patterns, :correlation)
 
         @test size(rdm) == (4, 4)
-        # Diagonal should be zero
         for i = 1:4
             @test rdm[i, i] ≈ 0.0
         end
-        # Symmetric
         for i = 1:4, j = 1:4
             @test rdm[i, j] ≈ rdm[j, i]
         end
-        # All finite
         @test all(isfinite, rdm)
     end
 
@@ -77,9 +63,6 @@ using EegFun
         @test issymmetric(rdm)
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 3. Upper triangular extraction
-    # ────────────────────────────────────────────────────────────
     @testset "upper triangular extraction" begin
         rdm = [0.0 1.0 2.0; 1.0 0.0 3.0; 2.0 3.0 0.0]
         vec = EegFun._extract_upper_triangular(rdm)
@@ -88,41 +71,30 @@ using EegFun
         @test vec == [1.0, 2.0, 3.0]
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 4. RDM normalization
-    # ────────────────────────────────────────────────────────────
     @testset "normalize_rdm" begin
         rdm = [0.0 1.0 3.0; 1.0 0.0 2.0; 3.0 2.0 0.0]
 
-        # :none returns copy
         rdm_none = EegFun.normalize_rdm(rdm; method = :none)
         @test rdm_none == rdm
         @test rdm_none !== rdm  # different object
 
-        # :zscore
         rdm_z = EegFun.normalize_rdm(rdm; method = :zscore)
         upper = EegFun._extract_upper_triangular(rdm_z)
         @test mean(upper) ≈ 0.0 atol = 1e-10
         @test std(upper) ≈ 1.0 atol = 1e-10
         @test all(diag(rdm_z) .≈ 0.0)
 
-        # :minmax
         rdm_mm = EegFun.normalize_rdm(rdm; method = :minmax)
         upper_mm = EegFun._extract_upper_triangular(rdm_mm)
         @test minimum(upper_mm) ≈ 0.0
         @test maximum(upper_mm) ≈ 1.0
 
-        # :rank
         rdm_rank = EegFun.normalize_rdm(rdm; method = :rank)
         @test all(diag(rdm_rank) .≈ 0.0)
 
-        # Unknown method → error
         @test_throws Exception EegFun.normalize_rdm(rdm; method = :invalid)
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 5. Model RDM helpers (create_rdm)
-    # ────────────────────────────────────────────────────────────
     @testset "create_rdm - scalar values / reaction times" begin
         rts = [0.3, 0.5, 0.4]
         rdm = EegFun.create_rdm(rts)
@@ -136,7 +108,6 @@ using EegFun
     end
 
     @testset "create_rdm - categorical" begin
-        # Integer categories
         cats = [1, 1, 2, 2, 3]
         rdm = EegFun.create_rdm(cats)
 
@@ -146,7 +117,6 @@ using EegFun
         @test rdm[3, 4] ≈ 0.0  # same category
         @test issymmetric(rdm)
 
-        # Symbol categories
         cats_sym = [:face, :face, :scene, :tool]
         rdm_sym = EegFun.create_rdm(cats_sym)
         @test size(rdm_sym) == (4, 4)
@@ -154,14 +124,12 @@ using EegFun
         @test rdm_sym[1, 3] == 1.0
         @test issymmetric(rdm_sym)
 
-        # String categories
         cats_str = ["A", "A", "B"]
         rdm_str = EegFun.create_rdm(cats_str)
         @test size(rdm_str) == (3, 3)
         @test rdm_str[1, 2] == 0.0
         @test rdm_str[1, 3] == 1.0
 
-        # Integer categories with method=:difference
         cats_diff = EegFun.create_rdm([1, 2, 4]; method = :difference)
         @test cats_diff[1, 2] == 1.0
         @test cats_diff[1, 3] == 3.0
@@ -199,7 +167,6 @@ using EegFun
         @test rdm[1, 3] ≈ 0.1
         @test rdm[2, 3] ≈ 0.1
 
-        # Wrong length → error
         @test_throws Exception EegFun.create_rdm([0.1, 0.2], 3)
     end
 
@@ -214,9 +181,6 @@ using EegFun
         @test rdm[1, 3] < rdm[1, 2]
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 6. RSA on epoch data
-    # ────────────────────────────────────────────────────────────
     @testset "rsa - basic" begin
         Random.seed!(510)
         cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 12, n_channels = 3, n = 50, fs = 1000)
@@ -232,7 +196,6 @@ using EegFun
         @test result.dissimilarity_measure == :correlation
         @test length(result.channels) == 3
 
-        # RDMs should be symmetric with zero diagonal
         for t = 1:length(result.times)
             rdm_t = result.rdm[t, :, :]
             @test all(diag(rdm_t) .≈ 0.0)
@@ -277,10 +240,8 @@ using EegFun
         Random.seed!(514)
         cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
 
-        # Need at least 2 conditions
         @test_throws Exception EegFun.rsa([cond1])
 
-        # Empty input
         @test_throws Exception EegFun.rsa(EegFun.EpochData[])
     end
 
@@ -299,9 +260,6 @@ using EegFun
         @test all(r -> r isa EegFun.RsaData, results)
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 7. Model comparison
-    # ────────────────────────────────────────────────────────────
     @testset "compare_models - static" begin
         Random.seed!(520)
         cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 30, fs = 1000)
@@ -310,7 +268,6 @@ using EegFun
 
         rsa_result = EegFun.rsa([cond1, cond2, cond3])
 
-        # Create a model RDM
         model_rdm = EegFun.create_rdm([0.3, 0.5, 0.4])
 
         result = EegFun.compare_models(rsa_result, [model_rdm]; model_names = ["RT"], n_permutations = 0)
@@ -338,9 +295,6 @@ using EegFun
         @test all(0 .<= result.p_values .<= 1)
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 8. Cross-validated RSA
-    # ────────────────────────────────────────────────────────────
     @testset "rsa_crossvalidated - splithalf" begin
         Random.seed!(530)
         cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 20, n_channels = 3, n = 20, fs = 1000)
@@ -377,16 +331,11 @@ using EegFun
         cond1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 3, n_channels = 3, n = 20, fs = 1000)
         cond2 = EegFun._create_test_epoch_data(condition = 2, n_epochs = 3, n_channels = 3, n = 20, fs = 1000)
 
-        # kfold with too few trials → error
         @test_throws Exception EegFun.rsa_crossvalidated([cond1, cond2]; cv_method = :kfold, n_folds = 5)
 
-        # Unknown method → error
         @test_throws Exception EegFun.rsa_crossvalidated([cond1, cond2]; cv_method = :invalid)
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 9. Noise ceiling
-    # ────────────────────────────────────────────────────────────
     @testset "compute_noise_ceiling" begin
         Random.seed!(540)
         rsa_list = EegFun.RsaData[]
@@ -417,9 +366,6 @@ using EegFun
         @test_throws Exception EegFun.compute_noise_ceiling(single)
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 10. Grand average
-    # ────────────────────────────────────────────────────────────
     @testset "grand_average (RsaData)" begin
         Random.seed!(550)
         rsa_list = EegFun.RsaData[]
@@ -436,22 +382,16 @@ using EegFun
         @test size(ga.rdm) == size(rsa_list[1].rdm)
         @test !isnothing(ga.noise_ceiling)  # auto-computed with >= 2 participants
 
-        # Grand average RDM should be mean of individual RDMs
         expected = mean([r.rdm for r in rsa_list])
         @test ga.rdm ≈ expected
 
-        # Single participant returns an isolated copy
         single_ga = EegFun.grand_average([rsa_list[1]])
         @test single_ga !== rsa_list[1]
         @test single_ga.rdm == rsa_list[1].rdm
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 11. Temporal resampling
-    # ────────────────────────────────────────────────────────────
     @testset "resample_temporal_data" begin
         Random.seed!(560)
-        # 3 conditions, 2 features, 10 time points
         data = randn(3, 2, 10)
         original_times = collect(0.0:0.1:0.9)
         target_times = collect(0.0:0.05:0.9)  # double the rate
@@ -461,7 +401,6 @@ using EegFun
         @test size(resampled) == (3, 2, length(target_times))
         @test all(isfinite, resampled)
 
-        # At original time points, values should match (or be very close)
         @test resampled[1, 1, 1] ≈ data[1, 1, 1] atol = 1e-10
     end
 
@@ -476,27 +415,19 @@ using EegFun
         @test size(resampled) == (2, 1, length(target_times))
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 12. Timeseries RDM creation
-    # ────────────────────────────────────────────────────────────
     @testset "create_rdm - timeseries" begin
         Random.seed!(570)
-        # 3 conditions, 4 features, 10 timepoints
         data = randn(3, 4, 10)
         times = collect(0.0:0.1:0.9)
 
         rdms = EegFun.create_rdm(data, times; dissimilarity_measure = :euclidean)
 
         @test size(rdms) == (10, 3, 3)
-        # Diagonal should be zero at each time
         for t = 1:10
             @test all(diag(rdms[t, :, :]) .≈ 0.0)
         end
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 13. create_model_rdms dispatch
-    # ────────────────────────────────────────────────────────────
     @testset "create_model_rdms / create_rdm(dict)" begin
         model_data = Dict{String,Any}("RTs" => [0.3, 0.5, 0.4], "Categories" => [1, 1, 2])
 
@@ -506,15 +437,11 @@ using EegFun
         @test length(names) == 2
         @test all(rdm -> size(rdm) == (3, 3), rdms)
 
-        # Also test via create_rdm(dict)
         rdms2, names2 = EegFun.create_rdm(model_data)
         @test length(rdms2) == 2
         @test names2 == names
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 14. Show methods
-    # ────────────────────────────────────────────────────────────
     @testset "RsaData show" begin
         Random.seed!(580)
         c1 = EegFun._create_test_epoch_data(condition = 1, n_epochs = 10, n_channels = 3, n = 20, fs = 1000)
@@ -541,9 +468,6 @@ using EegFun
         @test contains(output, "4")
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 15. Crossnobis unbiasedness, Ledoit-Wolf, Nili noise ceiling, and copy/mutation safety
-    # ────────────────────────────────────────────────────────────
     @testset "Unbiased Crossnobis & CV-Euclidean, Nili noise ceiling, and non-mutating API" begin
         rng = Random.Xoshiro(2026)
 

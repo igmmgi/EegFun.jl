@@ -1,111 +1,52 @@
 # Plot Channel Summary
 
-This demo shows how to compute and visualize channel summary statistics for quality control and data characterization.
-
-## What is Channel Summary?
-
-Channel summary computes aggregate statistics across time for each channel:
-
-- **Descriptive statistics**: Mean, median, min, max, standard deviation
-- **Distribution metrics**: Variance, kurtosis, skewness
-- **Range metrics**: Absolute range, interquartile range
-
-These statistics help identify problematic channels, assess data quality, and characterize recording conditions.
+`channel_summary` and `plot_channel_summary` compute and plot per-channel summary statistics across time for quality control, bad-channel screening, and preprocessing verification.
 
 ## Available Metrics
 
-The `channel_summary()` function computes:
+`channel_summary()` computes the following statistics per channel (for all channels, specific names, pattern matches such as midline electrodes ending in `"z"`, or custom sample selections):
 
-| Metric | Description | 
+| Metric | Description |
 |--------|-------------|
-| **mean** | Average amplitude |
-| **median** | Median amplitude |
-| **std** | Standard deviation |
-| **var** | Variance |
-| **zvar** | Z-scored variance |
-| **min** | Minimum value |
-| **max** | Maximum value |
-| **range** | Max - Min |
-| **kurtosis** | Distribution tail weight |
+| `mean` | Average amplitude |
+| `median` | Median amplitude |
+| `std` | Standard deviation |
+| `var` | Variance |
+| `zvar` | Z-scored variance |
+| `min` | Minimum value |
+| `max` | Maximum value |
+| `range` | Max - Min |
+| `kurtosis` | Distribution tail weight |
 
-## Visualization Options
+## Plotting Options
 
-**Single Metric**:
+Plot a single metric across channels as a bar plot:
+
 ```julia
 EegFun.plot_channel_summary(cs, :range)
 ```
-Shows one statistic across all channels as a bar plot
 
-**Multiple Metrics**:
+Compare multiple metrics in subplots:
+
 ```julia
 EegFun.plot_channel_summary(cs, [:min, :max, :std, :range])
 ```
-Creates multiple subplots for comparison
 
-**Epoched Data**:
+For epoched data, average statistics across trials before plotting:
+
 ```julia
 EegFun.plot_channel_summary(cs, :range, average_over = :epoch)
 ```
-Averages statistics across epochs before plotting
 
-## Common Use Cases
+## Interpreting Channel Metrics
 
-**1. Quality Control**:
+Healthy scalp channels typically show comparable variance across electrodes without extreme `min`/`max` excursions. Useful diagnostic flags include:
 
-- **High variance/range**: Noisy or artifactual channels
-- **Extreme min/max**: Electrode saturation or poor contact
-- **High z-variance**: Outlier channels requiring interpolation
+- **Very high variance** (>2–3× median): noisy electrode, muscle/movement artifact, or loose contact; inspect for interpolation or exclusion.
+- **Very low variance** (<0.5× median): flat or disconnected channel; check hardware connections.
+- **Extreme min/max values**: amplifier clipping or saturation; affected segments cannot be recovered and should be excluded.
 
-**2. Preprocessing Validation**:
-
-- **After filtering**: Verify reduced variance in target frequencies
-- **After baseline correction**: Check mean values near zero
-- **After rereferencing**: Assess reference choice effectiveness
-
-**3. Hardware Issues**:
-
-- **Systematic patterns**: Poor grounding, bridging between neighboring channels
-- **Single channel anomalies**: Loose connection, bad electrode
-
-## Interpretation
-
-**Healthy channels** typically show:
-
-- Moderate, similar variance across scalp
-- No extreme outliers in min/max
-- Range appropriate for recording gain settings
-
-**Problematic patterns**:
-
-**Very high variance** (>2-3× median):
-
-- Likely artifact (muscle, movement, poor contact)
-- Consider interpolation or exclusion
-
-**Very low variance** (<0.5× median):
-
-- May indicate flat/dead channel
-- Check hardware connections
-
-**Extreme values** (saturated at amplifier limits):
-
-- Indicates clipping/saturation
-- Cannot be recovered, must exclude
-
-## Workflow Summary
-
-This demo demonstrates:
-
-1. **Load and preprocess** continuous data
-2. **Compute summaries** with flexible channel/sample selection
-3. **Plot single or multiple metrics** for visualization
-4. **Apply to epoched data** with epoch averaging
-
-The channel selection examples show how to:
-
-- Select specific channels by name
-- Use pattern matching (e.g., midline channels ending in "z")
-- Apply custom sample selections
+Summary plots are also useful after preprocessing to confirm reduced noise variance after filtering, near-zero channel means after baseline correction, and expected variance changes after rereferencing.
 
 
 ## Code Examples

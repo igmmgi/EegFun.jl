@@ -6,28 +6,21 @@ using DataFrames
 using LinearAlgebra
 
 @testset "Current Source Density (CSD)" begin
-    # 1. ContinuousData
     c_dat = EegFun._create_test_continuous_data(n = 500, fs = 256, n_channels = 4, seed = 1)
     c_orig = copy(c_dat)
 
-    # Out-of-place
     csd_c = EegFun.compute_csd(c_dat; m = 4, lambda = 1e-5)
     @test csd_c isa EegFun.ContinuousData
-    # Input not modified
     @test c_dat.data == c_orig.data
-    # Output has same dimensions
     @test size(csd_c.data) == size(c_orig.data)
-    # Output data modified by spatial filter
     @test csd_c.data != c_orig.data
     @test all(isfinite.(Matrix(csd_c.data[:, EegFun.channel_labels(csd_c)])))
 
-    # In-place
     c_mut = copy(c_dat)
     res_c = EegFun.compute_csd!(c_mut; m = 4, lambda = 1e-5)
     @test res_c === c_mut
     @test c_mut.data == csd_c.data
 
-    # 2. EpochData
     ep_dat = EegFun._create_test_epoch_data(n = 256, fs = 256, n_epochs = 4, n_channels = 4, seed = 1)
     ep_orig = copy(ep_dat)
 
@@ -42,7 +35,6 @@ using LinearAlgebra
     EegFun.compute_csd!(ep_mut)
     @test ep_mut.data[1] == csd_ep.data[1]
 
-    # 3. ErpData
     erp_dat = EegFun._create_test_erp_data(n_channels = 4, seed = 1)
     erp_orig = copy(erp_dat)
 
@@ -56,7 +48,6 @@ using LinearAlgebra
     EegFun.compute_csd!(erp_mut)
     @test erp_mut.data == csd_erp.data
 
-    # Vector dispatch
     erp_vec = [erp_dat, copy(erp_dat)]
     csd_vec = EegFun.compute_csd(erp_vec)
     @test length(csd_vec) == 2

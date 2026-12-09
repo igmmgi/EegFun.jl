@@ -44,7 +44,6 @@ using DataFrames
         res = EegFun.plot_databrowser(epoch_dat; display_plot = false)
         @test res.fig isa Figure
 
-        # Test in-place epoch stepping
         plot_kwargs = EegFun._merge_plot_kwargs(EegFun.PLOT_DATABROWSER_KWARGS, Dict{Symbol,Any}())
         fig = Figure()
         ax = Axis(fig[1, 1])
@@ -56,7 +55,6 @@ using DataFrames
         @test state.data.current_epoch[] == 2
         @test length(ax.scene.plots) == n_plots_start
 
-        # Check line coordinates match epoch 2
         ch1 = state.channels.labels[1]
         line_ch1 = state.channels.data_lines[ch1]
         y_pts = [p[2] for p in line_ch1[1][]]
@@ -253,19 +251,16 @@ using DataFrames
         @test length(state.channel_repair_history) == 1
         repaired_data = copy(state.data.current[].data[!, ch_bad])
 
-        # Toggle HP filter on
         EegFun._apply_hp_filter!(state, true)
         @test state.data.filter_state.hp_active[] == true
         @test state.analysis_settings[].repaired_channels == [ch_bad]
         @test state.analysis_settings[].repair_method == :spherical_spline
         @test state.analysis_settings[].hp_filter > 0.0
 
-        # Toggle HP filter off
         EegFun._apply_hp_filter!(state, false)
         @test state.data.filter_state.hp_active[] == false
         @test state.data.current[].data[!, ch_bad] ≈ repaired_data
 
-        # Undo repair
         EegFun._undo_last_repair!(state, ax)
         @test isempty(state.channel_repair_history)
         @test isempty(state.analysis_settings[].repaired_channels)
@@ -391,7 +386,6 @@ using DataFrames
         @test state.plot_kwargs[:show_cleaned_ica][] == false
         @test state.view.show_subtracted_ica[] == false
 
-        # Visual lines:
         ch = state.channels.labels[1]
         data_line = state.channels.data_lines[ch]
         orig_line = state.channels.original_lines[ch]
@@ -412,17 +406,14 @@ using DataFrames
         DataFrames.rename!(cdat.data, names_dict)
 
         sub = EegFun.subset(cdat, sample_selection = x -> 0.0 .<= x.time .<= 0.5)
-        # 2D scrubber
         res_2d = EegFun.plot_topography(sub; scrubber = true, display_plot = false)
         @test res_2d.fig isa Figure
         @test length(res_2d.axes) == 1
 
-        # 3D scrubber
         res_3d_scrubber = EegFun.plot_topography_3d(sub; scrubber = true, display_plot = false)
         @test res_3d_scrubber.fig isa Figure
         @test length(res_3d_scrubber.axes) == 1
 
-        # 3D static (default)
         res_3d_static = EegFun.plot_topography_3d(sub; scrubber = false, display_plot = false)
         @test res_3d_static.fig isa Figure
         @test length(res_3d_static.axes) == 1
@@ -493,19 +484,16 @@ using DataFrames
         single_erp_res = EegFun._plot_trigger_erp(state, 10, x_min, x_max, t_trig; display_plot = false)
         @test single_erp_res.fig isa Figure
 
-        # Clear channel selection
         EegFun._clear_channel_selection!(ax, state)
         @test !any(state.channels.selected)
         @test EegFun._get_browser_target_channels(state) == state.channels.labels[state.channels.visible]
 
-        # Test toggling multiple channels
         EegFun._toggle_channel_selection!(ax, state, 1)
         EegFun._toggle_channel_selection!(ax, state, 2)
         @test state.channels.selected[1] == true
         @test state.channels.selected[2] == true
         @test count(state.channels.selected) == 2
         @test EegFun._get_browser_target_channels(state) == state.channels.labels[1:2]
-        # Toggle channel 1 off
         EegFun._toggle_channel_selection!(ax, state, 1)
         @test state.channels.selected[1] == false
         @test state.channels.selected[2] == true
@@ -528,7 +516,6 @@ using DataFrames
         @test filtered_events[1].code == 20
         delete!(state.plot_kwargs, :active_triggers)
 
-        # 9. Check trigger visibility flag
         @test get(state.marker_visibility, :trigger, false) == false
         state.marker_visibility[:trigger] = true
         @test get(state.marker_visibility, :trigger, false) == true

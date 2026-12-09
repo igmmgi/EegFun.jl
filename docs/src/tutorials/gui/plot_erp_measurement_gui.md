@@ -1,34 +1,12 @@
 # Plot ERP Measurement GUI
 
-This demo shows how to use the interactive ERP measurement GUI for visual exploration and parameter tuning.
-
-## What Does It Do?
-
-`plot_erp_measurement_gui` opens an interactive window that lets you explore ERP measurements in real time. You can adjust the analysis interval, baseline window, measurement type, and channel — all with live visual feedback. This is useful for:
-
-- **Teaching** — demonstrating how measurement choices affect results
-- **Parameter exploration** — finding the right analysis window before batch processing
-- **Visual validation** — confirming that automated measurements are sensible
+`plot_erp_measurement_gui` opens an interactive window for exploring ERP measurements with live visual feedback on the waveform. Adjust the analysis interval, baseline window, measurement type, and channel directly to check how parameter choices affect amplitude and latency metrics before running batch analyses or when demonstrating measurement trade-offs in class.
 
 ## Relationship to `erp_measurements`
 
-Use the GUI to explore and decide on your measurement parameters, then apply those parameters programmatically with `EegFun.erp_measurements()` for your final analysis.
+Once you settle on an analysis window, baseline, and measurement definition in the GUI, pass the same parameters to `EegFun.erp_measurements()` for reproducible batch extraction across participants.
 
-## Workflow Summary
-
-This demo covers:
-
-## Basic Usage
-
-- Launch the GUI with all conditions overlaid
-
-## Single Condition
-
-- Explore one condition at a time
-
-## Pre-configured Settings
-
-- Open the GUI with specific initial channel, measurement type, and intervals
+The examples below cover launching the GUI with all conditions overlaid, inspecting a single condition, and opening the viewer with pre-configured channel, measurement type, and interval settings.
 
 
 ## Code Examples

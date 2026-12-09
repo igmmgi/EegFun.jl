@@ -83,7 +83,6 @@ end
         @test combined[1].condition == 1
         @test combined[2].condition == 2
 
-        # Each group combines 2 conditions of 10 epochs each
         @test length(combined[1].data) == 20
         @test length(combined[2].data) == 20
     end
@@ -124,7 +123,6 @@ end
 
         combined = EegFun.condition_combine(epochs, [[1, 2], [3, 4]])
 
-        # Combined names should join originals with _
         @test contains(combined[1].condition_name, "_")
         @test contains(combined[2].condition_name, "_")
     end

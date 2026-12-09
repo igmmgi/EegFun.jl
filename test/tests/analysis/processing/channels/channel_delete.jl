@@ -16,7 +16,6 @@ using EegFun
         @test :Ch1 ∉ propertynames(dat.data)
         @test :Ch2 ∈ EegFun.channel_labels(dat)
         @test :Ch2 ∈ propertynames(dat.data)
-        # Layout should be updated too
         @test :Ch1 ∉ dat.layout.data.label
     end
 
@@ -35,7 +34,6 @@ using EegFun
         EegFun.channel_delete!(dat, :Ch1)
         @test :Ch1 ∉ EegFun.channel_labels(dat)
         @test :Ch1 ∉ dat.layout.data.label
-        # All epoch dataframes should have the channel removed
         for df in dat.data
             @test :Ch1 ∉ propertynames(df)
             @test :Ch2 ∈ propertynames(df)
@@ -54,10 +52,8 @@ using EegFun
     @testset "Non-mutating: returns copy" begin
         dat = EegFun._create_test_continuous_data(n = 200)
         result = EegFun.channel_delete(dat, :Ch1)
-        # Original should be unchanged
         @test :Ch1 ∈ EegFun.channel_labels(dat)
         @test :Ch1 ∈ propertynames(dat.data)
-        # Result should have the channel removed
         @test :Ch1 ∉ EegFun.channel_labels(result)
         @test :Ch1 ∉ propertynames(result.data)
     end
@@ -65,10 +61,8 @@ using EegFun
     @testset "Non-mutating: EpochData" begin
         dat = EegFun._create_test_epoch_data(n = 200, n_epochs = 2)
         result = EegFun.channel_delete(dat, [:Ch1, :Ch3])
-        # Original untouched
         @test :Ch1 ∈ propertynames(dat.data[1])
         @test :Ch3 ∈ propertynames(dat.data[1])
-        # Result has channels removed
         for df in result.data
             @test :Ch1 ∉ propertynames(df)
             @test :Ch3 ∉ propertynames(df)
@@ -81,7 +75,6 @@ using EegFun
         n_cols_before = ncol(dat.data)
         n_layout_before = nrow(dat.layout.data)
         EegFun.channel_delete!(dat, :DoesNotExist)
-        # Nothing should have changed
         @test ncol(dat.data) == n_cols_before
         @test nrow(dat.layout.data) == n_layout_before
     end
@@ -106,7 +99,6 @@ using EegFun
         dat = EegFun._create_test_continuous_data(n = 200, n_channels = 2)
         EegFun.channel_delete!(dat, [:Ch1, :Ch2])
         @test isempty(EegFun.channel_labels(dat))
-        # Metadata columns should still exist
         @test :time ∈ propertynames(dat.data)
     end
 

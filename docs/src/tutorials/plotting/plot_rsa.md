@@ -1,35 +1,23 @@
 # Plot RSA
 
-This demo shows how to visualise Representational Similarity Analysis (RSA) results.
+Representational Similarity Analysis (RSA) plotting functions inspect pairwise neural dissimilarity matrices (RDMs), track how dissimilarity between condition pairs evolves over time, and compare observed neural RDMs against theoretical model RDMs.
 
-## What is RSA?
-
-- **RDM** (Representational Dissimilarity Matrix) captures pairwise differences between neural representations
-- **RDM Timecourse** shows how representational structure evolves over time
-- **Model Correlations** compare observed RDMs against theoretical models
-
-## Key Functions
+## Plotting Functions
 
 | Function | Purpose |
 | --- | --- |
-| `plot_rdm_heatmap(rsa_result)` | Display an RDM as a heatmap |
-| `plot_rdm_timecourse(rsa_result)` | Dissimilarity over time |
-| `plot_model_correlations(rsa_result)` | Model comparison over time |
+| `plot_rdm_heatmap(rsa_result)` | Display an RDM as a heatmap at one time point or averaged across time |
+| `plot_rdm_timecourse(rsa_result)` | Plot pairwise dissimilarity over time |
+| `plot_model_correlations(rsa_result)` | Plot neural-to-model RDM correlations over time |
 
-## Key Parameters
+## Parameters
 
 | Parameter | Function | Description |
 | --- | --- | --- |
-| `time_point` | `plot_rdm_heatmap` | Specific time (seconds or index); `nothing` = average |
-| `condition_pairs` | `plot_rdm_timecourse` | Which pairs to plot; `:all` = all |
-| `colorbar_plot` | All | Show/hide color bar |
+| `time_point` | `plot_rdm_heatmap` | Specific time (seconds or index); `nothing` averages across time |
+| `condition_pairs` | `plot_rdm_timecourse` | Pairs to plot (`:all` plots every pair) |
+| `colorbar_plot` | All | Show or hide colorbar |
 | `colormap` | All | Colormap for the heatmap |
-
-## What You'll Learn
-
-1. Plotting RDM heatmaps at specific time points or averaged
-2. Visualising dissimilarity timecourses for selected condition pairs
-3. Comparing neural RDMs against theoretical model predictions
 
 
 ## Code Examples

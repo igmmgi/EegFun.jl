@@ -1,41 +1,20 @@
-This demo shows how to calculate the Lateralised Readiness Potential (LRP) from ERP data.
+The Lateralised Readiness Potential (LRP) isolates lateralised motor preparation by contrasting EEG activity contralateral versus ipsilateral to the responding hand, cancelling symmetric non-motor potentials.
 
-### What is the LRP?
+## Formula
 
-The LRP is an ERP measure of lateralised motor preparation. It is computed from the difference in activity between hemispheres contralateral and ipsilateral to the responding hand, and is widely used in cognitive and motor neuroscience to study response preparation timing.
-
-### How is it Calculated?
-
-For each channel pair (e.g., C3/C4), the LRP is:
+For any homologous left/right channel pair (such as `C3`/`C4`), the LRP is:
 
 ```text
 LRP_C3 = 0.5 × ((C3_right − C4_right) + (C4_left − C3_left))
 ```
 
-Where "left" and "right" refer to the hand used for the response.
+where "left" and "right" denote the responding hand.
 
-### Key Functions
+## Functions and Channel Pairing
 
 | Function | Purpose |
 | --- | --- |
-| `lrp(erp_left, erp_right)` | Single-participant LRP |
-| `lrp(file_pattern, pairs)` | Batch LRP across participants |
+| `lrp(erp_left, erp_right)` | Single-participant LRP from left- and right-hand ERP conditions |
+| `lrp(file_pattern, pairs)` | Batch LRP across participant files for specified condition pairs |
 
-### Channel Pairing
-
-- By default, all odd/even channel pairs are detected automatically (e.g., C3/C4, CP1/CP2)
-- Use `channel_selection` to restrict to specific pairs
-
-## Workflow Summary
-
-### Single-Participant LRP
-
-- Calculate LRP from left and right response conditions
-
-### Batch Processing
-
-- Process all participants with specified condition pairs
-
-### Visualisation
-
-- Plot LRP waveforms with `plot_erp`
+By default, `lrp` automatically detects all homologous odd/even electrode pairs (e.g., `C3`/`C4`, `CP1`/`CP2`). Pass `channel_selection` to restrict calculation to specific pairs, and plot the resulting waveforms with `plot_erp`.

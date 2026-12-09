@@ -10,7 +10,6 @@ using CSV
 using LinearAlgebra
 
 @testset "Core utilities and headless plotting" begin
-    # 1. Pipeline raw data inspection (src/pipelines/utils/utils.jl: check_raw_data)
     @testset "check_raw_data" begin
         bdf_file = EegFun.example_path("data/bdf/example1.bdf")
         hdr = EegFun.read_raw_data(bdf_file; header_only = true)
@@ -64,7 +63,6 @@ using LinearAlgebra
         end
     end
 
-    # 2. TriggerInfo show, trigger_count, batch trigger_info, subset & allcomb/epoch helpers
     @testset "TriggerInfo, subset_files, allcomb & epoch helpers" begin
         c_dat = EegFun._create_test_continuous_data(n = 200, fs = 200, n_channels = 2, seed = 10)
         c_dat.data.trigger .= 0
@@ -154,7 +152,6 @@ using LinearAlgebra
         end
     end
 
-    # 3. Config parameter documentation & data access helpers (config.jl, access.jl)
     @testset "show_parameter_info & data access helpers" begin
         redirect_stdio(stdout = devnull, stderr = devnull) do
             EegFun.show_parameter_info()
@@ -182,7 +179,6 @@ using LinearAlgebra
         @test EegFun.channel_labels(erps_v[1], [1:2]) == [:Ch1, :Ch2]
     end
 
-    # 4. Design-aware block permutation matrix generator & TF nonparametric permutations (permutations.jl, clustering.jl)
     @testset "generate_permutation_matrix & TF nonparametric permutations" begin
         rng = MersenneTwister(123)
         df_bal = DataFrame(Subject = repeat(1:3, inner = 4), Item = repeat(1:4, outer = 3), Cond = repeat([1, 2], 6))
@@ -249,7 +245,6 @@ using LinearAlgebra
         end
     end
 
-    # 5. Direct LIBSVM / LIBLINEAR binary & multiclass classifier + erp_measurements Tables.jl interface
     @testset "libsvm_classifier & erp_measurements Tables interface" begin
         rng = MersenneTwister(99)
         X_bin = vcat(randn(rng, 20, 4) .- 2.0, randn(rng, 20, 4) .+ 2.0)
@@ -275,7 +270,6 @@ using LinearAlgebra
         @test nrow(DataFrame(meas_vec)) == 2
     end
 
-    # 6. Epoched ICA, subsampling & headless ICA artifact / topography plots (ica/api.jl, plot_ica_artifacts.jl, plot_ica.jl)
     @testset "Epoched ICA & headless ICA artifact component plots" begin
         ep_vec = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 4, n_channels = 3, fs = 100, n = 50, seed = 21)
         lay32 = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi32.csv"))
@@ -333,7 +327,6 @@ using LinearAlgebra
         ).fig isa Makie.Figure
     end
 
-    # 7. Time-Frequency baseline methods, batch TF baseline & non-mutating dispatches (time_frequency/baseline.jl)
     @testset "TF baseline methods & dispatches" begin
         ep = EegFun._create_test_epoch_data(n = 64, fs = 128, n_epochs = 3, n_channels = 2, seed = 5)
         tf = EegFun.tf_morlet(ep; frequencies = [10.0, 20.0], cycles = 3)
@@ -376,7 +369,6 @@ using LinearAlgebra
         end
     end
 
-    # 8. Headless ERP errorbar, stat waveforms/heatmap, spherical-spline topography & ERP measurement plots
     @testset "Headless ERP errorbar, stat waveforms/heatmap, topo & measurement plots" begin
         lay = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi32.csv"))
         EegFun.polar_to_cartesian_xy!(lay)
@@ -517,7 +509,6 @@ using LinearAlgebra
         end
     end
 
-    # 9. Tables interface, repair_info, show methods, and channel_metrics edge cases
     @testset "Tables, repair_info, show methods, and channel_metrics" begin
         erp_s = EegFun._create_test_erp_data(participant = 1, condition = 1, n_channels = 12)
         EegFun.polar_to_cartesian_xyz!(erp_s.layout)

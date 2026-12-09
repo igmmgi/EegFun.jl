@@ -1,100 +1,38 @@
-This demo shows how to create ERP image plots for visualizing single-trial EEG activity.
+`plot_erp_image` renders single-trial EEG epochs as a 2D heatmap (time on the x-axis, trials on the y-axis, amplitude encoded by color) with the averaged ERP plotted above it by default. Unlike averaged ERP waveforms alone, ERP images expose latency jitter, trial-to-trial amplitude fluctuations, slow drift across the session, and outlier trials containing artifacts.
 
-### What is an ERP Image?
-
-An ERP image displays single-trial data as a 2D heatmap:
-
-- **Y-axis**: Individual trials/epochs
-- **X-axis**: Time points
-- **Color**: Amplitude at each time-trial coordinate
-
-This reveals trial-to-trial variability that is hidden when viewing only averaged ERPs.
-
-### Why Use ERP Images?
-
-**See variability beyond the average**:
-
-Traditional ERPs show the average across trials, but ERP images show:
-- Trial-to-trial amplitude fluctuations
-- Temporal jitter in component latency
-- Phase consistency vs. phase resetting
-
-**Quality control**:
-
-Quickly spot:
-- Artifact-contaminated trials (bright/dark streaks)
-- Drift across the experiment
-- Individual outlier trials
-
-**Understand components**:
-
-Distinguish between:
-- **Time-locked** activity: Consistent latency across trials (vertical bands)
-- **Phase-locked** activity: Consistent phase but variable amplitude
-- **Induced** activity: Not phase-locked to stimulus
-
-### Layout Options
-
-The demo shows three layout modes:
+## Layout Options
 
 | Layout | Description |
 |--------|-------------|
-| **:single** | All selected channels in one column |
-| **:grid** | Channels arranged in a grid |
-| **:topo** | Channels positioned by scalp location |
+| `:single` | All selected channels stacked in one column |
+| `:grid` | Channels arranged in a grid |
+| `:topo` | Channels positioned by 2D scalp coordinates |
 
-### Visualization Features
+## Display Options
 
-**Boxcar averaging**:
+Smooth trial-to-trial noise with a moving boxcar average across neighboring trials:
 
-Smooth the image by averaging across neighboring trials:
 ```julia
 EegFun.plot_erp_image(epochs, boxcar_average = 20)
 ```
 
-Reduces noise while preserving overall patterns.
-
-**Colorbar control**:
+Adjust color limits or hide the colorbar:
 
 ```julia
 EegFun.plot_erp_image(epochs, colorbar_plot = false)  # Hide colorbar
 EegFun.plot_erp_image(epochs, colorrange = (-50, 50))  # Custom range
 ```
 
-**Optional ERP overlay**:
+Suppress the averaged ERP trace above the heatmap:
 
 ```julia
 EegFun.plot_erp_image(epochs, plot_erp = false)  # Hide the averaged ERP
 ```
 
-By default, the averaged ERP is plotted above the image for reference.
+## Reading ERP Images
 
-### Interpretation
-
-**Vertical bands**:
-
-Strong vertical alignment indicates time-locked activity with consistent latency across trials.
-
-**Gradual color changes**:
-
-Smooth transitions suggest sustained activity or slow baseline drift.
-
-**Random speckles**:
-
-High-frequency noise or lack of consistent time-locked activity.
-
-**Outlier rows**:
-
-Trials with extreme values may indicate artifacts (blinks, movements, poor contact).
-
-### Workflow Summary
-
-This demo demonstrates:
-
-1. **Load and preprocess** data (rereferencing, filtering)
-2. **Extract epochs** (-2 to 4 seconds)
-3. **Plot ERP images** with different layouts
-4. **Apply boxcar averaging** to smooth trial-to-trial noise
-5. **Customize visualization** with colorbars and color ranges
-
-ERP images are a powerful complement to traditional ERP plots, revealing the underlying trial structure that averages can obscure.
+- **Vertical bands**: activity with consistent latency and phase across trials (time- and phase-locked evoked responses).
+- **Tilted or jittered bands**: latency variability across trials, which smears out the averaged ERP.
+- **Gradual horizontal or vertical shifts**: sustained potentials or slow baseline drift over the recording.
+- **Bright or dark horizontal streaks**: single-trial artifacts such as blinks, movement, or transient electrode pops.
+- **Uniform speckle**: high-frequency noise or non-phase-locked (induced) activity.

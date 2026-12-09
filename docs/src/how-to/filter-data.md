@@ -43,22 +43,22 @@ EegFun.lowpass_filter!(dat, 12.0)
 ```
 
 > [!NOTE]
-> There is no dedicated `bandpass_filter!` — combine a high-pass and low-pass filter instead.
+> There is no dedicated `bandpass_filter!`; combine a high-pass and low-pass filter instead.
 
 ## Choosing Filter Parameters
 
-**Cutoff frequency** — For ERP work, 0.1 Hz high-pass is standard. Use 1 Hz only
+**Cutoff frequency**: For ERP work, 0.1 Hz high-pass is standard. Use 1 Hz only
 for ICA preprocessing. Low-pass at 30-40 Hz removes most muscle noise.
 
-**Filter order** — EegFun defaults to order 1 for high-pass and order 3 for low-pass
+**Filter order**: EegFun defaults to order 1 for high-pass and order 3 for low-pass
 (Butterworth IIR). Higher orders give sharper rolloff but increase ringing and
 phase distortion. The defaults are safe for most EEG work.
 
-**IIR vs FIR** — IIR (default) is fast and suitable for most use cases. FIR filters
+**IIR vs FIR**: IIR (default) is fast and suitable for most use cases. FIR filters
 have linear phase but require many more taps; use `filter_method="fir"` if you
 need guaranteed zero phase distortion beyond what `filtfilt` provides.
 
-**Zero-phase filtering** — `filtfilt` (default) applies the filter forwards and
+**Zero-phase filtering**: `filtfilt` (default) applies the filter forwards and
 backwards, eliminating phase distortion but effectively doubling the filter order.
 
 ```julia

@@ -1,8 +1,8 @@
-Grand averaging is the process of averaging ERP data across multiple participants. `EegFun.jl` provides two primary ways to calculate grand averages: using in-memory data or processing files directly from disk.
+Grand averaging pools individual participant ERPs across a cohort, either from `ErpData` objects already in memory or directly from saved `.jld2` files on disk.
 
-## In-Memory Grand Averaging
+## In-Memory and Batch Averaging
 
-If you already have a collection of `ErpData` objects loaded in your session, you can average them directly.
+When participant ERPs are already loaded in memory, pass them as a flat collection:
 
 ```julia
 using EegFun
@@ -12,26 +12,18 @@ using EegFun
 grand_avgs = EegFun.grand_average(results)
 ```
 
-## Batch Averaging (from Disk)
-
-For large studies, it is often more efficient to process files directly from their storage directory. This approach automatically handles file discovery and condition grouping.
+For larger cohorts, point `grand_average` at a directory and filename pattern to discover participant files and group conditions directly from disk:
 
 ```julia
 # Averages all JLD2 files in the folder that match the "erps_unrejected" pattern
 EegFun.grand_average("erps_unrejected", input_dir = "derivatives/erp_analysis/")
 ```
 
-## How it Works
+## Internal Steps and Plotting
 
-When `grand_average` is called:
-1.  **Grouping**: Data is automatically grouped by condition number across all participants.
-2.  **Intersection**: The system finds the intersection of channels available across all participants.
-3.  **Averaging**: Channel voltages are averaged point-by-point across the cohort.
-4.  **Metadata**: The resulting `ErpData` object tracks the total `n_epochs`.
+`grand_average` groups input ERPs by condition number, takes the intersection of channels present across all participants, averages channel voltages point-by-point across the cohort, and records the combined `n_epochs` in the output `ErpData` object.
 
-## Visualizing the Result
-
-Once calculated, grand averages can be visualized using the same tools as individual ERPs.
+Grand averages can be plotted with the same routines as single-participant ERPs:
 
 ```julia
 # Plot with standard error shading (if n > 1)

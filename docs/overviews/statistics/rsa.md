@@ -1,30 +1,10 @@
-## Overview
+Representational Similarity Analysis (RSA) characterizes neural representational geometry by computing pairwise dissimilarities between multichannel patterns across experimental conditions and tracking how that structure evolves over time.
 
-This demo demonstrates Representational Similarity Analysis (RSA) for analyzing neural representational geometries.
+## Workflow
 
-### What is RSA?
+1. Extract spatial or spatiotemporal patterns across electrodes for each condition.
+2. Compute pairwise dissimilarity (such as correlation distance) between all condition pairs to form a Representational Dissimilarity Matrix (RDM) at each time point.
+3. Test representational structure statistically across time.
+4. Correlate neural RDMs with theoretical model RDMs, behavioral similarity ratings, or data from other measurement modalities.
 
-RSA quantifies how neural patterns represent different stimuli/conditions:
-1. **Compute dissimilarity**: Calculate distance between conditions (e.g., correlation distance)
-2. **Create RDM**: Representational Dissimilarity Matrix showing all pairwise distances
-3. **Compare geometries**: Relate neural RDMs to behavior, models, or other brain regions
-
-### RSA Workflow
-
-1. **Extract patterns**: Get spatial or spatiotemporal patterns for each condition
-2. **Compute RDM**: Calculate dissimilarity between all condition pairs
-3. **Statistical testing**: Assess significance of representational structure
-4. **Model comparison**: Compare neural RDMs to theoretical predictions
-
-### Applications
-
-- Compare representational geometry across time
-- Test computational models of cognition
-- Relate neural to behavioral similarity
-- Cross-modality comparisons
-
-### Advantages
-
-- Multivariate (uses all channels)
-- Model-agnostic representational space
-- Can compare across different measurement modalities
+Because RDMs abstract away the native sensor space, RSA evaluates multivariate activity across all channels while allowing direct comparisons across cognitive models, behavior, and imaging modalities.

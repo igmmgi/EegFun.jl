@@ -5,10 +5,8 @@ using JLD2
 using DataFrames
 using EegFun
 
-# ============================================================================
 # Helper: build synthetic EpochData with a response trigger embedded at a
 # specified sample index within the time vector.
-# ============================================================================
 function _make_epoch_with_response(;
     sample_rate = 256,
     epoch_start = -0.5,
@@ -21,7 +19,6 @@ function _make_epoch_with_response(;
     n = length(time)
     ch_names = [Symbol("Ch$i") for i = 1:n_channels]
 
-    # Build DataFrame: time, trigger (0 everywhere, response_trigger at RT), channels
     df = DataFrame(time = time)
     df.trigger = zeros(Int, n)
     rt_idx = argmin(abs.(time .- rt_seconds))
@@ -50,10 +47,8 @@ function _make_epoch_data(epochs_vec; participant = 1, condition = 1, sample_rat
     )
 end
 
-# Response trigger codes used throughout these tests
 const RESP_TRIGGERS = [201]
 
-# ============================================================================
 @testset "Realignment" begin
 
     @testset "Basic realignment (non-mutating)" begin
@@ -61,24 +56,19 @@ const RESP_TRIGGERS = [201]
         epochs = [_make_epoch_with_response(rt_seconds = rt) for rt in rts]
         epoch_data = _make_epoch_data(epochs)
 
-        # Record original time bounds
         orig_tmin = minimum(epoch_data.data[1].time)
         orig_tmax = maximum(epoch_data.data[1].time)
 
-        # Non-mutating realign
         realigned = EegFun.realign(epoch_data, RESP_TRIGGERS)
 
-        # Original should be unchanged
         @test minimum(epoch_data.data[1].time) ≈ orig_tmin
         @test maximum(epoch_data.data[1].time) ≈ orig_tmax
 
-        # Realigned should have t=0 at the response trigger
         for epoch in realigned.data
             t0_idx = argmin(abs.(epoch.time))
             @test abs(epoch.time[t0_idx]) < 1/256 + 1e-9
         end
 
-        # All epochs must share the same time vector after cropping
         for i = 2:length(realigned.data)
             @test realigned.data[i].time ≈ realigned.data[1].time
         end
@@ -94,13 +84,11 @@ const RESP_TRIGGERS = [201]
 
         EegFun.realign!(epoch_data, RESP_TRIGGERS)
 
-        # t=0 should be at (or nearest sample to) the response
         for epoch in epoch_data.data
             t0_idx = argmin(abs.(epoch.time))
             @test abs(epoch.time[t0_idx]) < 1/256 + 1e-9
         end
 
-        # All epochs must share the same time vector
         for i = 2:length(epoch_data.data)
             @test epoch_data.data[i].time ≈ epoch_data.data[1].time
         end
@@ -116,13 +104,11 @@ const RESP_TRIGGERS = [201]
         realigned = EegFun.realign(epoch_data, RESP_TRIGGERS)
         realigned_lengths = [nrow(e) for e in realigned.data]
 
-        # All epochs must have identical length
         @test all(realigned_lengths .== realigned_lengths[1])
 
         # Common-window cropping means result ≤ original
         @test realigned_lengths[1] <= original_len
 
-        # Same time bounds across all epochs
         for i = 1:length(realigned.data)
             @test minimum(realigned.data[i].time) ≈ minimum(realigned.data[1].time)
             @test maximum(realigned.data[i].time) ≈ maximum(realigned.data[1].time)
@@ -149,7 +135,6 @@ const RESP_TRIGGERS = [201]
 
         realigned = EegFun.realign(epoch_data, RESP_TRIGGERS)
 
-        # All channels should still be present
         @test hasproperty(realigned.data[1], :Ch1)
         @test hasproperty(realigned.data[1], :Ch2)
         @test hasproperty(realigned.data[1], :Ch3)
@@ -166,7 +151,6 @@ const RESP_TRIGGERS = [201]
 
         realigned = EegFun.realign(epoch_data, RESP_TRIGGERS)
 
-        # Struct-level metadata must be preserved
         @test hasproperty(realigned, :condition)
         @test realigned.condition == epoch_data.condition
         @test realigned.condition_name == epoch_data.condition_name
@@ -188,7 +172,6 @@ const RESP_TRIGGERS = [201]
     @testset "Error handling: non-finite values" begin
         rts = range(0.3, 0.9, length = 10)
         epochs = [_make_epoch_with_response(rt_seconds = rt) for rt in rts]
-        # Inject NaN into channel data of first epoch
         epochs[1].Ch1 .= NaN
         epoch_data = _make_epoch_data(epochs)
 
@@ -231,7 +214,6 @@ const RESP_TRIGGERS = [201]
     end
 
     @testset "Edge case: identical RTs" begin
-        # All epochs have the exact same RT
         epochs = [_make_epoch_with_response(rt_seconds = 0.5) for _ = 1:10]
         epoch_data = _make_epoch_data(epochs)
 
@@ -240,7 +222,6 @@ const RESP_TRIGGERS = [201]
         # With identical RTs, epoch length remains the same as the raw length
         @test nrow(realigned.data[1]) == nrow(epoch_data.data[1])
 
-        # All time vectors must be identical
         for i = 2:length(realigned.data)
             @test realigned.data[i].time == realigned.data[1].time
         end
@@ -253,12 +234,10 @@ const RESP_TRIGGERS = [201]
 
         realigned = EegFun.realign(epoch_data, RESP_TRIGGERS)
 
-        # All epochs share the same time vector
         for i = 2:length(realigned.data)
             @test realigned.data[i].time ≈ realigned.data[1].time
         end
 
-        # Pre- and post-response data both exist
         @test minimum(realigned.data[1].time) < 0
         @test maximum(realigned.data[1].time) > 0
 
@@ -280,7 +259,6 @@ const RESP_TRIGGERS = [201]
         # After batch realign, both conditions must share identical sample counts
         @test nrow(vec_data[1].data[1]) == nrow(vec_data[2].data[1])
 
-        # And all epochs within each condition share the same time vector
         for cond in vec_data
             for i = 2:length(cond.data)
                 @test cond.data[i].time ≈ cond.data[1].time
@@ -289,13 +267,11 @@ const RESP_TRIGGERS = [201]
     end
 
     @testset "Scalar triggers and Vector global_interval" begin
-        # Scalar trigger for single EpochData
         epochs = [_make_epoch_with_response(rt_seconds = 0.5, response_trigger = 201)]
         ep_data = _make_epoch_data(epochs)
         realigned = EegFun.realign(ep_data, 201)
         @test isapprox(realigned.data[1].time[argmin(abs.(realigned.data[1].time))], 0.0, atol = 0.01)
 
-        # Scalar trigger and Vector global_interval for Vector{EpochData}
         dat1 = _make_epoch_data([_make_epoch_with_response(rt_seconds = 0.5, response_trigger = 201)], condition = 1)
         dat2 = _make_epoch_data([_make_epoch_with_response(rt_seconds = 0.6, response_trigger = 201)], condition = 2)
         vec_data = [dat1, dat2]
@@ -320,17 +296,14 @@ const RESP_TRIGGERS = [201]
     end
 
     @testset "calculate_trigger_interval (scalar, vector, String column)" begin
-        # Create epoch with start trigger (101) and response trigger (201)
         epoch = _make_epoch_with_response(rt_seconds = 0.5, response_trigger = 201)
         epoch.trigger[1] = 101  # time is -0.5
         ep_data = _make_epoch_data([epoch])
 
-        # Test scalar triggers with String column name
         EegFun.calculate_trigger_interval!(ep_data, 101, 201; column_name = "rt_interval")
         @test :rt_interval ∈ propertynames(ep_data.data[1])
         @test ep_data.data[1].rt_interval[1] ≈ 1.0  # from -0.5 to 0.5 is 1.0s
 
-        # Non-mutating version
         ep_data2 = _make_epoch_data([copy(epoch)])
         result = EegFun.calculate_trigger_interval(ep_data2, 101, 201; column_name = :rt_sym)
         @test :rt_sym ∉ propertynames(ep_data2.data[1])
@@ -365,7 +338,6 @@ end
     test_dir   = mktempdir()
     output_dir = joinpath(test_dir, "realigned")
 
-    # Write three single-condition JLD2 files (Vector{EpochData})
     for p = 1:3
         rts = range(0.3, 0.8, length = 10)
         epochs = [_make_epoch_with_response(rt_seconds = rt) for rt in rts]
@@ -382,7 +354,6 @@ end
         @test any(startswith(f, "2_") for f in out_files)
         @test any(startswith(f, "3_") for f in out_files)
 
-        # Load and check alignment
         out_f = first(filter(f -> startswith(f, "1_"), out_files))
         realigned = load(joinpath(output_dir, out_f), "data")
         @test realigned isa Vector{EegFun.EpochData}

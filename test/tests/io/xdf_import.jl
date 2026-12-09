@@ -5,26 +5,16 @@ using EegFun
 using DataFrames
 
 @testset "XDF Import" begin
-
-    # ────────────────────────────────────────────────────────────
-    # 1. read_xdf function exists and has correct signature
-    # ────────────────────────────────────────────────────────────
     @testset "read_xdf API" begin
         @test hasmethod(EegFun.read_xdf, Tuple{String})
         @test_throws Exception EegFun.read_xdf("/nonexistent/file.xdf")
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 2. File extension validation via read_raw_data dispatcher
-    # ────────────────────────────────────────────────────────────
     @testset "read_raw_data dispatches XDF and .xdf.gz" begin
         @test_throws Exception EegFun.read_raw_data("/nonexistent/file.xdf")
         @test_throws Exception EegFun.read_raw_data("/nonexistent/file.xdf.gz")
     end
 
-    # ────────────────────────────────────────────────────────────
-    # 3. Real XDF file import, channel metadata, scaling, and effective_srate fallback
-    # ────────────────────────────────────────────────────────────
     @testset "Real test1.xdf loading and unit scaling" begin
         xdf_file = joinpath(pkgdir(EegFun), "resources", "data", "xdf", "test1.xdf")
         @test isfile(xdf_file)

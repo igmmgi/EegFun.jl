@@ -1,5 +1,5 @@
 # Demo: Artifact Detection, Repair, and Rejection
-# Comprehensive walkthrough of artifact handling in EegFun:
+# Walkthrough of artifact handling in EegFun:
 # continuous-data artifact detection, EOG channels, epoched artifact detection,
 # interactive review, artifact repair, and epoch rejection.
 

@@ -86,7 +86,6 @@ end
 
         diff = EegFun.condition_difference(erps, [(1, 2)])
 
-        # Verify difference is actually erp1 - erp2 for EEG channels
         for ch in [:Fz, :Cz, :Pz]
             if hasproperty(erps[1].data, ch) && hasproperty(erps[2].data, ch) && hasproperty(diff[1].data, ch)
                 expected = erps[1].data[!, ch] .- erps[2].data[!, ch]
@@ -118,7 +117,6 @@ end
     @testset "All conditions missing" begin
         erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
-        # No valid pairs → should throw
         @test_throws Exception EegFun.condition_difference(erps, [(5, 6)])
     end
 
@@ -178,7 +176,6 @@ end
 
         diff = EegFun.condition_difference(tfs, [(1, 2)])
 
-        # Difference of 6.0 - 4.0 should be 2.0
         for ch in [:Ch1, :Ch2, :Ch3]
             @test all(diff[1].data_power[!, ch] .≈ 2.0)
         end
@@ -189,7 +186,6 @@ end
 
         diff = EegFun.condition_difference(tfs, [(1, 2)])
 
-        # Phase should be subtracted too
         for ch in [:Ch1, :Ch2, :Ch3]
             expected_phase = tfs[1].data_phase[!, ch] .- tfs[2].data_phase[!, ch]
             @test all(abs.(diff[1].data_phase[!, ch] .- expected_phase) .< 1e-10)
@@ -206,7 +202,6 @@ end
         @test nrow(diff[1].data_power) == nrow(tfs[1].data_power)
         @test nrow(diff[1].data_phase) == nrow(tfs[1].data_phase)
 
-        # time and freq columns should be preserved
         @test diff[1].data_power.time == tfs[1].data_power.time
         @test diff[1].data_power.freq == tfs[1].data_power.freq
     end
@@ -224,7 +219,6 @@ end
     @testset "All conditions missing" begin
         tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
-        # No valid pairs → should throw
         @test_throws Exception EegFun.condition_difference(tfs, [(5, 6)])
     end
 end
@@ -233,7 +227,6 @@ end
     test_dir = mktempdir()
 
     @testset "Basic batch TF difference" begin
-        # Create test TF files
         for participant = 1:2
             tfs = [
                 EegFun._create_test_tf_data(participant = participant, condition = 1),
@@ -250,25 +243,20 @@ end
 
         result = EegFun.condition_difference("tf_morlet", [(1, 2), (3, 4)], input_dir = test_dir, output_dir = output_dir)
 
-        # Verify output files were created
         @test isdir(output_dir)
         output_files = readdir(output_dir)
         @test "1_tf_morlet.jld2" in output_files
         @test "2_tf_morlet.jld2" in output_files
 
-        # Load and verify output
         differences = load(joinpath(output_dir, "1_tf_morlet.jld2"), "data")
         @test length(differences) == 2
 
-        # Verify data type is TimeFreqData
         @test differences[1] isa EegFun.TimeFreqData
         @test differences[2] isa EegFun.TimeFreqData
 
-        # Verify naming
         @test differences[1].condition_name == "difference_1_2"
         @test differences[2].condition_name == "difference_3_4"
 
-        # Verify both power and phase data exist
         @test nrow(differences[1].data_power) > 0
         @test nrow(differences[1].data_phase) > 0
     end

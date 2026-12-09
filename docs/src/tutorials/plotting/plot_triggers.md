@@ -1,93 +1,18 @@
 # Plot Triggers
 
-This demo demonstrates visualizing event markers and triggers in continuous EEG data to verify timing and event sequences.
-
-## What are Triggers?
-
-Triggers (also called event markers or stimulus codes) are time-stamped codes that mark when experimental events occurred during recording:
-
-- Stimulus presentations
-- Participant responses
-- Experimental conditions
-- Trial boundaries
-- Hardware events
-- etc.
+Trigger inspection tools verify event codes, trial counts, and inter-trigger timing in continuous EEG recordings before epoching.
 
 ## Trigger Cleaning
 
-EegFun automatically cleans triggers by default removing consecutive duplicates. For example, the raw sequence `0 0 1 1 0 0 2 2 2 0` becomes `0 0 1 0 0 0 2 0 0 0`. This ensures each trigger represents a single event rather than a sustained hardware signal.
+By default, EegFun collapses consecutive duplicate trigger samples into single event onsets. For example, a raw hardware pulse sequence `0 0 1 1 0 0 2 2 2 0` becomes `0 0 1 0 0 0 2 0 0 0`, so sustained port states are counted once per event.
 
-## Trigger Visualization Functions
+## Diagnostic Functions
 
-**trigger_count**:
+- **`trigger_count`**: tabulates occurrence counts for every trigger code to catch missing, duplicate, or unexpected markers (both before and after constructing the EegFun data structure).
+- **`plot_trigger_overview`**: plots color-coded trigger occurrences across the full recording timeline.
+- **`plot_trigger_timing`**: plots inter-trigger intervals (ITIs) to check stimulus timing precision, jitter, and drift.
 
-- Summary statistics of all trigger codes
-- Counts of each trigger type
-- Identifies missing or unexpected triggers
-
-**plot_trigger_overview**:
-
-- Visual representation of trigger occurrences
-- Color-coded by trigger type
-- Shows distribution across recording
-
-**plot_trigger_timing**:
-
-- Inter-trigger intervals (ITIs)
-- Timing precision verification
-
-## Use Cases
-
-**Quality control**:
-
-- Verify triggers were recorded correctly
-- Confirm expected trigger counts
-- Identify missing or duplicate triggers
-
-**Timing analysis**:
-
-- Check inter-stimulus intervals
-- Verify experimental timing
-
-**Troubleshooting**:
-
-- Identify spurious triggers
-- Find timing drift or jitter
-
-## Filtering Triggers
-
-Use `ignore_triggers` to exclude specific codes:
-
-- Filter out hardware markers
-- Remove boundary codes
-- Focus on experimental events only
-
-## Workflow Summary
-
-This demo shows trigger visualization workflows:
-
-## Count Triggers
-
-- Load raw data
-- Count triggers before processing
-- Verify expected trigger codes exist
-
-## Create Data Structure
-
-- Load layout and create EegFun structure
-- Count triggers again to verify preservation
-
-## Visualize Overview
-
-- Plot trigger distribution
-- Optionally ignore certain trigger codes
-- Assess trigger patterns
-
-## Analyze Timing
-
-- Plot inter-trigger intervals
-- Verify timing consistency
-- Identify timing issues
+Pass `ignore_triggers` to exclude non-experimental markers (such as hardware status pulses or recording boundary codes) from overview and timing plots.
 
 
 ## Code Examples

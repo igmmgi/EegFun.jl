@@ -8,19 +8,15 @@ using EegFun
 @testset "LRP Calculation" begin
 
     @testset "Basic LRP calculation with automatic pair detection" begin
-        # Create left and right response ERPs
         erp_left = EegFun._create_test_lrp_data(participant = 1, condition = 1, n_timepoints = 100, signal_scale = 1.0)
         erp_right = EegFun._create_test_lrp_data(participant = 1, condition = 2, n_timepoints = 100, signal_scale = 1.5)
 
-        # Calculate LRP
         lrp_data = EegFun.lrp(erp_left, erp_right)
 
-        # Verify structure
         @test lrp_data isa EegFun.ErpData
         @test lrp_data.sample_rate == erp_left.sample_rate
         @test nrow(lrp_data.data) == nrow(erp_left.data)
 
-        # Verify LRP channels were created
         lrp_channels = EegFun.channel_labels(lrp_data)
         @test :C3 in lrp_channels
         @test :C4 in lrp_channels
@@ -29,27 +25,21 @@ using EegFun
         @test :Fp1 in lrp_channels
         @test :Fp2 in lrp_channels
 
-        # Verify midline channel is not included
         @test :Fz ∉ lrp_channels
 
-        # Verify condition name
         @test lrp_data.condition_name == "lrp"
 
-        # Verify metadata columns are preserved
         @test hasproperty(lrp_data.data, :time)
         @test hasproperty(lrp_data.data, :sample)
         @test hasproperty(lrp_data.data, :participant)
 
-        # Verify n_epochs is minimum of the two inputs
         @test lrp_data.n_epochs == min(erp_left.n_epochs, erp_right.n_epochs)
     end
 
     @testset "Manual LRP calculation verification" begin
-        # Create simple test data with known values
         n_timepoints = 50
         time = collect(range(-0.2, 0.8, length = n_timepoints))
 
-        # Create left response ERP
         df_left = DataFrame(
             time = time,
             sample = 1:n_timepoints,
@@ -61,7 +51,6 @@ using EegFun
             C4 = fill(2.0, n_timepoints),
         )
 
-        # Create right response ERP
         df_right = DataFrame(
             time = time,
             sample = 1:n_timepoints,
@@ -73,13 +62,11 @@ using EegFun
             C4 = fill(4.0, n_timepoints),
         )
 
-        # Create layouts and ErpData objects
         layout = EegFun.Layout(DataFrame(label = [:C3, :C4], inc = [0.0, 0.0], azi = [0.0, 0.0]), nothing, nothing, nothing)
 
         erp_left = EegFun.ErpData("test_data", 1, "condition_1", df_left, layout, 250, EegFun.AnalysisInfo(), 10)
         erp_right = EegFun.ErpData("test_data", 2, "condition_2", df_right, layout, 250, EegFun.AnalysisInfo(), 10)
 
-        # Calculate LRP
         lrp_data = EegFun.lrp(erp_left, erp_right)
 
         # Manual calculation:
@@ -107,14 +94,12 @@ using EegFun
         # Function will automatically pair with C4, C2
         lrp_data = EegFun.lrp(erp_left, erp_right, channel_selection = EegFun.channels([:C3, :C1]))
 
-        # Verify only specified channels are in the result
         lrp_channels = EegFun.channel_labels(lrp_data)
         @test :C3 in lrp_channels
         @test :C4 in lrp_channels
         @test :C1 in lrp_channels
         @test :C2 in lrp_channels
 
-        # Verify Fp1/Fp2 are not included (not specified)
         @test :Fp1 ∉ lrp_channels
         @test :Fp2 ∉ lrp_channels
     end
@@ -125,7 +110,6 @@ using EegFun
 
         lrp_data = EegFun.lrp(erp_left, erp_right)
 
-        # Verify layout contains only LRP channels
         layout_labels = lrp_data.layout.data.label
         @test length(layout_labels) == length(EegFun.channel_labels(lrp_data))
         @test all(ch in layout_labels for ch in EegFun.channel_labels(lrp_data))
@@ -149,7 +133,6 @@ using EegFun
         end
 
         @testset "Invalid channel selection" begin
-            # Non-existent channels
             @test_throws Exception EegFun.lrp(erp_left, erp_right, channel_selection = EegFun.channels([:NonExistent1, :NonExistent2]))
         end
 
@@ -163,7 +146,6 @@ using EegFun
         end
 
         @testset "No lateral pairs detected" begin
-            # Create ERP with only midline channels
             n_timepoints = 100
             time = collect(range(-0.2, 0.8, length = n_timepoints))
 
@@ -186,7 +168,6 @@ using EegFun
     end
 
     @testset "LRP with complex channel naming" begin
-        # Test with channels that have more complex names
         n_timepoints = 100
         time = collect(range(-0.2, 0.8, length = n_timepoints))
 
@@ -209,7 +190,6 @@ using EegFun
 
         lrp_data = EegFun.lrp(erp1, erp2)
 
-        # Should detect CP3/CP4 but not PO7/PO8 (7 and 8 are not consecutive odd/even)
         lrp_channels = EegFun.channel_labels(lrp_data)
         @test :CP3 in lrp_channels
         @test :CP4 in lrp_channels
@@ -223,14 +203,12 @@ using EegFun
         erp_left = EegFun._create_test_lrp_data(participant = 1, condition = 1, n_timepoints = 100, signal_scale = 1.0)
         erp_right = EegFun._create_test_lrp_data(participant = 1, condition = 2, n_timepoints = 100, signal_scale = 1.5)
 
-        # Modify analysis info
         erp_left.analysis_info.reference = :avg
         erp_left.analysis_info.hp_filter = 0.1
         erp_left.analysis_info.lp_filter = 30.0
 
         lrp_data = EegFun.lrp(erp_left, erp_right)
 
-        # Verify analysis info is preserved
         @test lrp_data.analysis_info.reference == :avg
         @test lrp_data.analysis_info.hp_filter == 0.1
         @test lrp_data.analysis_info.lp_filter == 30.0
@@ -242,18 +220,14 @@ using EegFun
 
         lrp_data = EegFun.lrp(erp_left, erp_right)
 
-        # Verify time vectors are identical
         @test all(lrp_data.data.time .≈ erp_left.data.time)
         @test all(lrp_data.data.time .≈ erp_right.data.time)
     end
 
     @testset "LRP symmetry property" begin
-        # Create symmetric test data
         n_timepoints = 50
         time = collect(range(-0.2, 0.8, length = n_timepoints))
 
-        # For symmetric data where left and right are mirror images,
-        # LRP should show specific relationships
         df_left = DataFrame(
             time = time,
             sample = 1:n_timepoints,
@@ -289,11 +263,9 @@ using EegFun
         # LRP_C4 = 0.5 * ((1.0 - 5.0) + (1.0 - 5.0)) = -4.0
         @test all(abs.(lrp_data.data.C3 .+ lrp_data.data.C4) .< 1e-10)  # C3 = -C4
 
-        # C3 should be positive (contralateral > ipsilateral)
         @test all(lrp_data.data.C3 .> 0)
         @test all(abs.(lrp_data.data.C3 .- 4.0) .< 1e-10)
 
-        # C4 should be negative
         @test all(lrp_data.data.C4 .< 0)
         @test all(abs.(lrp_data.data.C4 .+ 4.0) .< 1e-10)
     end
@@ -302,44 +274,35 @@ using EegFun
         # Create test data with multiple conditions (16 conditions: odd=left, even=right)
         erps = EegFun.ErpData[]
         for cond = 1:16
-            # Alternate between "left" and "right" patterns
             is_left = isodd(cond)
             erp = EegFun._create_test_lrp_data(participant = 1, condition = cond, n_timepoints = 100, signal_scale = is_left ? 1.0 : 1.5)
             push!(erps, erp)
         end
 
-        # Define condition pairs (odd=left, even=right)
         condition_pairs = [(i, i + 1) for i = 1:2:15]
 
-        # Calculate LRP for all pairs
         lrp_results = EegFun.lrp(erps, condition_pairs)
 
-        # Verify structure
         @test lrp_results isa Vector{EegFun.ErpData}
         @test length(lrp_results) == 8  # 8 pairs from 16 conditions
 
-        # Verify each LRP result
         for (idx, lrp_data) in enumerate(lrp_results)
             @test lrp_data isa EegFun.ErpData
             @test lrp_data.condition == idx
 
-            # Verify condition name format
             left_cond = 2 * idx - 1
             right_cond = 2 * idx
             expected_name = "lrp_$(left_cond)_$(right_cond)"
             @test lrp_data.condition_name == expected_name
 
-            # Verify channels are present
             @test :C3 in EegFun.channel_labels(lrp_data)
             @test :C4 in EegFun.channel_labels(lrp_data)
         end
     end
 
     @testset "Batch LRP with specific pairs" begin
-        # Create test data
         erps = [EegFun._create_test_lrp_data(participant = 1, condition = i, n_timepoints = 100, signal_scale = 1.0) for i = 1:8]
 
-        # Calculate LRP for specific pairs only
         lrp_results = EegFun.lrp(erps, [(1, 2), (3, 4), (7, 8)])
 
         @test length(lrp_results) == 3
@@ -373,7 +336,6 @@ using EegFun
 
         @test length(lrp_results) == 2
 
-        # Verify only C3/C4 are in the results
         for lrp_data in lrp_results
             channels = EegFun.channel_labels(lrp_data)
             @test :C3 in channels

@@ -86,7 +86,6 @@ end
 
         avg = EegFun.condition_average(erps, [[1, 2]])
 
-        # Verify average is actually (erp1 + erp2) / 2 for EEG channels
         for ch in [:Fz, :Cz, :Pz]
             if hasproperty(erps[1].data, ch) && hasproperty(erps[2].data, ch) && hasproperty(avg[1].data, ch)
                 expected = (erps[1].data[!, ch] .+ erps[2].data[!, ch]) ./ 2
@@ -118,7 +117,6 @@ end
     @testset "All conditions missing" begin
         erps = [EegFun._create_test_erp_data(condition = 1), EegFun._create_test_erp_data(condition = 2)]
 
-        # No valid groups → should throw
         @test_throws Exception EegFun.condition_average(erps, [[5, 6]])
     end
 
@@ -185,7 +183,6 @@ end
 
         avg = EegFun.condition_average(tfs, [[1, 2]])
 
-        # Average of 4.0 and 6.0 should be 5.0
         for ch in [:Ch1, :Ch2, :Ch3]
             @test all(avg[1].data_power[!, ch] .≈ 5.0)
         end
@@ -223,7 +220,6 @@ end
         @test nrow(avg[1].data_power) == nrow(tfs[1].data_power)
         @test nrow(avg[1].data_phase) == nrow(tfs[1].data_phase)
 
-        # time and freq columns should be preserved
         @test avg[1].data_power.time == tfs[1].data_power.time
         @test avg[1].data_power.freq == tfs[1].data_power.freq
     end
@@ -241,7 +237,6 @@ end
     @testset "All conditions missing" begin
         tfs = [EegFun._create_test_tf_data(condition = 1), EegFun._create_test_tf_data(condition = 2)]
 
-        # No valid groups → should throw
         @test_throws Exception EegFun.condition_average(tfs, [[5, 6]])
     end
 end
@@ -250,7 +245,6 @@ end
     test_dir = mktempdir()
 
     @testset "Basic batch TF average" begin
-        # Create test TF files
         for participant = 1:2
             tfs = [
                 EegFun._create_test_tf_data(participant = participant, condition = 1),
@@ -267,25 +261,20 @@ end
 
         result = EegFun.condition_average("tf_morlet", [[1, 2], [3, 4]], input_dir = test_dir, output_dir = output_dir)
 
-        # Verify output files were created
         @test isdir(output_dir)
         output_files = readdir(output_dir)
         @test "1_tf_morlet.jld2" in output_files
         @test "2_tf_morlet.jld2" in output_files
 
-        # Load and verify output
         averages = load(joinpath(output_dir, "1_tf_morlet.jld2"), "data")
         @test length(averages) == 2
 
-        # Verify data type is TimeFreqData
         @test averages[1] isa EegFun.TimeFreqData
         @test averages[2] isa EegFun.TimeFreqData
 
-        # Verify naming
         @test averages[1].condition_name == "average_1_2"
         @test averages[2].condition_name == "average_3_4"
 
-        # Verify both power and phase data exist
         @test nrow(averages[1].data_power) > 0
         @test nrow(averages[1].data_phase) > 0
     end

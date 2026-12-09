@@ -36,7 +36,7 @@ EegFun.n_values(dat, :is_step_value_50)
 > [!TIP]
 > Both functions also have non-mutating versions (`is_extreme_value`, `is_step_value`) that return a boolean mask without modifying the data.
 
-Once flagged, these artifact columns can be visualised in `EegFun.plot_databrowser` — select the relevant column from the **Extra Channels** dropdown menu to highlight flagged samples on the EEG traces.
+Once flagged, these artifact columns can be visualised in `EegFun.plot_databrowser`: select the relevant column from the **Extra Channels** dropdown menu to highlight flagged samples on the EEG traces.
 
 ## Continuous Data: Bad Channel Detection
 
@@ -44,13 +44,13 @@ Before epoching, it is worth checking whether any channels are consistently nois
 
 ### Channel Summary Statistics
 
-`channel_summary` computes per-channel descriptive statistics — minimum, maximum, standard deviation, variance, range, and critically the **z-scored variance** (`zvar`). A channel whose variance is far from the group mean is likely problematic.
+`channel_summary` computes per-channel descriptive statistics (minimum, maximum, standard deviation, variance, range, and the **z-scored variance** `zvar`). A channel whose variance is far from the group mean is likely problematic.
 
 ```julia
 summary_df = EegFun.channel_summary(dat)
 ```
 
-You can restrict the summary to samples within marked epoch intervals (or any other defined interval), which often gives a better picture of data quality. Periods outside the task — such as block breaks where participants may stretch or the experimenter may adjust electrodes — can inflate channel summary values and thus, influence channel quality judgements:
+You can restrict the summary to samples within marked epoch intervals (or any other defined interval), which often gives a better picture of data quality. Periods outside the task (such as block breaks where participants stretch or electrodes are adjusted) can inflate channel summary values and skew channel quality judgements:
 
 ```julia
 summary_epoch = EegFun.channel_summary(dat, sample_selection = EegFun.samples(:epoch_interval))
@@ -58,7 +58,7 @@ summary_epoch = EegFun.channel_summary(dat, sample_selection = EegFun.samples(:e
 
 ### Channel Joint Probability
 
-`channel_joint_probability` offers a complementary metric. It computes how likely each channel's data is under a probability model — channels with improbable distributions are flagged.
+`channel_joint_probability` offers a complementary metric. It computes how likely each channel's data is under a probability model, flagging channels with improbable distributions.
 
 ```julia
 cjp = EegFun.channel_joint_probability(dat)
@@ -107,7 +107,7 @@ non_eog_bad, eog_bad = EegFun.partition_channels_by_eog_correlation(
 
 Channels that are genuinely broken (not EOG-related) can be repaired by interpolation. Two methods are available:
 
-**Neighbor interpolation** — weighted average of nearby channels. Requires pre-computed neighbor information:
+**Neighbor interpolation**: weighted average of nearby channels. Requires pre-computed neighbor information:
 
 ```julia
 # Compute neighbors first (only needed once)
@@ -118,7 +118,7 @@ EegFun.channel_repairable!(repair_info, non_eog_bad, dat.layout)
 EegFun.repair_channels!(dat, repair_info; method = :neighbor_interpolation)
 ```
 
-**Spherical spline interpolation** — uses all remaining good channels weighted by their spatial relationship on the scalp (Perrin et al., 1989). Does not require neighbors, but does require 3D coordinates in the layout:
+**Spherical spline interpolation**: uses all remaining good channels weighted by their spatial relationship on the scalp (Perrin et al., 1989). Does not require neighbors, but does require 3D coordinates in the layout:
 
 ```julia
 EegFun.repair_channels!(dat, non_eog_bad; method = :spherical_spline)
@@ -132,8 +132,8 @@ After epoching, each trial needs to be checked for artifacts. EegFun provides au
 
 `detect_bad_epochs_automatic` flags epochs based on two complementary criteria:
 
-- **Z-score criterion** — channels whose variance, kurtosis, or range is far from the group mean across epochs
-- **Absolute criterion** — channels where the voltage exceeds a hard threshold (e.g. ±100 μV)
+- **Z-score criterion**: channels whose variance, kurtosis, or range is far from the group mean across epochs
+- **Absolute criterion**: channels where the voltage exceeds a hard threshold (e.g. ±100 μV)
 
 An epoch is flagged if **any** channel exceeds **either** criterion.
 
@@ -160,9 +160,9 @@ state = EegFun.detect_bad_epochs_interactive(epochs)
 
 Controls:
 
-- **Toggles** — check to reject, uncheck to keep
-- **◀ Prev / Next ▶** — navigate pages
-- **Show bad channels only** — filter to channels flagged by automatic detection (requires `artifact_info`)
+- **Toggles**: check to reject, uncheck to keep
+- **Prev / Next**: navigate pages
+- **Show bad channels only**: filter to channels flagged by automatic detection (requires `artifact_info`)
 
 ### Combined Workflow
 
@@ -236,7 +236,7 @@ EegFun.reject_epochs!(epochs, artifacts)
 
 ## Next Steps
 
-- **Before epoching** — [Manual Preprocessing](manual-preprocessing.md) covers continuous-data artifact detection and ICA in full context
-- **Defining epochs** — [Epoch Selection](epoch-selection.md) for trigger-based epoch extraction which feeds into artifact handling
-- **Automating rejection** — [Batch Processing](batch-processing.md) runs detect → repair → reject automatically across a cohort
-- **Interactive exploration** — [Plot GUI](plot-gui.md) for visually reviewing flagged epochs and channel data
+- [Manual Preprocessing](manual-preprocessing.md): continuous-data artifact detection and ICA in context
+- [Epoch Selection](epoch-selection.md): trigger-based epoch extraction feeding into artifact handling
+- [Batch Processing](batch-processing.md): automated detect, repair, and reject across a cohort
+- [Plot GUI](plot-gui.md): visual review of flagged epochs and channel data

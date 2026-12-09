@@ -1,32 +1,29 @@
-# Signal Example — ICA 1: Central Limit Theorem (CLT)
+# Signal Example (ICA 1): Central Limit Theorem (CLT)
 
-Before jumping into the heavy geometry and optimization algorithms of ICA, we need to answer a fundamental question: **How does an algorithm mathematically know when it has successfully unmixed a signal?**
+How does an ICA algorithm know mathematically when it has unmixed a recording? The criterion rests on the Central Limit Theorem (CLT).
 
 > [!TIP]
-> This demo bridges the gap between the concept of mixtures and the objective function the ICA algorithm uses to untangle them. 
+> This demo connects the concept of linear signal mixtures to the objective function ICA uses to separate them.
 
 ## The Central Limit Theorem in EEG
-The Central Limit Theorem (CLT) states that if you take multiple independent variables and add them together, the distribution of their *sum* will always be **more Gaussian** (more like a normal bell-curve) than any of the original variables.
 
-Brain sources (like a blink artifact, a heart beat, or a rigid alpha burst) are usually highly structured, repeating events. Statistically, they are very "pointy" (Super-Gaussian) or very "flat" (Sub-Gaussian). They do not look like perfect bell curves.
+The Central Limit Theorem (CLT) states that summing independent random variables produces a distribution that is **more Gaussian** (closer to a normal bell curve) than any individual variable.
 
-However, because a scalp electrode records a volume-conducted mixture of many independent brain, muscle, and eye sources, it sums them together. By the CLT, the resulting scalp EEG distribution becomes much closer to Gaussian.
+Physiological sources (such as eye blinks, cardiac pulses, or structured alpha bursts) are typically non-Gaussian: sharply peaked with heavy tails (super-Gaussian) or flat-topped (sub-Gaussian). Because each scalp electrode records a volume-conducted sum of many independent cortical, ocular, and muscular generators, the mixed scalp signal approaches a Gaussian distribution.
 
 ## The Core Logic of ICA
-Because of the Central Limit Theorem, ICA applies this relationship in reverse:
-**Mixtures tend toward Gaussianity; underlying sources are typically non-Gaussian.**
 
-To isolate an independent source, the algorithm searches for linear projections whose distributions depart maximally from a Gaussian bell curve. This is why ICA is often described as maximizing non-Gaussianity (or kurtosis/negentropy).
+ICA applies the Central Limit Theorem in reverse: **mixtures tend toward Gaussianity, whereas underlying sources are non-Gaussian.**
 
-## The Interactive Sandbox
-This demonstration illustrates the Central Limit Theorem directly:
+To recover an independent source, ICA searches for linear projections whose output distributions depart maximally from a Gaussian bell curve (maximizing non-Gaussianity via kurtosis or negentropy).
 
-- It starts from a single uniform distribution (sub-Gaussian, excess kurtosis = -1.20).
-- The slider adds further independent uniform distributions together.
-- Summing 2 uniform variables produces a triangular distribution.
+## Interactive Sandbox
+
+This simulator illustrates the Central Limit Theorem directly:
+
+- Starting from a single uniform distribution (sub-Gaussian, excess kurtosis = −1.20), the slider sums additional independent uniform variables.
+- Summing 2 uniform variables yields a triangular distribution.
 - Summing 5 or more rapidly approaches a smooth Gaussian bell curve (excess kurtosis approaching 0.0).
-
-This illustrates the statistical property that makes blind source separation possible.
 
 ## Code
 

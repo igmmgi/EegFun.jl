@@ -1,119 +1,15 @@
 # Plot Layout
 
-This demo demonstrates visualizing electrode layout configurations in 2D and 3D space.
+Electrode layout plots inspect 2D projected `(x, y)`, 3D Cartesian `(x, y, z)`, and spherical `(incidence, azimuth)` sensor coordinates to verify montage labeling, highlight regions of interest (ROIs), and check interpolation neighborhoods before channel repair.
 
-## What is Electrode Layout?
+## Plotting Functions
 
-Electrode layout defines the spatial positions of EEG sensors on the scalp using:
+- **`plot_layout_2d`**: top-down head schematic with configurable head outline (color, line width, radius), electrode markers (shape, size, color, visibility), channel labels (font size, color, position offsets), and one or more ROI highlight regions with custom borders and fills.
+- **`plot_layout_3d`**: rotatable 3D spherical view of sensor geometry.
 
-- **2D coordinates** (x, y): Projected positions for topographic maps
-- **3D coordinates** (x, y, z): Actual positions on spherical head model
-- **Spherical coordinates** (incidence, azimuth): Angular positions
+## Spatial Neighbors and Export
 
-## Layout Visualization Functions
-
-**plot_layout_2d**:
-
-- Standard topographic view from above
-- Shows electrode positions and labels
-- Customizable head outline, markers, and labels
-- Supports region-of-interest highlighting
-
-**plot_layout_3d**:
-
-- Full 3D spherical visualization
-- Interactive rotation and zoom
-- Shows true spatial arrangement
-
-**Neighbor visualization**:
-
-- Display spatial relationships between electrodes
-- Helps verify interpolation neighborhoods
-- Interactive hover to show connections
-
-## Use Cases
-
-**Verify electrode montage**:
-
-- Confirm correct channel positions
-- Check for mislabeled electrodes
-- Validate custom layouts
-
-**Publication figures**:
-
-- Document electrode positions
-- Highlight regions of interest
-- Create publication-ready diagrams
-
-**Analysis planning**:
-
-- Understand spatial sampling density
-- Plan interpolation strategies
-- Define ROIs for analysis
-
-## Customization Options
-
-**Head outline**:
-
-- Color, line width, radius
-
-**Electrode markers**:
-
-- Marker style, size, color
-- Show/hide markers
-
-**Labels**:
-
-- Font size, color
-- Position offsets
-- Show/hide labels
-
-**Regions of interest (ROIs)**:
-
-- Highlight electrode groups
-- Customizable borders and fills
-- Multiple ROIs with different styles
-
-## Neighbor Detection
-
-Calculate spatial neighbors based on distance thresholds:
-
-- **2D neighbors**: Using projected coordinates
-- **3D neighbors**: Using spherical coordinates
-- Export neighbor definitions for channel repair
-
-## Workflow Summary
-
-This demo shows electrode layout visualization:
-
-## Basic 2D Visualization
-
-- Load electrode layout
-- Convert to 2D coordinates
-- Plot with default settings
-
-## Customize Appearance
-
-- Adjust head outline (color, width, radius)
-- Modify markers (style, size, color)
-- Customize labels (size, color, offsets)
-
-## Add Regions of Interest
-
-- Highlight electrode groups
-- Customize ROI borders and fills
-- Create multiple ROIs with different styles
-
-## Neighbor Visualization
-
-- Calculate neighbor relationships
-- Plot with neighbor connections
-- Export neighbor definitions
-
-## Save Figures
-
-- Export publication-ready figures
-- Use CairoMakie for vector graphics
+Spatial neighbors are computed from distance thresholds in either 2D projected or 3D spherical coordinates and can be overlaid interactively on the layout (hovering over an electrode highlights its neighbors) before exporting neighbor definitions for channel interpolation. Switch to `CairoMakie` to save montage schematics as vector figures.
 
 
 ## Code Examples

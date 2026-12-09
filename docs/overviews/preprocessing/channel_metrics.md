@@ -1,59 +1,14 @@
-This demo demonstrates how to calculate and visualize channel quality metrics for identifying bad channels and detecting artifacts.
+Compute electrode-level quality metrics to detect noisy, flat, bridged, or artifact-dominated channels before epoching and averaging. Tracking bad channels across participants also helps catch failing electrodes or worn cap leads.
 
-### What are Channel Metrics?
+## Channel Quality Metrics
 
-Channel quality metrics quantify various characteristics of the EEG signal at each electrode. These metrics help identify problematic channels that may need repair or rejection before analysis.
+| Metric | What It Measures | Diagnostic Signal |
+| --- | --- | --- |
+| Variance | Overall amplitude variability per channel | Very high values indicate muscle/movement artifacts; very low values indicate poor contact or a disconnected electrode |
+| Kurtosis | Tailedness of the signal distribution | High values flag spiky, transient artifacts |
+| Spatial correlation | Mean correlation with neighboring electrodes | Low correlation indicates local noise, poor contact, or bridging |
+| Joint probability | Multi-channel statistical outlier score (`channel_joint_probability`) | Flags channels deviating from the montage-wide distribution by combining variance and correlation |
 
-**Variance**:
+## Separating EOG-Related from Non-EOG Bad Channels
 
-- Measures overall signal power/amplitude variability at each channel
-- High variance may indicate artifacts (muscle, movement)
-- Very low variance suggests poor contact or disconnected electrode
-
-**Kurtosis**:
-
-- Measures the distribution shape (tailedness) of the signal
-- High kurtosis indicates spiky signals with extreme values (artifacts)
-
-**Correlation**:
-
-- Average correlation between a channel and its spatial neighbors
-- Low correlation suggests the channel is behaving differently from nearby electrodes
-- Detects bad contacts, bridging, or electrode-specific noise
-
-**Joint Probability**:
-
-- Statistical outlier detection across channels simultaneously
-- Identifies channels that deviate from the typical multi-channel pattern
-- Combines information from variance and correlation metrics
-
-### Use Cases
-
-**Quality control**:
-
-- Identify bad channels before epoching or averaging
-- Screen data quality during or after acquisition
-- Track bad channels across participants - if a specific electrode is consistently bad across multiple participants, this may indicate a broken electrode or faulty electrode set that needs replacement
-
-## Workflow Summary
-
-This demo shows channel quality assessment workflows:
-
-### Basic Channel Metrics
-
-- Load and preprocess raw data (average reference, high-pass filter)
-- Calculate channel joint probability metrics
-- Identify channels with extreme values
-
-### EOG Correlation Analysis
-
-- Compute vertical and horizontal EOG channels
-- Detect EOG onsets automatically
-- Calculate correlation between EEG channels and EOG
-- Partition bad channels into EOG-related vs. non-EOG artifacts
-
-### Metric Interpretation
-
-- Add z-score columns for standardized thresholds
-- Identify channels that are artifact-related vs. bad contacts
-- Guide decisions on repair (interpolation) vs. rejection
+Frontal channels frequently exceed variance or joint-probability thresholds solely because of eye blinks and saccades rather than hardware faults. Computing vertical and horizontal EOG channels, detecting EOG onsets, and correlating all EEG channels against EOG (`correlation_matrix_dual_selection` with `add_zscore_columns!`) lets `partition_channels_by_eog_correlation` separate EOG-driven channels from genuinely faulty contacts before deciding whether to interpolate or reject.

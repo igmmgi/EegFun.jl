@@ -1,6 +1,6 @@
 # Electrode Layouts
 
-EegFun.jl includes a comprehensive collection of electrode layout files that define the spatial positions of EEG channels for various montage systems. These layouts are essential for topographic plotting, channel interpolation, and spatial analyses.
+EegFun.jl includes a built-in collection of electrode layout files that define the spatial positions of EEG channels for common montage systems. These layouts are used for topographic plotting, channel interpolation, and spatial analyses.
 
 ## Overview
 

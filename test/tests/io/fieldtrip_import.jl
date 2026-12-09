@@ -4,7 +4,6 @@ using Test
 using EegFun
 
 @testset "FieldTrip Import" begin
-    # Test file path
     test_file = joinpath(pkgdir(EegFun), "resources", "data", "fieldtrip", "continuous.mat")
     @test isfile(test_file)
 

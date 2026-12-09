@@ -1,47 +1,29 @@
 # Pipeline Templates
 
-This demo shows how to generate scaffold files for custom preprocessing pipelines and configuration files.
+`generate_pipeline_template` and `generate_config_template` scaffold paired Julia pipeline scripts and TOML parameter files for batch EEG preprocessing studies.
 
 ## Pipeline Templates
 
-`generate_pipeline_template` creates a ready-to-use Julia file with:
-
-- Structured preprocessing loop over participants
-- Built-in logging setup and error handling
-- Numbered processing steps with placeholder comments
-- Configuration loading from TOML files
-
-This saves time when starting a new preprocessing project by providing a well-organised starting point.
+`generate_pipeline_template` writes a Julia script structured with a participant loop, logging and error handling, configurable numbered processing steps and subsections, and TOML configuration loading.
 
 ## Configuration Templates
 
-`generate_config_template` creates a TOML configuration file with all available preprocessing parameters:
+`generate_config_template` writes a TOML file containing the preprocessing parameter blocks:
 
-- **Files**: Input/output directory paths
-- **Filter**: High-pass, low-pass, and ICA-specific filter settings
-- **EOG**: EOG channel names and correlation thresholds
-- **EEG**: Artifact and extreme value detection thresholds
-- **ICA**: Whether to apply ICA and data percentage settings
-- **Layout**: Neighbor distance criterion
-- **Epoch**: Timing parameters (start/end times)
+- **Files**: input and output directory paths.
+- **Filter**: high-pass, low-pass, and ICA-specific filter cutoffs.
+- **EOG**: EOG channel names and correlation thresholds.
+- **EEG**: artifact and extreme-value detection thresholds.
+- **ICA**: whether to run ICA and data-percentage settings.
+- **Layout**: neighbor distance criterion.
+- **Epoch**: epoch start and end timing parameters.
 
-## Using Templates with Pipelines
+## Typical Setup
 
-The generated pipeline and config files are designed to work together:
-
-1. Generate both template files
-2. Edit the config TOML with your study-specific parameters
-3. Customise the pipeline Julia file with your processing steps
-4. Run the pipeline
-
-## Workflow Summary
-
-This demo covers:
-
-- Generating a pipeline template file
-- Customising template options (number of steps, subsections)
-- Generating a configuration template
-- Understanding the generated config sections
+1. Generate both template files.
+2. Fill in study-specific paths and thresholds in the TOML config.
+3. Add or adjust processing steps in the generated Julia script.
+4. Run the pipeline across participants.
 
 
 ## Code Examples

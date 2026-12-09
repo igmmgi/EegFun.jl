@@ -1,51 +1,32 @@
 # Resample
 
-This demo shows how to change the sampling rate of EEG data through polyphase resampling.
+Change the sampling rate of `ContinuousData`, `EpochData`, or `ErpData` to a positive integer target rate (e.g., 2048 Hz → 512 Hz or 256 Hz) using `EegFun.resample` or `EegFun.resample!`.
 
-## What is Resampling?
+## Downsampling and the Nyquist Limit
 
-Resampling changes the number of samples per second (Hz) in your recording. `EegFun.resample` and `EegFun.resample!` resample continuous, epoched, or ERP data to a positive integer target sampling rate (e.g., 2048 Hz → 512 Hz or 256 Hz) using `DSP.resample` polyphase anti-aliasing filtering with mirror padding.
+Downsampling cuts memory and disk overhead, speeds up ICA, filtering, time-frequency decomposition, and MVPA decoding, and brings multi-site datasets acquired at different rates onto a shared time grid. Inspect the current rate with `EegFun.sample_rate(dat)`.
 
-## Why Resample?
+The target sampling rate must strictly exceed twice the highest frequency of interest (the Nyquist frequency):
 
-**Downsampling benefits**:
+- 256 Hz (Nyquist = 128 Hz): sufficient for standard ERP analyses below 40 Hz.
+- 512 Hz (Nyquist = 256 Hz): suitable for time-frequency analyses and gamma oscillations up to ~100 Hz.
+- 1000 Hz (Nyquist = 500 Hz): preserves higher-frequency activity and fine temporal resolution.
 
-- **Reduce memory & disk footprint**: Fewer samples per channel
-- **Speed up downstream steps**: Faster ICA, filtering, time-frequency decomposition, and MVPA decoding
-- **Harmonize multi-site cohorts**: Bring recordings with different acquisition rates onto a common sampling grid
+## Anti-Aliasing, Padding, and Metadata Preservation
 
-## The Nyquist Theorem
-
-The target sampling rate must be **strictly greater than 2× the highest frequency** of interest:
-
-- **256 Hz sampling** → Nyquist = 128 Hz (well-suited for standard ERP analyses < 40 Hz)
-- **512 Hz sampling** → Nyquist = 256 Hz (well-suited for time-frequency and gamma oscillations up to ~100 Hz)
-- **1000 Hz sampling** → Nyquist = 500 Hz
-
-## Anti-Aliasing & Mirror Padding
-
-`EegFun.resample` automatically constructs a polyphase anti-aliasing filter (`DSP.resample_filter`) and applies mirror padding at segment boundaries to suppress edge transients:
+`EegFun.resample` constructs a polyphase anti-aliasing filter (`DSP.resample` / `DSP.resample_filter`) and applies mirror padding at segment boundaries to suppress edge transients:
 
 ```julia
 dat_512 = EegFun.resample(dat, 512) # Resample to 512 Hz
 dat_256 = EegFun.resample(dat, 256) # Resample to 256 Hz
 ```
 
-## Trigger & Metadata Preservation
-
-Event triggers and extra channels (such as EOG or boolean artifact flags) are mapped to the new sample grid automatically:
+Event triggers and extra channels (such as EOG signals and boolean artifact flags) are mapped onto the new sample grid automatically:
 
 ```julia
 EegFun.trigger_count(dat)      # Original trigger counts
 EegFun.trigger_count(dat_256)  # Preserved after resampling
 ```
-
-## Workflow Summary
-
-1. **Load continuous data** at the acquisition sampling rate
-2. **Inspect current rate** with `EegFun.sample_rate(dat)`
-3. **Resample to target Hz** (`EegFun.resample(dat, 512)` or `EegFun.resample!(dat, 256)`)
-4. **Verify triggers preserved** with `EegFun.trigger_count(dat_256)`
 
 
 ## Code Examples

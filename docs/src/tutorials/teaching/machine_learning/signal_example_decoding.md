@@ -1,35 +1,35 @@
-# Simulate Decoding — MVPA Playground
+# Simulate Decoding: MVPA Playground
 
-Interactive demo showing time-resolved multivariate pattern classification (MVPA/decoding) on synthetic EEG data.
+Interactive simulator for time-resolved multivariate pattern classification (MVPA/decoding) on synthetic EEG data.
 
 ![Simulate Decoding](../../../public/tutorials/signal_example_decoding.png)
 
-## What it shows
+## What It Shows
 
 | Element | Description |
 |---------|-------------|
 | Blue/Red lines | Mean ERP waveforms for Condition A and B (channel average), with ±1 SE shading |
 | Black line | Time-resolved SVM classification accuracy |
-| Grey dashed line | 50% chance level — accuracy here means no decodable information |
+| Grey dashed line | 50% chance level (no decodable difference between conditions) |
 
-**The core insight:** at each time point, a Support Vector Machine (SVM) classifier tries to distinguish the two conditions using the pattern of activity across channels. Accuracy above chance means the brain's response to the two conditions is reliably different at that moment.
+At each time point, a Support Vector Machine (SVM) classifier attempts to distinguish the two conditions from the spatial pattern of activity across channels. Accuracy above chance indicates that the multichannel response differs reliably between conditions at that latency.
 
 ## Key Concepts
 
-**Multivariate vs. univariate:** A t-test compares one channel at a time. MVPA considers the *joint pattern* across all channels simultaneously — exploiting spatial correlations that univariate methods miss. This is why more channels can improve decoding even when individual channels show weak effects.
+**Multivariate vs. univariate:** a t-test compares one channel at a time. MVPA evaluates the *joint pattern* across all channels simultaneously, using spatial covariation that univariate tests miss. Adding informative channels can therefore improve decoding even when single-channel effects are modest.
 
-**Cross-validation:** The data is split into training and test sets. The SVM learns the pattern from training data and is tested on data it has never seen. This prevents **overfitting** — being fooled by noise patterns that don't generalise.
+**Cross-validation:** trials are split into training and test sets so the SVM is evaluated on held-out data it has not seen. This guards against **overfitting** (fitting noise patterns that do not generalize).
 
-**Effect size and SNR:** Signal Strength controls how different the two conditions are. With zero signal, accuracy bounces around 50% (chance). As signal increases, accuracy rises. But noise fights back — high noise can bury even a strong signal if you don't have enough trials.
+**Effect size and SNR:** Signal Strength sets the separation between the two conditions. With zero signal, accuracy fluctuates around 50% (chance). Higher signal raises accuracy, while high noise or low trial counts degrade classification even when a true effect is present.
 
 ## Things to Try
 
-1. **Default settings:** press Decode! — you should see accuracy rising above chance in the effect window.
-2. **Kill the signal:** set Signal Strength = 0, decode → accuracy fluctuates around 50%. This is the null distribution.
-3. **Crank the signal:** set Signal Strength = 3 → accuracy approaches 100%.
-4. **Multivariate advantage:** set N Channels = 1, decode. Then set N Channels = 10, decode again — more channels = higher accuracy.
-5. **Trial count matters:** set N Trials = 10 → noisy, unreliable curve. Set N Trials = 200 → smooth, stable curve.
-6. **Timing information:** shift Effect Onset to 0.5 s → accuracy peak shifts to match. Change Duration to see the peak widen or narrow.
+1. **Default settings:** press **Decode!** to see accuracy rise above chance during the effect window.
+2. **Null signal:** set Signal Strength = 0 and decode → accuracy fluctuates around 50% (null distribution).
+3. **Strong signal:** set Signal Strength = 3 → accuracy approaches 100%.
+4. **Multivariate advantage:** compare N Channels = 1 against N Channels = 10; adding channels increases classification accuracy.
+5. **Trial count:** compare N Trials = 10 (noisy, unstable curve) against N Trials = 200 (smooth, stable curve).
+6. **Temporal localization:** shift Effect Onset to 0.5 s to move the accuracy peak, and adjust Duration to widen or narrow it.
 
 ## Controls
 
@@ -45,9 +45,9 @@ Interactive demo showing time-resolved multivariate pattern classification (MVPA
 
 ## See Also
 
-- [Simulate ERP](../erp/simulate_erp.md) — how trial averaging extracts signals from noise
-- [Signal Example — Composition](../signal_processing/signal_example_composition.md) — signal composition and filtering
-- [Signal Example — Time-Frequency](../signal_processing/signal_example_tf.md) — time-frequency analysis methods
+- [Simulate ERP](../erp/simulate_erp.md): how trial averaging extracts signals from noise
+- [Signal Example: Composition](../signal_processing/signal_example_composition.md): signal composition and filtering
+- [Signal Example: Time-Frequency](../signal_processing/signal_example_tf.md): time-frequency analysis methods
 - Grootswagers, T., Wardle, S. G., & Carlson, T. A. (2017). Decoding dynamic brain patterns from evoked responses: a tutorial on multivariate pattern analysis applied to time series neuroimaging data. *Journal of Cognitive Neuroscience*, 29(4), 677–697.
 
 ## Code

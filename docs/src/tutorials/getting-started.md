@@ -46,7 +46,7 @@ Pkg.add("EegFun")
 
 **Note for plotting:** `EegFun.jl` uses [Makie.jl](https://docs.makie.org/) for visualizations. To display plots or use the interactive GUIs, you must also install a Makie backend of your choice:
 *   `add GLMakie` (Recommended for interactive GUIs and the Data Browser)
-*   `add CairoMakie` (Recommended for static, publication-quality plots or headless servers)
+*   `add CairoMakie` (Recommended for static vector/raster figures or headless servers)
 
 ### Development Version (via GitHub)
 

@@ -121,4 +121,4 @@ println("\n--- Plotting permutation TF topo stats ---")
 
 EegFun.plot_topography_stats(result_perm, freq_range = (8.0, 12.0), n_topos = 10, highlight_threshold = 0.5)
 
-println("\n✓ All TF stats tests completed!")
+println("\nAll TF stats tests completed.")

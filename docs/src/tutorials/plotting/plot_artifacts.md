@@ -1,97 +1,26 @@
 # Plot Artifacts
 
-This demo demonstrates methods for detecting and visualizing artifacts in EEG data.
+Artifact detection and diagnostic plotting isolate non-neural contamination, including physiological sources (eye blinks and movements, facial or neck EMG, cardiac ECG) and recording issues (loose or bridged electrodes, 50/60 Hz line noise, movement drift).
 
-## What are EEG Artifacts?
+## Detection and Visual Inspection
 
-Artifacts are unwanted signals from non-neural sources:
+EegFun combines three complementary checks:
 
-**Physiological:**
+- **Threshold criteria**: flag extreme amplitudes (e.g., ±100 μV) directly.
+- **Statistical metrics**: flag outliers by z-scored variance, range, and kurtosis.
+- **Visual review**: inspect flagged epochs in a grid to validate or refine automatic rejection criteria.
 
-- **Eye movements/blinks**: Large amplitude deflections in frontal channels
-- **Muscle activity (EMG)**: High-frequency noise from jaw, face, or neck
-- **Cardiac signals (ECG)**: Heart electrical activity contamination
+## Diagnostic Views
 
-**External:**
+The plots below inspect artifact patterns at three levels:
 
-- **Electrode issues**: Poor contact, bridging, movement
-- **Line noise**: 50/60 Hz environmental interference
-- **Movement**: Low-frequency drifts and transients
+- **Channel-wise views**: identify problematic electrodes, spatial distributions of noise, and correlations with EOG channels.
+- **Epoch-wise views**: track trial-by-trial rejection counts, temporal clustering of artifacts across a session, and condition-specific attrition rates.
+- **Rejection summaries**: quantify flagged data per condition and electrode to guide repair versus rejection decisions and report trial retention in methods sections.
 
-## Detection Methods
+## Repair vs. Rejection
 
-**Threshold-based:**
-
-- Absolute amplitude criteria (e.g., ±100 μV)
-- Simple and interpretable
-- Quick identification of extreme values
-
-**Statistical:**
-
-- Z-score outlier detection
-- Variance, range, and kurtosis metrics
-- Flags unusual distributions
-
-**Visual inspection:**
-
-- Grid-based epoch review
-- Manual validation of automatic detection
-- Refinement of rejection criteria
-
-## Visualization Approaches
-
-This demo shows multiple complementary views:
-
-**Channel-wise:**
-
-- Which electrodes are most affected
-- Spatial patterns of artifact contamination
-- EOG correlation for eye artifact identification
-
-**Epoch-wise:**
-
-- Trial-by-trial rejection statistics
-- Temporal distribution of artifacts
-- Condition-specific artifact rates
-
-**Rejection summaries:**
-
-- Percentage of data flagged per condition
-- Channel quality metrics
-- Decision support for repair vs. rejection
-
-## Artifact Management Strategy
-
-**Repair (Interpolation):**
-
-- Use for isolated bad channels in good epochs
-- Maintains trial count
-- Cannot fix widespread contamination
-
-**Rejection:**
-
-- Use for severely contaminated epochs
-- Removes entire trials
-- Reduces but cleans the dataset
-
-**Hybrid approach (recommended):**
-
-1. Repair isolated channel issues
-2. Reject epochs with widespread artifacts
-
-## Workflow Summary
-
-This demo shows:
-
-1. **Loading data**: Continuous or epoched EEG
-2. **Detection**: Applying threshold and statistical criteria
-3. **Visualization**: Plotting detected artifacts across channels and epochs
-4. **Assessment**: Evaluating artifact patterns to guide cleaning strategy
-5. **Reporting**: Quantifying data attrition for methods documentation
-
-## Critical Principle
-
-> **Garbage in, garbage out**: No computational method can rescue poor quality data. The most effective strategy is careful data collection with proper electrode preparation and participant instruction. Artifact management is a secondary cleaning strategy, not a substitute for quality acquisition.
+Interpolate isolated bad channels when the rest of the epoch is clean so trial counts are preserved; reject epochs when contamination spans many channels. No post-hoc cleaning recovers severely degraded recordings, so careful electrode preparation and participant instruction during acquisition remain the primary defense against artifacts.
 
 
 ## Code Examples

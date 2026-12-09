@@ -1,38 +1,23 @@
 # Data Access
 
-This demo shows how to inspect and navigate EegFun data structures using common access utilities.
+Inspect tables, metadata, channel subsets, and dimensions across `ContinuousData`, `EpochData`, and `ErpData` without manually indexing internal struct fields.
 
-## Data Access Functions
+## Column Accessors and Dimensions
 
-EegFun provides several functions to access different parts of a data structure:
+| Function | Returns |
+| --- | --- |
+| `all_data` | Full `DataFrame` (metadata, EEG channels, and extra columns) |
+| `meta_data` | Metadata columns only (time, sample index, triggers) |
+| `channel_data` | EEG electrode columns only |
+| `extra_data` | Derived and auxiliary columns (EOG channels, artifact flags) |
+| `channel_labels` | Vector of EEG channel names as `Symbol`s |
 
-- **`all_data`**: Returns the complete DataFrame (metadata + channels + extra columns)
-- **`meta_data`**: Returns only metadata columns (time, sample, triggers)
-- **`channel_data`**: Returns only EEG channel columns
-- **`extra_data`**: Returns derived/extra columns (EOG flags, artifact markers)
-- **`channel_labels`**: Returns the channel names as a vector of Symbols
+All access functions share the same interface across `ContinuousData`, `EpochData`, and `ErpData`. When applied to `EpochData`, pass `epoch_selection` to restrict output to specific trials. Use `n_epochs` and `n_values` to query trial counts and sample counts directly.
 
-## Quick Preview
+## Quick Previews
 
-For quick data inspection without viewing the entire dataset:
-
-- **`head(dat)`**: Shows the first N rows (default: 5)
-- **`tail(dat)`**: Shows the last N rows (default: 5)
-- **`viewer(dat)`**: Opens data in VS Code's table viewer (falls back to console display)
-
-## Works Across Data Types
-
-All access functions work consistently across ContinuousData, EpochData, and ErpData. For EpochData, you can add an `epoch_selection` parameter to access specific epochs.
-
-## Workflow Summary
-
-This demo covers:
-
-- Accessing all data, metadata, channel data, and extra columns
-- Using head and tail for quick data preview
-- Using viewer for VS Code integration
-- Accessing data with epoch selection
-- Querying data dimensions (n_epochs, n_values)
+- `head(dat)` and `tail(dat)` print the first or last rows of a dataset (5 rows by default).
+- `viewer(dat)` opens the data table in VS Code's interactive table viewer, falling back to console output outside VS Code.
 
 
 ## Code Examples

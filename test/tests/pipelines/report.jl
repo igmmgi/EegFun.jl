@@ -22,7 +22,6 @@ using EegFun
 
     @testset "Full multi-participant report with plots, flags, ICA, and config" begin
         mktempdir() do out_dir
-            # Write realistic config.toml
             EegFun.generate_config_template(; filename = joinpath(out_dir, "config.toml"))
 
             # Participant 1: Clean dataset (100% / 95% epochs kept, 1 repaired channel, 2 removed ICs)

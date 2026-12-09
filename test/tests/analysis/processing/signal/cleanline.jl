@@ -6,7 +6,6 @@ using EegFun
 using Statistics
 
 @testset "CleanLine Line Noise Removal" begin
-    # Create 6 seconds of continuous data at 256 Hz
     fs = 256
     n_samples = 6 * fs
     t = range(0, stop = 6, length = n_samples)
@@ -28,7 +27,6 @@ using Statistics
     @test cfg.line_frequencies == [50.0]
     @test cfg.bandwidth == 2.0
 
-    # 2. Out-of-place cleanline
     orig_dat = copy(dat)
     cl_dat = EegFun.cleanline(
         dat;
@@ -39,18 +37,14 @@ using Statistics
         channel_selection = EegFun.channels(ch1),
     )
 
-    # Check input was not mutated
     @test dat.data[!, ch1] == orig_dat.data[!, ch1]
-    # Check unselected channels are completely identical
     @test cl_dat.data[!, ch2] == dat.data[!, ch2]
     @test cl_dat.data[!, ch3] == dat.data[!, ch3]
 
-    # Check 50Hz noise was reconstructed and removed
     diff_signal = orig_dat.data[!, ch1] .- cl_dat.data[!, ch1]
     @test cor(diff_signal, noise_50hz) > 0.95
     @test std(cl_dat.data[!, ch1]) < std(orig_dat.data[!, ch1])
 
-    # 3. In-place cleanline!
     mut_dat = copy(dat)
     res = EegFun.cleanline!(
         mut_dat;
@@ -63,12 +57,10 @@ using Statistics
     @test res === mut_dat
     @test isapprox(mut_dat.data[!, ch1], cl_dat.data[!, ch1], atol = 1e-10)
 
-    # 4. Empty channel selection returns dat and does nothing
     no_ch_dat = copy(dat)
     @test EegFun.cleanline!(no_ch_dat, channel_selection = EegFun.channels(Symbol[])) === no_ch_dat
     @test no_ch_dat.data == dat.data
 
-    # 5. Ergonomic channel selection
     ergo_dat = EegFun.cleanline(
         dat;
         line_frequencies = [50.0],
@@ -79,7 +71,6 @@ using Statistics
     )
     @test isapprox(ergo_dat.data[!, ch1], cl_dat.data[!, ch1], atol = 1e-10)
 
-    # 6. Vector dispatch
     vec_cl = EegFun.cleanline(
         [dat, dat];
         line_frequencies = [50.0],
@@ -103,7 +94,6 @@ using Statistics
     @test isapprox(vec_mut[1].data[!, ch1], cl_dat.data[!, ch1], atol = 1e-10)
     @test isapprox(vec_mut[2].data[!, ch1], cl_dat.data[!, ch1], atol = 1e-10)
 
-    # 7. Tail samples, Nyquist harmonics, k_tapers guard, and Float32/view inputs
     @testset "Tail window cleaning, Nyquist skip, k_tapers guard, and Real views" begin
         # Non-multiple length: 5.5s with win_length=2.0, win_step=1.0 leaves 0.5s tail after last regular step
         n_tail = Int(round(5.5 * fs))

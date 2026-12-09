@@ -1,42 +1,16 @@
-This demo shows how to perform common operations on time-frequency data: baseline correction, channel averaging and differencing, condition averaging and differencing, and grand averaging.
+Time-frequency post-processing functions mirror EegFun's ERP API and dispatch on `TimeFreqData`, updating both `data_power` and `data_phase` DataFrames consistently.
 
-### Key Functions
+## Core Functions
 
 | Function | Purpose |
 | --- | --- |
-| `tf_baseline!` / `tf_baseline` | Apply baseline correction to TF data |
-| `channel_average!` / `channel_average` | Average channel groups (TF-specific) |
-| `channel_difference!` / `channel_difference` | Subtract channel groups (TF-specific) |
-| `condition_average` | Average conditions together (TF) |
-| `condition_difference` | Subtract conditions (TF) |
-| `grand_average` | Average across participants (TF) |
+| `tf_baseline!` / `tf_baseline` | Apply baseline correction (`:db`, `:absolute`, `:relative`, `:relchange`, `:normchange`, `:zscore`, `:percent`) |
+| `channel_average!` / `channel_average` | Average electrode groups into ROI channels (pass `reduce = true` to drop original channels) |
+| `channel_difference!` / `channel_difference` | Compute channel contrasts such as hemispheric laterality |
+| `condition_average` | Pool power across conditions |
+| `condition_difference` | Subtract one condition's power from another |
+| `grand_average` | Group by condition and average across participants loaded via `read_all_data` |
 
-### Important Notes
+## Usage Notes
 
-- All TF operations update **both** `data_power` and `data_phase` DataFrames consistently
-- The API mirrors the ERP operations but is dispatched on `TimeFreqData`
-- `tf_baseline!` supports multiple methods: `:db`, `:absolute`, `:relative`, `:relchange`, `:normchange`, `:zscore`, `:percent`
-
-## Workflow Summary
-
-### Baseline Correction
-
-- Apply after TF decomposition and before statistical analysis
-- Decibel (`:db`) is the most common method for EEG
-- Cannot be applied twice — re-compute TF data to change baseline
-
-### Channel Operations
-
-- `channel_average` creates ROI averages (e.g., midline, frontal cluster)
-- `channel_difference` computes laterality or other contrasts
-- Use `reduce = true` to drop original channels
-
-### Condition Operations
-
-- `condition_difference` subtracts one condition's power from another
-- `condition_average` pools conditions together
-
-### Grand Average
-
-- Load multi-participant data with `read_all_data`
-- `grand_average` groups by condition and averages power across participants
+Apply `tf_baseline!` (most commonly `:db` for EEG power) after decomposition and before group statistics. Baseline normalization cannot be applied twice to the same object; recompute or reload unbaselined TF data if you need to change the baseline interval or method.

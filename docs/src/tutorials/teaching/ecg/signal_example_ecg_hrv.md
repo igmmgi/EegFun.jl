@@ -1,11 +1,11 @@
-# ECG — Heart Rate Variability (HRV) & Respiratory Sinus Arrhythmia Demo
+# ECG: Heart Rate Variability (HRV) & Respiratory Sinus Arrhythmia Demo
 
-Interactive Heart Rate Variability (HRV) simulator demonstrating how respiration modulates beat-to-beat R–R intervals under relaxed (high HRV) versus stressed (low HRV) autonomic states.
+Interactive Heart Rate Variability (HRV) simulator showing how respiration modulates beat-to-beat R–R intervals under relaxed (high HRV) versus stressed (low HRV) autonomic states.
 
-## What it shows
+## What It Shows
 
-- **Respiratory Sinus Arrhythmia (RSA)**: Heart rate accelerates during inhalation and decelerates during exhalation.
-- **Autonomic flexibility**: Comparing large, flexible R–R oscillations at rest against rigid, low-variability rhythms under sympathetic stress.
+- **Respiratory Sinus Arrhythmia (RSA)**: heart rate accelerates during inhalation and decelerates during exhalation.
+- **Autonomic flexibility**: large, flexible R–R oscillations at rest compared against rigid, low-variability rhythms under sympathetic activation.
 
 ## Code
 

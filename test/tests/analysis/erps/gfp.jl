@@ -10,36 +10,28 @@ using EegFun
     @testset "Basic GFP calculation" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5)
 
-        # Calculate GFP
         gfp_result = EegFun.gfp(erp_data)
 
-        # Check structure
         @test gfp_result isa DataFrame
         @test hasproperty(gfp_result, :time)
         @test hasproperty(gfp_result, :gfp)
         @test hasproperty(gfp_result, :condition)
         @test hasproperty(gfp_result, :condition_name)
 
-        # Check dimensions
         @test nrow(gfp_result) == 126
 
-        # Check that GFP values are non-negative (std deviation can't be negative)
         @test all(gfp_result.gfp .>= 0)
 
-        # Check that GFP is not constant (we created varying patterns)
         @test std(gfp_result.gfp) > 0
     end
 
     @testset "GFP normalization" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5)
 
-        # Calculate normalized GFP
         gfp_result = EegFun.gfp(erp_data, normalize = true)
 
-        # Check that values are in 0-100 range
         @test all(0 .<= gfp_result.gfp .<= 100)
 
-        # Check that min is 0 and max is 100 (normalization should give this)
         @test minimum(gfp_result.gfp) ≈ 0.0 atol = 1e-10
         @test maximum(gfp_result.gfp) ≈ 100.0 atol = 1e-10
     end
@@ -47,13 +39,11 @@ using EegFun
     @testset "GFP with channel selection" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5)
 
-        # Calculate GFP with subset of channels
         gfp_result = EegFun.gfp(erp_data, channel_selection = EegFun.channels([:Ch1, :Ch2, :Ch3]))
 
         @test gfp_result isa DataFrame
         @test nrow(gfp_result) == 126
 
-        # Should produce different result than using all channels
         gfp_all = EegFun.gfp(erp_data)
         @test gfp_result.gfp != gfp_all.gfp
     end
@@ -61,7 +51,6 @@ using EegFun
     @testset "GFP for multiple datasets" begin
         erps = [EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5) for _ = 1:3]
 
-        # Calculate GFP for all
         gfp_results = EegFun.gfp(erps)
 
         @test gfp_results isa Vector{DataFrame}
@@ -76,18 +65,15 @@ using EegFun
     @testset "GFP error handling" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5)
 
-        # Should error with no channels selected
         @test_throws Exception EegFun.gfp(erp_data, channel_selection = EegFun.channels([]))
     end
 
     @testset "GFP calculation correctness" begin
-        # Create simple data where GFP can be verified manually
         df = DataFrame()
         df.time = [0.0, 0.1, 0.2]
         df.condition = [1, 1, 1]
         df.condition_name = ["test", "test", "test"]
 
-        # Three channels with known values
         df.Ch1 = [1.0, 2.0, 3.0]
         df.Ch2 = [2.0, 3.0, 4.0]
         df.Ch3 = [3.0, 4.0, 5.0]
@@ -96,7 +82,6 @@ using EegFun
             EegFun.Layout(DataFrame(label = [:Ch1, :Ch2, :Ch3], inc = [0.0, 0.0, 0.0], azi = [0.0, 0.0, 0.0]), nothing, nothing, nothing)
         erp_data = EegFun.ErpData("test_data", 1, "test", df, layout, 1000, EegFun.AnalysisInfo(), 10)
 
-        # Calculate GFP
         gfp_result = EegFun.gfp(erp_data, normalize = false)
 
         # Verify GFP values (std of [1,2,3], [2,3,4], [3,4,5])
@@ -111,28 +96,22 @@ end
     @testset "Basic dissimilarity calculation" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5)
 
-        # Calculate dissimilarity
         gd_result = EegFun.global_dissimilarity(erp_data)
 
-        # Check structure
         @test gd_result isa DataFrame
         @test hasproperty(gd_result, :time)
         @test hasproperty(gd_result, :dissimilarity)
 
-        # Check dimensions
         @test nrow(gd_result) == 126
 
-        # Check that dissimilarity values are non-negative
         @test all(gd_result.dissimilarity .>= 0)
     end
 
     @testset "Dissimilarity normalization" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5)
 
-        # Calculate normalized dissimilarity
         gd_result = EegFun.global_dissimilarity(erp_data, normalize = true)
 
-        # Check that values are in 0-100 range
         @test all(0 .<= gd_result.dissimilarity .<= 100)
         @test minimum(gd_result.dissimilarity) ≈ 0.0 atol = 1e-10
         @test maximum(gd_result.dissimilarity) ≈ 100.0 atol = 1e-10
@@ -141,7 +120,6 @@ end
     @testset "Dissimilarity for multiple datasets" begin
         erps = [EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5) for _ = 1:3]
 
-        # Calculate dissimilarity for all
         gd_results = EegFun.global_dissimilarity(erps)
 
         @test gd_results isa Vector{DataFrame}
@@ -158,10 +136,8 @@ end
     @testset "Basic combined calculation" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5)
 
-        # Calculate both
         result = EegFun.gfp_and_dissimilarity(erp_data)
 
-        # Check structure
         @test result isa DataFrame
         @test hasproperty(result, :time)
         @test hasproperty(result, :gfp)
@@ -172,10 +148,8 @@ end
     @testset "Combined calculation with normalization" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5)
 
-        # Calculate both with normalization
         result = EegFun.gfp_and_dissimilarity(erp_data, normalize = true)
 
-        # Check normalization
         @test all(0 .<= result.gfp .<= 100)
         @test all(0 .<= result.dissimilarity .<= 100)
     end
@@ -183,14 +157,11 @@ end
     @testset "Combined vs separate calculations" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5)
 
-        # Calculate combined
         combined = EegFun.gfp_and_dissimilarity(erp_data, normalize = true)
 
-        # Calculate separately
         gfp_only = EegFun.gfp(erp_data, normalize = true)
         gd_only = EegFun.global_dissimilarity(erp_data, normalize = true)
 
-        # Results should match
         @test all(abs.(combined.gfp .- gfp_only.gfp) .< 1e-10)
         @test all(abs.(combined.dissimilarity .- gd_only.dissimilarity) .< 1e-10)
     end
@@ -198,7 +169,6 @@ end
     @testset "Combined for multiple datasets" begin
         erps = [EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 50, n_channels = 5) for _ = 1:3]
 
-        # Calculate for all
         results = EegFun.gfp_and_dissimilarity(erps)
 
         @test results isa Vector{DataFrame}
@@ -217,7 +187,6 @@ end
     @testset "Basic plot creation" begin
         erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5)
 
-        # Create plot (without displaying)
         fig = EegFun.plot_gfp(erp_data, display_plot = false)
 
         @test _is_fig_or_nt(fig)
@@ -291,7 +260,6 @@ end
     end
 
     @testset "Plot error handling" begin
-        # DataFrame without required columns
         bad_df = DataFrame(x = [1, 2, 3])
 
         @test_throws Exception EegFun.plot_gfp(bad_df, display_plot = false)
@@ -300,7 +268,6 @@ end
 
 @testset "GFP with realistic data patterns" begin
     @testset "Constant signal (zero GFP)" begin
-        # Create data where all channels have the same value
         df = DataFrame()
         df.time = [0.0, 0.1, 0.2]
         df.condition = [1, 1, 1]
@@ -313,15 +280,12 @@ end
             EegFun.Layout(DataFrame(label = [:Ch1, :Ch2, :Ch3], inc = [0.0, 0.0, 0.0], azi = [0.0, 0.0, 0.0]), nothing, nothing, nothing)
         erp_data = EegFun.ErpData("test_data", 1, "test", df, layout, 1000, EegFun.AnalysisInfo(), 10)
 
-        # Calculate GFP
         gfp_result = EegFun.gfp(erp_data, normalize = false)
 
-        # GFP should be zero (all channels identical)
         @test all(gfp_result.gfp .≈ 0.0)
     end
 
     @testset "High variance signal (high GFP)" begin
-        # Create data with high variance across channels
         df = DataFrame()
         df.time = [0.0, 0.1, 0.2]
         df.condition = [1, 1, 1]
@@ -334,10 +298,8 @@ end
             EegFun.Layout(DataFrame(label = [:Ch1, :Ch2, :Ch3], inc = [0.0, 0.0, 0.0], azi = [0.0, 0.0, 0.0]), nothing, nothing, nothing)
         erp_data = EegFun.ErpData("test_data", 1, "test", df, layout, 1000, EegFun.AnalysisInfo(), 10)
 
-        # Calculate GFP
         gfp_result = EegFun.gfp(erp_data, normalize = false)
 
-        # GFP should be high (large variance)
         @test all(gfp_result.gfp .> 5.0)
     end
 

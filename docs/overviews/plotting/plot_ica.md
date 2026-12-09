@@ -1,31 +1,18 @@
-This demo shows how to visualise ICA component topographies as scalp maps.
+`plot_topography(ica)` renders ICA component mixing weights as a grid of scalp topographies for screening stereotypic artifact maps (such as frontal blink and lateral eye-movement dipoles) and verifying component separation. Interactive views support keyboard shortcuts for rescaling the color range.
 
-### Why Plot ICA Topographies?
+## Plotting Methods
 
-- **Identify artefact components** — blink and eye movement components have characteristic frontal patterns
-- **Verify decomposition** — well-separated components should have distinct, interpretable scalp maps
-- **Select components** — focus on a subset of components for inspection or removal
-
-### Key Functions
-
-| Function | Purpose | Typical Use |
+| Call | Output | Use Case |
 | --- | --- | --- |
-| `plot_topography(ica)` | Plot all components | Full overview |
-| `plot_topography(ica, component_selection=...)` | Plot selected components | Focused inspection |
+| `plot_topography(ica)` | Grid of all component maps | Full decomposition overview |
+| `plot_topography(ica, component_selection=...)` | Grid of selected components | Focused inspection by index or range |
 
-### Key Parameters
+## Parameters
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `component_selection` | `components()` | Which components to display |
-| `dims` | auto | Grid size as `(rows, cols)` |
-| `use_global_scale` | `false` | Share colour scale across all maps |
-| `colormap` | `:RdBu` | Colour map for the topography |
+| `component_selection` | `components()` | Components to display |
+| `dims` | auto | Grid dimensions as `(rows, cols)` |
+| `use_global_scale` | `false` | Share one color scale across all maps |
+| `colormap` | `:RdBu` | Colormap for scalp maps |
 | `colorbar_plot` | `true` | Show colorbars |
-
-### What You'll Learn
-
-1. Displaying all ICA component topographies in a grid
-2. Selecting specific components by index or range
-3. Adjusting grid layout and colour scaling
-4. Using keyboard shortcuts to scale the colour range

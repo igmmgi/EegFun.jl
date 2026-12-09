@@ -1,79 +1,12 @@
-This demo demonstrates channel interpolation methods for repairing bad electrodes using spatial interpolation techniques.
+Reconstruct noisy or poorly contacted electrodes with spatial interpolation (`repair_channels!`) using surrounding good channels, preserving a full montage for spatial analyses such as source localization.
 
-### What is Channel Repair?
+## Interpolation Methods
 
-Channel repair (interpolation) estimates the signal at bad electrodes using data from neighboring good channels. This preserves data quality while maintaining electrode count for spatial analyses.
+- Neighbor interpolation (`method = :neighbor_interpolation`): computes a distance-weighted average of spatially adjacent electrodes. It is fast and well suited to isolated bad channels, and requires precomputed 3D neighbor relationships defined by a distance threshold.
+- Spherical spline (`method = :spherical_spline`): fits spherical spline functions to model the scalp potential distribution across the head surface.
 
-### When to Repair Channels
+## When and How to Interpolate
 
-Channel repair is appropriate when:
+Interpolate only when a small number of isolated channels show poor contact or localized noise while the rest of the montage is clean. Avoid repairing when many channels are corrupted, when bad electrodes form a contiguous spatial cluster, or when the whole recording is noisy; in those cases, rejecting the recording is safer.
 
-- Individual electrodes have poor contact/noisy signal
-- Isolated channels show excessive noise or artifacts
-- A small number of channels are affected while most data is clean
-- You need to maintain electrode count for spatial analyses (e.g., source localization)
-
-**Do not repair** when:
-
-- Too many channels are bad
-- The entire dataset is noisy
-- Bad channels cluster together spatially
-
-### Interpolation Methods
-
-**Neighbor Interpolation**:
-
-- Weighted average of spatially nearby electrodes
-- Fast and computationally efficient
-- Good for isolated bad channels
-- Requires neighbor calculation based on distance threshold
-
-**Spherical Spline**:
-
-- Uses spherical spline functions to model scalp potential distribution
-
-### Best Practices
-
-**Timing**:
-
-- Identify bad channels using quality metrics first
-- Repair before re-referencing (reference calculation needs all channels)
-- Repair before averaging or statistical analysis
-
-**Limits**:
-
-- Avoid interpolating too many channels
-- Consider rejecting datasets with an excessive number of bad channels
-
-**Validation**:
-
-- Visually verify repair quality (before/after comparison)
-- Check that interpolated channels match neighbors
-
-## Workflow Summary
-
-This demo shows channel repair workflows:
-
-### Identify Channels to Repair
-
-- Load and preprocess data
-- Select specific channels for demonstration
-- Verify channels exist in the dataset
-
-### Calculate Neighbor Relationships
-
-- Compute spatial neighbors based on 3D electrode positions
-- Use distance threshold to define neighborhood
-- Required for neighbor interpolation method
-
-### Apply Interpolation
-
-- Test neighbor interpolation method
-- Test spherical spline method
-- Store original data for comparison
-
-### Validate Repair Quality
-
-- Compare interpolated vs. original data
-- Verify that interpolation changed the data as expected
-- Use visual inspection to confirm successful repair
+Identify bad channels with channel quality metrics first, and interpolate before average re-referencing, averaging, or statistical analysis so bad electrodes do not contaminate the common average. Visually compare traces before and after repair to confirm that reconstructed channels behave consistently with their neighbors.

@@ -6,8 +6,6 @@ using OrderedCollections
 using EegFun
 
 @testset "BIDS Export" begin
-
-    # --- Helpers ---
     function _make_test_continuous_data(filename; n_samples = 100, sample_rate = 256)
         labels = [:Fp1, :Fp2, :Cz, :Pz, :O1, :O2]
         n_channels = length(labels)
@@ -41,13 +39,11 @@ using EegFun
     @testset "Participant ID mapping" begin
         raw_files = ["example1.bdf", "example2.bdf", "subject10.bdf"]
 
-        # Auto-extract
         pmap = EegFun._bids_build_participant_map(raw_files, nothing)
         @test pmap["example1"] == "sub-01"
         @test pmap["example2"] == "sub-02"
         @test pmap["subject10"] == "sub-10"
 
-        # User-provided
         user_map = Dict("example1" => "sub-P01", "example2" => "sub-P02", "subject10" => "sub-P10")
         pmap2 = EegFun._bids_build_participant_map(raw_files, user_map)
         @test pmap2["example1"] == "sub-P01"
@@ -90,7 +86,6 @@ using EegFun
             dat = _make_test_continuous_data("test_file")
             prefix = "sub-01_task-test"
 
-            # EEG sidecar
             EegFun._bids_write_eeg_sidecar(tmpdir, prefix, dat, "test", 50, Dict{String,String}())
             eeg_json = joinpath(tmpdir, "$(prefix)_eeg.json")
             @test isfile(eeg_json)
@@ -101,7 +96,6 @@ using EegFun
             @test contains(content, "\"EEGChannelCount\": 6")
             @test contains(content, "\"RecordingType\": \"continuous\"")
 
-            # Channels TSV
             EegFun._bids_write_channels_tsv(tmpdir, prefix, dat)
             channels_tsv = joinpath(tmpdir, "$(prefix)_channels.tsv")
             @test isfile(channels_tsv)
@@ -109,7 +103,6 @@ using EegFun
             @test lines[1] == "name\ttype\tunits\tstatus"
             @test length(lines) == 7  # header + 6 channels
 
-            # Events TSV
             EegFun._bids_write_events_tsv(tmpdir, prefix, dat)
             events_tsv = joinpath(tmpdir, "$(prefix)_events.tsv")
             @test isfile(events_tsv)
@@ -117,7 +110,6 @@ using EegFun
             @test events_lines[1] == "onset\tduration\ttrial_type\tvalue"
             @test length(events_lines) == 5  # header + 4 triggers
 
-            # Electrodes TSV
             EegFun._bids_write_electrodes_tsv(tmpdir, prefix, dat.layout)
             electrodes_tsv = joinpath(tmpdir, "$(prefix)_electrodes.tsv")
             @test isfile(electrodes_tsv)
@@ -125,7 +117,6 @@ using EegFun
             @test elec_lines[1] == "name\tx\ty\tz"
             @test length(elec_lines) == 7  # header + 6 electrodes
 
-            # Coordsystem JSON
             EegFun._bids_write_coordsystem_json(tmpdir, prefix)
             coord_json = joinpath(tmpdir, "$(prefix)_coordsystem.json")
             @test isfile(coord_json)
@@ -229,7 +220,6 @@ using EegFun
             @test "sub-10_task-posner_desc-epochs_eeg.jld2" in files10
             @test "sub-10_task-posner_desc-erps_eeg.jld2" in files10
 
-            # Check derivatives dataset_description.json
             deriv_desc = joinpath(output_dir, "derivatives", "EegFun", "dataset_description.json")
             @test isfile(deriv_desc)
             @test contains(read(deriv_desc, String), "derivative")
@@ -254,13 +244,10 @@ using EegFun
 
 
     @testset "Validation" begin
-        # Missing task
         @test_throws Exception EegFun.export_bids(task = "")
 
-        # Non-existent raw_dir
         @test_throws Exception EegFun.export_bids(task = "test", raw_dir = "/nonexistent_dir_xyz")
 
-        # Overwrite protection
         mktempdir() do tmpdir
             output = joinpath(tmpdir, "exists")
             mkpath(output)
@@ -279,7 +266,6 @@ using EegFun
             @test contains(content, "EegFun.jl")
             @test contains(content, "BIDS")
 
-            # Empty name gets a default
             EegFun._bids_write_readme(tmpdir, "")
             content2 = read(readme, String)
             @test contains(content2, "Untitled Dataset")
@@ -321,7 +307,6 @@ using EegFun
         EegFun._json_print(buf, false, 0)
         @test String(take!(buf)) == "false"
 
-        # Symbol gets quoted
         EegFun._json_print(buf, :test_symbol, 0)
         @test String(take!(buf)) == "\"test_symbol\""
     end
@@ -344,7 +329,6 @@ using EegFun
 
     @testset "get_files recursive" begin
         mktempdir() do tmpdir
-            # Create a BIDS-like structure
             for sub in ["sub-01", "sub-02"]
                 dir = joinpath(tmpdir, sub, "eeg")
                 mkpath(dir)
@@ -352,17 +336,14 @@ using EegFun
                 touch(joinpath(dir, "$(sub)_task-test_eeg.json"))
             end
 
-            # Non-recursive should find nothing (no BDFs in root)
             flat = EegFun.get_files(tmpdir, "\\.bdf")
             @test isempty(flat)
 
-            # Recursive should find both BDFs
             recursive = EegFun.get_files(tmpdir, "\\.bdf", recursive = true)
             @test length(recursive) == 2
             @test all(endswith(".bdf"), recursive)
             @test all(isfile, recursive)
 
-            # Should not match JSON files
             recursive_json = EegFun.get_files(tmpdir, "\\.bdf\$", recursive = true)
             @test all(endswith(".bdf"), recursive_json)
         end

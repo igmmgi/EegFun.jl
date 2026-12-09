@@ -1,14 +1,14 @@
 # TF Analysis Workflow
 
-This demo shows how to work with time-frequency data after decomposition — including condition operations, channel operations, subsetting, and batch processing.
+Post-decomposition operations on `TimeFreqData` objects, including condition averaging/differencing, channel operations, subsetting, and batch processing.
 
 ## Prerequisites
 
 Time-frequency data (`TimeFreqData`) is produced by one of the decomposition methods:
 
-- [`tf_morlet`](tf_morlet.md) — Morlet wavelet decomposition
-- [`tf_multitaper`](tf_multitaper.md) — Multitaper spectral estimation
-- [`tf_stft`](tf_stft.md) — Short-Time Fourier Transform
+- [`tf_morlet`](tf_morlet.md): Morlet wavelet decomposition
+- [`tf_multitaper`](tf_multitaper.md): Multitaper spectral estimation
+- [`tf_stft`](tf_stft.md): Short-Time Fourier Transform
 
 Each `TimeFreqData` object contains two DataFrames: `data_power` (spectral power) and `data_phase` (phase angles). All operations below act on **both** DataFrames consistently.
 
@@ -24,7 +24,7 @@ Each `TimeFreqData` object contains two DataFrames: `data_power` (spectral power
 
 ## Condition Operations
 
-Condition averaging and differencing work identically to their ERP counterparts — they auto-detect `TimeFreqData` and dispatch appropriately:
+Condition averaging and differencing work the same way as their ERP counterparts, auto-detecting `TimeFreqData` and dispatching accordingly:
 
 - **Averaging**: Combine conditions into a single mean TF representation
 - **Differencing**: Compute condition contrasts (e.g., target minus standard)

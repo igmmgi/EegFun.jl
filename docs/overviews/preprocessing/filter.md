@@ -1,43 +1,18 @@
-This demo shows how to apply temporal filters to EEG data to remove unwanted frequency components.
+Apply high-pass and low-pass temporal filters to remove slow baseline drifts and high-frequency noise (such as muscle activity and line-noise harmonics) outside the frequency band of interest.
 
-### Why Filter?
-
-- **High-pass filter** removes slow drifts and DC offsets that obscure the signal of interest
-- **Low-pass filter** removes high-frequency noise (muscle activity, line noise harmonics)
-- Together they define the frequency band you want to analyse
-
-### Key Functions
+## Filter Functions
 
 | Function | Purpose | Typical Use |
 | --- | --- | --- |
-| `highpass_filter!` | Remove frequencies below cutoff | 0.1 Hz for ERPs, 1 Hz for ICA |
-| `lowpass_filter!` | Remove frequencies above cutoff | 30–40 Hz for ERPs |
-| `create_highpass_filter` | Create a filter object for inspection | Visualize filter response |
-| `create_lowpass_filter` | Create a filter object for inspection | Compare filter settings |
-| `plot_filter` | Plot filter frequency response | Verify filter characteristics |
+| `highpass_filter!` | Attenuate frequencies below cutoff | 0.1 Hz for ERP analysis; 1 Hz before ICA |
+| `lowpass_filter!` | Attenuate frequencies above cutoff | 30–40 Hz for ERP analysis; anti-aliasing before resampling |
+| `create_highpass_filter` | Build a high-pass filter object for inspection | Inspect magnitude and phase response |
+| `create_lowpass_filter` | Build a low-pass filter object for inspection | Compare filter orders and methods |
+| `plot_filter_response` | Plot filter frequency response | Verify roll-off and passband behaviour |
 
-### IIR vs FIR
+Both `highpass_filter!` and `lowpass_filter!` accept `channel_selection` to filter specific electrodes only.
 
-- **IIR** (default): Butterworth filter — fast, minimal parameters, good for most uses
-- **FIR**: Windowed-sinc filter — linear phase, better when precise timing matters
+## IIR vs. FIR
 
-## Workflow Summary
-
-### High-Pass Filtering
-
-- Standard 0.1 Hz for ERP analysis
-- Stronger 1 Hz for ICA preprocessing
-
-### Low-Pass Filtering
-
-- 30 Hz for typical ERP analysis
-- Anti-aliasing before resampling
-
-### Channel-Specific Filtering
-
-- Apply filters to selected channels only
-
-### Filter Inspection
-
-- Create filter objects and visualise frequency response
-- Compare IIR vs FIR characteristics
+- IIR (default): Butterworth filter; fast with few parameters and well suited for routine preprocessing.
+- FIR: windowed-sinc filter; linear phase, preferred when preserving exact waveform timing and phase relationships is critical.

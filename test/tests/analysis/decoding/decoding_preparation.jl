@@ -5,7 +5,6 @@ using DataFrames
 using EegFun
 
 @testset "Decoding Preparation" begin
-    # Helper to generate mock participant epoch files
     function make_mock_epoch(sub::Int, cond::Int; fs = 256, n_samples = 100, n_channels = 3)
         ep = EegFun._create_test_epoch_data(
             n = n_samples,
@@ -33,7 +32,6 @@ using EegFun
 
     all_epochs = [p1_c1, p2_c1, p1_c2, p2_c2]
 
-    # 1. Standard preparation
     prepared = EegFun.prepare_decoding(all_epochs)
     @test length(prepared) == 2
     @test length(prepared[1]) == 2
@@ -43,13 +41,11 @@ using EegFun
     @test prepared[2][1].condition == 1
     @test prepared[2][2].condition == 2
 
-    # 2. Channel and interval selections
     ch1 = EegFun.channel_labels(p1_c1)[1]
     prep_sub = EegFun.prepare_decoding(all_epochs; channel_selection = EegFun.channels(ch1), interval_selection = EegFun.times(0.0, 0.2))
     @test length(EegFun.channel_labels(prep_sub[1][1])) == 1
     @test EegFun.channel_labels(prep_sub[1][1])[1] == ch1
 
-    # 3. TimeFreqEpochData preparation
     function make_mock_tf_epoch(sub::Int, cond::Int)
         return EegFun._create_test_tf_epoch_data(participant = sub, file = "tf_cond_$(cond)_sub_$(sub).jld2", condition = cond)
     end
@@ -64,11 +60,8 @@ using EegFun
     @test length(tf_prepared[1]) == 2
     @test tf_prepared[1][1] isa EegFun.TimeFreqEpochData
 
-    # 4. Error cases
-    # Empty epochs
     @test_throws EegFun.EegFunError EegFun.prepare_decoding(EegFun.EpochData[])
 
-    # Only 1 condition
     @test_throws EegFun.EegFunError EegFun.prepare_decoding([p1_c1, p2_c1])
 
     # Participant mismatch between conditions
@@ -79,7 +72,6 @@ using EegFun
     p2_c2_diff_fs = make_mock_epoch(2, 2; fs = 512)
     @test_throws EegFun.EegFunError EegFun.prepare_decoding([p1_c1, p2_c1, p1_c2, p2_c2_diff_fs])
 
-    # Empty channel selection
     @test_throws EegFun.EegFunError EegFun.prepare_decoding(all_epochs; channel_selection = EegFun.channels(Symbol[]))
 
     # 5. Non-1-based / named condition_selection matches .condition / .condition_name rather than positional index

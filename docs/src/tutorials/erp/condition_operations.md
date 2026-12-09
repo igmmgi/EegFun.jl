@@ -1,43 +1,18 @@
 # Condition Operations
 
-This demo shows how to combine epoch conditions, compute ERP difference waves, and create condition average waves.
+Pool epoch conditions before averaging, subtract ERP condition pairs to form difference waves, and collapse multiple ERP conditions into combined averages across single participants or directories of `.jld2` files.
 
-## Key Functions
+## Condition Operations
 
-| Function | Purpose | Input |
+| Function | Input | Purpose |
 | --- | --- | --- |
-| `condition_combine` | Merge epoch conditions into new groups | Epoch data |
-| `condition_difference` | Subtract one condition's ERP from another | ERP data |
-| `condition_average` | Average multiple conditions into one ERP | ERP data |
+| `condition_combine` | `EpochData` | Merge epoch conditions into new groups before averaging (e.g., pooling "Go left" and "Go right" into "Go") |
+| `condition_difference` | `ErpData` | Subtract condition pairs such as `[(1, 2), (3, 4)]` to create difference waves (e.g., target minus standard, congruent minus incongruent) |
+| `condition_average` | `ErpData` | Average multiple ERP conditions such as `[[1, 2], [3, 4]]` or `[[1, 2, 3, 4]]` to collapse across irrelevant factors |
 
-## When to Use
+## Scope and Batch Processing
 
-- **`condition_combine`**: When you have many conditions and want to pool some together before averaging (e.g., merge "Go left" and "Go right" into a single "Go" condition)
-- **`condition_difference`**: When you need difference waves for analysis (e.g., target minus standard, congruent minus incongruent)
-- **`condition_average`**: When you want to average across conditions after computing ERPs (e.g., collapsing across irrelevant factors)
-
-## Important Notes
-
-- `condition_combine` works on epoch data (before averaging); `condition_difference` and `condition_average` work on ERP data (after averaging)
-- All three also have batch versions that process all matching JLD2 files in a directory
-
-## Workflow Summary
-
-## Condition Combining
-
-- Merge multiple epoch conditions into new groups (operates on epochs, before averaging)
-
-## Condition Differences
-
-- Create difference waves from ERP condition pairs (e.g., `[(1, 2), (3, 4)]`)
-
-## Condition Averaging
-
-- Average ERP conditions into combined waves (e.g., `[[1, 2], [3, 4]]` or `[[1, 2, 3, 4]]`)
-
-## Typical Pipeline
-
-- Preprocess → Combine conditions → Average → Difference/Average waves → Grand average
+`condition_combine` runs on trial-level epochs prior to averaging, whereas `condition_difference` and `condition_average` run on averaged ERPs. All three functions also have batch methods that process all matching `.jld2` files in a directory, fitting naturally into a group pipeline: preprocess → combine conditions → average → difference or average waves → grand average.
 
 
 ## Code Examples

@@ -31,7 +31,6 @@ using EegFun
             end
         end
 
-        # colorrange
         out_cr = EegFun.plot_topography_stats(analytic_res; colorrange = (-3.0, 3.0), n_topos = 2, display_plot = false)
         @test out_cr.fig isa Figure
         cf = only(filter(p -> p isa Makie.Contourf, out_cr.axes[1].scene.plots))

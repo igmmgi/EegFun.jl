@@ -1,198 +1,30 @@
 # ICA
 
-This demo demonstrates the complete ICA workflow for decomposing EEG into independent components, identifying artifacts, and removing them.
+Independent Component Analysis (ICA) separates multi-channel EEG into statistically independent sources (`Components = Unmixing × Recorded EEG`), isolating ocular, cardiac, muscular, and line-noise artifacts from neural activity so artifactual components can be subtracted without discarding entire trials.
 
-## What is ICA?
+## Decomposition and Artifact Removal Steps
 
-Independent Component Analysis (ICA) is a blind source separation technique that decomposes multi-channel EEG into maximally independent sources:
+1. Preprocess continuous data before fitting ICA: apply a high-pass filter (≥1 Hz recommended to remove slow drifts), flag and exclude extreme amplitude excursions, remove or repair bad channels, and derive vEOG/hEOG channels to aid component identification.
+2. Run `run_ica()` on continuous or concatenated epoched data while excluding extreme artifact segments. EegFun provides `:infomax` (default; fast and tuned for super-Gaussian sources such as most artifacts) and `:infomax_extended` (models both super- and sub-Gaussian sources, slightly slower). Subsampling to 20–50% of samples can speed up decomposition on long recordings.
+3. Flag candidate artifact components automatically with `identify_components()`, or target individual artifact classes with `identify_eog_components()`, `identify_ecg_components()`, `identify_line_noise_components()`, and `identify_spatial_kurtosis_components()`.
+4. Inspect components visually using `plot_topography()` (scalp maps), `plot_ica_component_activation()` (time courses), `plot_ica_component_spectrum()` (power spectra), and `plot_databrowser()` (interactive overlay).
+5. Subtract confirmed artifact components with `EegFun.subtract_ica_components!`. Use `EegFun.add_ica_components!` to restore components when validating before/after reconstruction quality.
 
-- **Decomposes mixed signals**: Separates brain activity from artifacts based on statistical independence
-- **Identifies artifact sources**: Eye movements, blinks, heartbeat, muscle activity, line noise
+## Component Signatures
 
-## How ICA Works (Conceptually)
+| Source | Spatial Map | Time Course and Spectrum |
+| --- | --- | --- |
+| EOG (eye) | Strong frontal loading (blinks) or lateral frontal dipolarity (saccades) | Correlates with EOG channels; power concentrated below 5 Hz |
+| ECG (heartbeat) | Localized or bilateral temporal | Regular ~60–100 bpm pulses; spectral peak at heart rate |
+| Line noise | Diffuse or concentrated on noisy electrodes | Sharp peak at 50 or 60 Hz and harmonics |
+| Muscle (EMG) | Temporal or frontal scalp edges | Brief high-frequency bursts (>20 Hz) |
+| Brain | Dipolar scalp projections (e.g., posterior alpha, central mu) | ~10 Hz alpha (eyes-closed modulation), ~10 Hz mu (motor-related), or task-modulated responses |
 
-EEG is a mixture of sources:
+## Practical Requirements and Limits
 
-Recorded EEG = Brain + Eye movements + Muscle + Heartbeat + Noise
+ICA works best on recordings with at least 30 channels and several minutes of clean data after ≥1 Hz high-pass filtering. Treat automated artifact labels as a screening step rather than a final decision: inspect topographies and activations manually, keep ambiguous components rather than risking neural signal loss, record which components were removed, and compare raw against cleaned traces.
 
-ICA finds the unmixing matrix that separates these:
-
-Components = Unmixing × Recorded EEG
-
-Each component represents one independent source (e.g., one component might be pure eye blinks, another pure alpha rhythm).
-
-## ICA Workflow
-
-**1. Preprocessing**:
-
-- Apply high-pass filter (≥1 Hz recommended)
-- Detect and reject extreme artifacts or extreme sections of data
-- Optionally remove bad channels
-- Create EOG channels for identification
-
-**2. Run ICA**:
-
-- `run_ica()` on continuous or epoched data
-- Choose algorithm: `:infomax` (default) or `:infomax_extended` (for sub-gaussian sources)
-- Can use subset of data to speed up (20-50% often sufficient)
-- Exclude extreme artifacts from decomposition
-
-**3. Identify Artifact Components**:
-
-- `identify_components()` - all artifact types automatically
-- Or identify individually:
-  - `identify_eog_components()` - eye movements and blinks
-  - `identify_ecg_components()` - heartbeat
-  - `identify_line_noise_components()` - 50/60 Hz interference
-  - `identify_spatial_kurtosis_components()` - channel noise
-
-**4. Visualize Components**:
-
-- `plot_topography()` - spatial patterns (component topographies)
-- `plot_ica_component_activation()` - time courses
-- `plot_ica_component_spectrum()` - frequency content
-- `plot_databrowser()` - interactive exploration
-
-**5. Remove Artifacts**:
-
-- `EegFun.subtract_ica_components!` - subtract artifact components
-- `EegFun.add_ica_components!` - add back if needed (for validation)
-
-## Component Identification
-
-**EOG (Eye) Components**:
-
-- **Spatial pattern**: Strong frontal (blinks) or side (saccades) loading
-- **Time course**: Correlates with EOG channels
-- **Frequency**: Low frequency (<5 Hz)
-
-**ECG (Heartbeat) Components**:
-
-- **Spatial pattern**: Localized or bilateral temporal
-- **Time course**: Regular rhythm (~60-100 bpm)
-- **Frequency**: Spectral peak at heart rate
-
-**Line Noise Components**:
-
-- **Spatial pattern**: Diffuse or specific to noisy channels
-- **Frequency**: Strong peak at 50 or 60 Hz and harmonics
-
-**Muscle Components**:
-
-- **Spatial pattern**: Temporal or frontal regions
-- **Frequency**: High frequency (>20 Hz)
-- **Time course**: Brief bursts
-
-**Brain Components**:
-
-- **Alpha rhythm**: Posterior, ~10 Hz, eyes-closed modulation
-- **Mu rhythm**: Central, ~10 Hz, motor-related
-- **Task-related**: Modulated by experimental conditions
-
-## Algorithms
-
-**Infomax** (default):
-
-- Fast and robust
-- Optimized for super-gaussian sources (most artifacts)
-- Good general-purpose choice
-
-**Infomax Extended**:
-
-- Handles both super- and sub-gaussian sources
-- Better for mixed artifact types
-- Slightly slower
-
-## Best Practices
-
-**Data requirements**:
-
-- **Channels**: ≥30 recommended (more data = better separation
-)
-- **Duration**: Several minutes minimum
-- **Preprocessing**: High-pass filter ≥1 Hz to remove slow drifts, remove extreme artifacts
-
-**Component selection**:
-
-- Use automated identification as starting point
-- Visually inspect topographies and activations
-- When in doubt, err on side of caution (don't remove)
-- Document which components were removed
-
-**Validation**:
-
-- Compare before/after data quality
-- Check that brain components preserved
-- Verify artifact reduction in problematic channels/trials
-
-## When to Use ICA
-
-**Recommended**:
-
-- Eye movement artifacts in visual tasks
-- Muscle artifacts in speech/motor tasks
-- Heartbeat artifacts in source localization
-- Isolating specific brain rhythms
-
-**Not recommended**:
-
-- Very small datasets (<30 channels, <1 minute)
-- Electrode bridging or poor contact (interpolate instead)
-- When simple rejection suffices (e.g., few contaminated trials)
-
-## Continuous vs. Epoched ICA
-
-**Continuous data**:
-
-- Use full dataset for decomposition
-
-**Epoched data**:
-
-- Can concatenate epochs for ICA
-
-Both approaches work - choose based on your workflow and data characteristics.
-
-## Workflow Summary
-
-This demo shows the complete ICA pipeline:
-
-## Prepare Data
-
-- Load and preprocess continuous data
-- Create EOG channels
-- Detect extreme values
-- Apply high-pass filter
-
-## Run ICA
-
-- Standard infomax on full dataset
-- Extended infomax on subset (20%)
-- Compare algorithms
-
-## Visualize Components
-
-- Topographic maps of components
-- Component activations over time
-- Frequency spectra
-- Interactive databrowser
-
-## Identify Artifacts
-
-- Automated identification (all types)
-- Individual identification methods
-- Plot component features
-
-## Remove and Validate
-
-- Remove identified artifact components
-- Reconstruct to verify correctness
-- Compare original vs. cleaned data
-
-## Apply to Epochs
-
-- Run ICA on epoched data
-- Same identification and removal workflow
-- Validate removal quality
+Avoid ICA on very short or low-density recordings (<30 channels or <1 minute). Use spatial interpolation for bridged or poor-contact electrodes, and simple trial rejection when only a small fraction of epochs is contaminated.
 
 
 ## Code Examples

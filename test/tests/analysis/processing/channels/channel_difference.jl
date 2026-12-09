@@ -94,10 +94,8 @@ using EegFun
     dat = EegFun._create_test_continuous_data(n = 100)
     EegFun.channel_difference!(dat)
     @test :diff ∈ propertynames(dat.data)
-    # should be very close to zero
     @test all(isapprox.(dat.data.diff, 0.0; atol = 1e-6))
 
-    # Test with ErpData
     erp = EegFun._create_test_erp_data(participant = 1, condition = 1, n_channels = 3)
     EegFun.channel_difference!(
         erp;
@@ -108,7 +106,6 @@ using EegFun
     @test :Ch1_minus_Ch2 ∈ propertynames(erp.data)
     @test all(erp.data.Ch1_minus_Ch2 .== (erp.data.Ch1 .- erp.data.Ch2))
 
-    # Test warning for overwriting existing channel
     dat = EegFun._create_test_continuous_data(n = 100)
     dat.data[!, :existing_channel] = ones(nrow(dat.data))
     original_value = copy(dat.data.existing_channel)
@@ -119,13 +116,10 @@ using EegFun
         channel_selection2 = EegFun.channels([:Ch2]),
         channel_out = :existing_channel,
     )
-    # Should overwrite with difference
     @test all(dat.data.existing_channel .== (dat.data.Ch1 .- dat.data.Ch2))
     @test dat.data.existing_channel != original_value
 
-    # Test calculate_eog_channels! with EogConfig
     dat = EegFun._create_test_continuous_data(n = 100)
-    # Add channels that will be used for EOG
     dat.data[!, :Fp1] = dat.data.Ch1 .+ 0.1
     dat.data[!, :Fp2] = dat.data.Ch2 .+ 0.1
     dat.data[!, :IO1] = dat.data.Ch3 .+ 0.2
@@ -133,7 +127,6 @@ using EegFun
     dat.data[!, :F9] = dat.data.Ch2 .+ 0.3
     dat.data[!, :F10] = dat.data.Ch3 .+ 0.3
 
-    # Update layout to include new channels
     layout_df = DataFrame(label = [:Ch1, :Ch2, :Ch3, :Fp1, :Fp2, :IO1, :IO2, :F9, :F10], inc = zeros(9), azi = zeros(9))
     dat.layout = EegFun.Layout(layout_df, nothing, nothing, nothing)
 
@@ -154,7 +147,6 @@ using EegFun
     # hEOG should be F9 - F10
     @test all(isapprox.(dat.data.hEOG, dat.data.F9 .- dat.data.F10; atol = 1e-10))
 
-    # Test calculate_eog_channels! with Dict
     dat = EegFun._create_test_continuous_data(n = 100)
     dat.data[!, :Fp1] = dat.data.Ch1 .+ 0.1
     dat.data[!, :Fp2] = dat.data.Ch2 .+ 0.1
@@ -178,7 +170,6 @@ using EegFun
     @test :vEOG ∈ propertynames(dat.data)
     @test :hEOG ∈ propertynames(dat.data)
 
-    # Test calculate_eog_channels! with EpochData
     epochs = EegFun._create_test_epoch_data(n = 100, n_epochs = 3)
     for epoch_df in epochs.data
         epoch_df[!, :Fp1] = epoch_df.Ch1 .+ 0.1
@@ -201,13 +192,11 @@ using EegFun
 
     @test :vEOG ∈ propertynames(epochs.data[1])
     @test :hEOG ∈ propertynames(epochs.data[1])
-    # Check that each epoch has the channels
     for epoch_df in epochs.data
         @test :vEOG ∈ propertynames(epoch_df)
         @test :hEOG ∈ propertynames(epoch_df)
     end
 
-    # Test detect_eog_onsets! with EogConfig
     dat = EegFun._create_test_continuous_data(n = 1000, fs = 1000)
     # Create signal with large jumps (not just large amplitude) for EOG detection
     # detect_eog_onsets! looks for differences/jumps, so create step changes
@@ -236,11 +225,9 @@ using EegFun
 
     @test :is_vEOG ∈ propertynames(dat.data)
     @test :is_hEOG ∈ propertynames(dat.data)
-    # Should detect some EOG onsets given the large jumps
     @test sum(dat.data.is_vEOG) > 0
     @test sum(dat.data.is_hEOG) > 0
 
-    # Test with multiple channels in first group, single in second
     dat = EegFun._create_test_continuous_data(n = 100)
     EegFun.channel_difference!(
         dat;
@@ -251,7 +238,6 @@ using EegFun
     expected_multi_single = ((dat.data.Ch1 .+ dat.data.Ch2 .+ dat.data.Ch3) ./ 3) .- dat.data.Ch1
     @test all(isapprox.(dat.data.multi_single_diff, expected_multi_single; atol = 1e-10))
 
-    # Non-mutating version with EpochData
     epochs = EegFun._create_test_epoch_data(n = 100, n_epochs = 2)
     epochs_result = EegFun.channel_difference(
         epochs;
@@ -263,21 +249,18 @@ using EegFun
     @test :diff_result ∈ propertynames(epochs_result.data[1])
     @test :diff_result ∉ propertynames(epochs.data[1])  # Original unchanged
 
-    # Non-mutating version with ErpData
     erp = EegFun._create_test_erp_data(participant = 1, condition = 1, n_channels = 3)
     erp_result = EegFun.channel_difference(erp; channel_selection1 = EegFun.channels([:Ch1]), channel_selection2 = EegFun.channels([:Ch2]))
     @test erp_result !== erp
     @test :diff ∈ propertynames(erp_result.data)
     @test :diff ∉ propertynames(erp.data)  # Original unchanged
 
-    # Test that metadata columns are not included in difference calculation
     dat = EegFun._create_test_continuous_data(n = 100)
     original_time = copy(dat.data.time)
     original_sample = copy(dat.data.sample)
 
     EegFun.channel_difference!(dat)
 
-    # Metadata should be unchanged
     @test dat.data.time == original_time
     @test dat.data.sample == original_sample
 
@@ -295,7 +278,6 @@ end
             channel_out = :diff_12,
         )
 
-        # Should have :diff_12 in both power and phase
         @test hasproperty(tf.data_power, :diff_12)
         @test hasproperty(tf.data_phase, :diff_12)
 
@@ -327,10 +309,8 @@ end
             channel_out = :test_diff,
         )
 
-        # Original should not be modified
         @test !hasproperty(tf.data_power, :test_diff)
 
-        # Result should have the diff column
         @test hasproperty(result.data_power, :test_diff)
         @test hasproperty(result.data_phase, :test_diff)
     end
@@ -349,7 +329,6 @@ end
         @test all(hasproperty(r.data_power, :diff) for r in results)
         @test all(hasproperty(r.data_phase, :diff) for r in results)
 
-        # Originals untouched
         @test !hasproperty(tfs[1].data_power, :diff)
     end
 
@@ -363,10 +342,8 @@ end
             channel_out = :sync_test,
         )
 
-        # Same number of rows
         @test nrow(tf.data_power) == nrow(tf.data_phase)
 
-        # Same columns
         @test propertynames(tf.data_power) == propertynames(tf.data_phase)
     end
 
@@ -384,7 +361,6 @@ end
         @test :diff12 ∈ propertynames(vec_dat[1].data)
         @test :diff12 ∈ propertynames(vec_dat[2].data)
 
-        # non-mutating
         orig1 = EegFun._create_test_continuous_data(n = 100)
         orig2 = EegFun._create_test_continuous_data(n = 100)
         vec_res = EegFun.channel_difference(
@@ -399,12 +375,10 @@ end
 
     @testset "String channel_out and ergonomic selectors" begin
         dat = EegFun._create_test_continuous_data(n = 200)
-        # Using String channel_out and Symbol / String selectors
         EegFun.channel_difference!(dat; channel_selection1 = :Ch1, channel_selection2 = "Ch2", channel_out = "Ch1_minus_Ch2_str")
         @test :Ch1_minus_Ch2_str ∈ propertynames(dat.data)
         @test all(dat.data.Ch1_minus_Ch2_str .== (dat.data.Ch1 .- dat.data.Ch2))
 
-        # TF channel difference with String channel_out
         tf = EegFun._create_test_tf_data()
         EegFun.channel_difference!(tf; channel_selection1 = :Ch1, channel_selection2 = [:Ch2], channel_out = "tf_diff_str")
         @test hasproperty(tf.data_power, :tf_diff_str)

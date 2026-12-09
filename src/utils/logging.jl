@@ -152,7 +152,8 @@ function _track_progress_async(f::Function, prog, counter::Base.Threads.Atomic{I
         stop_flag[] = true
         try
             wait(task)
-        catch
+        catch e
+            @debug "Progress watcher task exited with error" exception = e
         end
     end
 end

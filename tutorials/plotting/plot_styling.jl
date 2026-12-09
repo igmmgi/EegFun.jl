@@ -98,7 +98,7 @@ EegFun.plot_erp(
 )
 
 # ==============================================================================
-# 6. Real-world example: A Publication-Ready Plot
+# 6. Example: Custom Minimal Theme
 # ==============================================================================
 
 # Combining a clean, minimal theme with specific kwargs to make a nice figure

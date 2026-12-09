@@ -8,22 +8,17 @@ using LinearAlgebra
 using EegFun
 
 @testset "ica" begin
-
-    # Helper: create synthetic continuous data with EOG and masks
     function create_synthetic_continuous(; n::Int = 2000, fs::Int = 500, nch::Int = 5)
         Random.seed!(1234)
         t = collect(0:(n-1)) ./ fs
-        # Base sources
         s1 = sin.(2π .* 8 .* t)
         s2 = 0.7 .* sin.(2π .* 12 .* t .+ 0.3)
         s3 = randn(n)
         s4 = 0.2 .* sin.(2π .* 50 .* t)  # line frequency present
         s5 = 0.5 .* randn(n)
         S = hcat(s1, s2, s3, s4, s5)
-        # Mixing
         mixing = randn(nch, size(S, 2))
         X = S * mixing'  # n x nch
-        # Channels
         cols = Dict{Symbol,Vector{Float64}}()
         for i = 1:nch
             cols[Symbol("ch", i)] = X[:, i]
@@ -37,7 +32,6 @@ using EegFun
         end
         df[!, :vEOG] = vEOG
         df[!, :hEOG] = hEOG
-        # Keep mask: first half only
         df[!, :keepmask] = [i <= n ÷ 2 for i = 1:n]
         layout =
             EegFun.Layout(DataFrame(label = Symbol.(collect(keys(cols))), inc = zeros(nch), azi = zeros(nch)), nothing, nothing, nothing)
@@ -53,7 +47,6 @@ using EegFun
         @test length(ica_res.ica_label) == size(ica_res.unmixing, 1)
         @test isapprox(sum(ica_res.variance), 1.0; atol = 1e-6)
 
-        # Custom number of components
         ica_res2 = EegFun.run_ica(dat; n_components = 3)
         @test size(ica_res2.unmixing, 1) == 3
         # n_components larger than rank -> clamped to effective rank (5 for full-rank data)
@@ -83,11 +76,8 @@ using EegFun
         ica_res3 = EegFun.run_ica(dat; channel_selection = EegFun.channels([:ch1, :ch2, :ch3]))
         @test size(ica_res3.unmixing, 1) == 3
 
-        # Sample selection subset
         ica_res4 = EegFun.run_ica(dat; sample_selection = EegFun.samples(:keepmask))
         @test ica_res4 isa EegFun.InfoIca
-
-        # Preprocessing should be external; run_ica has no filter flags
 
         # Include extra channels (vEOG, hEOG) in ICA (7 independent channels -> rank 7)
         nch = EegFun.n_channels(dat)
@@ -95,9 +85,7 @@ using EegFun
         ica_extra = EegFun.run_ica(dat; include_extra = true, channel_selection = EegFun.channels(sel))
         @test size(ica_extra.unmixing, 1) == (nch + 2)
 
-        # Error when no channels selected
         @test_throws Any EegFun.run_ica(dat; channel_selection = EegFun.channels(Symbol[]))
-        # Error when no samples selected
         @test_throws Any EegFun.run_ica(dat; sample_selection = x -> falses(nrow(x)))
 
     end
@@ -117,15 +105,12 @@ using EegFun
     @testset "remove and restore components" begin
         dat = create_synthetic_continuous()
         ica_res = EegFun.run_ica(dat; n_components = 3)
-        # Non-mutating removal
         cleaned_df, ica_updated = EegFun.subtract_ica_components(dat.data, ica_res; component_selection = EegFun.components([1]))
         @test !isempty(ica_updated.removed_activations)
         @test cleaned_df isa DataFrame
-        # Restore non-mutating
         restored_df, ica_restored = EegFun.add_ica_components(cleaned_df, ica_updated; component_selection = EegFun.components([1]))
         @test isempty(ica_restored.removed_activations)
 
-        # Mutating on ContinuousData
         dat2 = copy(dat)
         ica2 = copy(ica_res)
         EegFun.subtract_ica_components!(dat2, ica2; component_selection = EegFun.components([1, 2]))
@@ -266,7 +251,6 @@ using EegFun
         @test empty_eog == Dict(:vEOG => Int[], :hEOG => Int[])
         @test nrow(empty_eog_df) == 0
 
-        # ECG components
         ecg_vec, ecg_df = EegFun.identify_ecg_components(dat, ica_res)
         @test ecg_vec isa Vector{Int}
         @test ecg_df isa DataFrame
@@ -278,13 +262,11 @@ using EegFun
         ecg_vec0, ecg_df0 = EegFun.identify_ecg_components(dat, ica_res; sample_selection = x -> falses(EegFun.n_samples(x)))
         @test isempty(ecg_vec0) && nrow(ecg_df0) == 0
 
-        # Spatial kurtosis components
         sk_vec, sk_df = EegFun.identify_spatial_kurtosis_components(ica_res)
         @test sk_vec isa Vector{Int}
         @test sk_df isa DataFrame
         @test all(c in propertynames(sk_df) for c in [:Component, :spatial_kurtosis, :z_spatial_kurtosis])
 
-        # Line noise components
         ln_vec, ln_df = EegFun.identify_line_noise_components(dat, ica_res)
         @test ln_vec isa Vector{Int}
         @test ln_df isa DataFrame
@@ -314,7 +296,6 @@ using EegFun
         allc = EegFun.get_all_ica_components(artifacts)
         @test sort(allc) == sort([1, 2, 3, 4, 5, 6, 7])
 
-        # show single-line and MIME text/plain should not error
         io = IOBuffer()
         show(io, artifacts)
         @test startswith(String(take!(io)), "ArtifactComponents(")
@@ -495,7 +476,6 @@ using EegFun
         orig_ep1_ch1 = copy(ep1.data[1].ch1)
         orig_ep2_ch1 = copy(ep2.data[1].ch1)
 
-        # Non-mutating Vector{EpochData}
         cleaned_eps, ica_after_sub = EegFun.subtract_ica_components([ep1, ep2], ica_multi; component_selection = EegFun.components([1]))
         @test cleaned_eps[1].data[1].ch1 ≈ zeros(40) atol = 1e-10
         @test cleaned_eps[2].data[1].ch1 ≈ zeros(40) atol = 1e-10
@@ -504,7 +484,6 @@ using EegFun
         @test restored_eps[1].data[1].ch1 ≈ orig_ep1_ch1 atol = 1e-10
         @test restored_eps[2].data[1].ch1 ≈ orig_ep2_ch1 atol = 1e-10
 
-        # Mutating Vector{EpochData}
         vec_mut_ep = [copy(ep1), copy(ep2)]
         EegFun.subtract_ica_components!(vec_mut_ep, ica_multi; component_selection = EegFun.components([1]))
         @test all(d.analysis_info.n_ica_components_removed == 1 for d in vec_mut_ep)

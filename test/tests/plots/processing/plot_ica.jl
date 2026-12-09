@@ -5,11 +5,9 @@ using CairoMakie
 using EegFun
 
 @testset "plot_ica" begin
-    # Needs a real setup with ICA components
     dat = EegFun._create_test_continuous_data(n = 1000, n_channels = 4)
     dat.layout = EegFun._create_test_layout(n_channels = 4)
 
-    # Run mock ICA (since real ICA takes a while, we test what we can)
     ica_res = EegFun.run_ica(dat)
 
     @testset "plot_ica_component_activation" begin

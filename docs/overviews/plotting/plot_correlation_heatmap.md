@@ -1,116 +1,36 @@
-This demo demonstrates how to compute and visualize channel correlation matrices for quality control and artifact detection.
+Channel-to-channel Pearson correlation heatmaps and sensor-layout overlays diagnose bad electrodes, salt-bridge artifacts, reference effects, and EOG spread across the scalp.
 
-### What is a Correlation Matrix?
+## Computing and Plotting Correlations
 
-A correlation matrix shows the Pearson correlation coefficient between all channel pairs:
-
-- **Values range from -1 to +1**
-- **High positive correlation** (near +1): Channels move together
-- **Low correlation** (near 0): Channels are independent
-- **Negative correlation** (near -1): Channels move in opposite directions
-
-### Why Use Correlation Matrices?
-
-**Quality Control**:
-
-- **Identify bad channels**: Low correlation with all neighbors
-- **Detect bridging**: Unexpectedly high correlation between channels
-- **Assess reference choice**: Impact on spatial correlation structure
-
-### Visualization Types
-
-**Full Correlation Heatmap**:
-
-Shows all channel-to-channel correlations as a matrix where:
-
-- **Diagonal**: Always 1.0 (channel correlated with itself)
-- **Off-diagonal**: Correlation between channel pairs
-- **Color scale**: Red (high correlation) to blue (low correlation)
-
-**Dual Selection Heatmap**:
-
-Correlates two different channel sets:
-
-- **Rows**: One set of channels (e.g., all EEG channels)
-- **Columns**: Another set (e.g., EOG channels)
-
-**Layout Overlay**:
-
-Displays channel-to-channel correlations directly on the 2D sensor layout:
-
-- Select a reference channel
-- See its correlation with all other channels as colored dots
-- **Use case**: Quick visual inspection of spatial correlation patterns
-
-### Expected Patterns
-
-**Healthy Data**:
-
-- **High correlation with neighbors** (~0.7-0.9): Nearby channels capture similar signals
-- **Decreasing correlation with distance**: Far channels less correlated
-- **Symmetric matrix**: Correlation(A,B) = Correlation(B,A)
-
-**Problematic Patterns**:
-
-**Single bad channel**:
-
-- Low correlation (<0.3) with all neighbors
-- Stands out as a blue row/column in heatmap
-- **Solution**: Interpolate or exclude
-
-**Bridged channels**:
-
-- Abnormally v. high correlation (>0.99) between adjacent channels
-- Indicates electrical connection between electrodes
-- **Solution**: Usually, more careful setup is required to avoid this
-
-**EOG contamination**:
-
-- High correlation between frontal channels and EOG
-- Expected for Fp1/Fp2 (near eyes)
-- **Solution**: Use ICA for removal if excessive
-
-### Common Use Cases
-
-**1. Post-Acquisition Quality Check**:
+Compute the full channel-by-channel correlation matrix and inspect it as a symmetric heatmap (diagonal = 1.0, off-diagonals colored from low to high correlation):
 
 ```julia
 cm = EegFun.correlation_matrix(dat)
 EegFun.plot_correlation_heatmap(cm)
 ```
 
-Quick overview to identify problematic channels
-
-**2. Targeted Channel Inspection**:
+Restrict the matrix to a specific electrode subset:
 
 ```julia
 cm = EegFun.correlation_matrix(dat, channel_selection = EegFun.channels([:Fp1, :Fp2, :C3, :C4]))
 ```
 
-Focus on specific regions or suspected bad channels
-
-**3. EOG Artifact Assessment**:
+To assess eye-movement contamination across the scalp, correlate two separate channel sets (rows = EEG channels, columns = EOG channels):
 
 ```julia
 cm = EegFun.correlation_matrix_dual_selection(
     dat,
-    channel_selection1 = EegFun.channels(),  # All EEG
-    channel_selection2 = EegFun.channels([:vEOG, :hEOG])  # EOG
+    channel_selection1 = EegFun.channels(),              # All EEG
+    channel_selection2 = EegFun.channels([:vEOG, :hEOG]) # EOG
 )
 ```
 
-Identify which channels are affected by eye movements
+Correlations can also be overlaid directly on the 2D sensor layout relative to a selected reference electrode, showing spatial falloff across the scalp.
 
+## Interpreting Spatial Patterns
 
-### Workflow Summary
+In clean recordings, adjacent electrodes correlate strongly (~0.7–0.9) due to volume conduction, with correlation decreasing smoothly with distance. Departures indicate specific issues:
 
-This demo shows:
-
-1. **Compute full correlation matrix** for all channels
-2. **Visualize as heatmap** for overview
-3. **Compute subset** targeting specific channels
-4. **Create EOG channels** for artifact assessment
-5. **Dual selection correlation** to identify EOG-contaminated channels
-6. **Layout overlay** for spatial visualization
-
-The correlation matrix is a powerful diagnostic tool for both quality control and understanding spatial relationships in your data!
+- **Low correlation across all neighbors (<0.3)**: appears as a distinct low-correlation row and column; indicates a noisy or loose channel to interpolate or exclude.
+- **Near-perfect correlation between adjacent electrodes (>0.99)**: indicates electrical bridging (e.g., excess gel connecting neighboring sensors), which generally requires attention during electrode setup.
+- **High EEG–EOG correlation**: expected at frontal poles (`Fp1`, `Fp2`), and helpful for checking whether ocular activity propagates further posteriorly before applying ICA.

@@ -1,43 +1,19 @@
 # Jackknife Average
 
-This demo shows how to create jackknife (leave-one-out) averages for robust statistical testing of ERP latency measures.
+Jackknife averaging builds `N` leave-one-out grand averages from `N` participants (each omitting one participant), giving smooth waveforms suitable for onset and peak latency estimation when single-participant ERPs are too noisy.
 
-## What is Jackknife Averaging?
-
-The jackknife technique creates N grand averages from N participants, where each average excludes one participant. This produces smoother waveforms with clearly defined peaks, enabling reliable measurement of onset or peak latencies that would be noisy in individual-participant data.
-
-## Why Use It?
-
-Standard ERP peak latency measures are unreliable in noisy single-participant waveforms. The jackknife method:
-
-- Produces cleaner waveforms by averaging many participants
-- Enables latency measurement on smooth grand-average-like waveforms
-- Requires a simple correction to the t-statistic: t_corrected = t / (n − 1)
-
-## Key Functions
+## Functions and Statistical Adjustment
 
 | Function | Purpose |
 | --- | --- |
-| `jackknife_average(erps)` | Single-condition jackknife from a vector of ERPs |
-| `jackknife_average(file_pattern)` | Batch jackknife across participant files |
+| `jackknife_average(erps)` | Single-condition leave-one-out averages from a vector of participant ERPs |
+| `jackknife_average(file_pattern)` | Batch leave-one-out averaging across participant files on disk |
+
+Because each subsample shares `N - 1` participants, variance across jackknife waveforms is compressed and test statistics must be rescaled accordingly: `t_corrected = t / (n − 1)`. A common sequence for motor latency testing is: compute LRP → jackknife average → measure onset latency → apply the `n - 1` correction to the t-test.
 
 ## Reference
 
 Miller, Patterson, & Ulrich (1998). Jackknife-based method for measuring LRP onset latency differences. *Psychophysiology*, 35, 99–115.
-
-## Workflow Summary
-
-## Single-Condition Jackknife
-
-- Create leave-one-out averages from a vector of participant ERPs
-
-## Batch Processing
-
-- Process all participant files and save jackknife averages
-
-## Typical Pipeline
-
-- Calculate LRP → Jackknife average → Measure onset latency → Apply correction to t-test
 
 
 ## Code Examples

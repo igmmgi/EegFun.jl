@@ -127,7 +127,6 @@ using EegFun
             c_emp = load_toml_str("empty", "# empty\n")
             @test (c_emp["preprocess"]["epoch_start"], c_emp["preprocess"]["epoch_end"]) == (-1, 1)
 
-            # Error cases
             @test_throws Exception EegFun.read_config(joinpath(test_dir, "missing_nope.toml"))
             for (i, bad_toml) in enumerate((
                 "[section\nkey = value\n",

@@ -9,7 +9,7 @@
 
 <img src="images/readme/EegFunLogo.png" alt="EegFun Logo" width="150"/>
 
-A Julia package for EEG/ERP data analysis and visualization. Currently under active development.
+A Julia package for EEG/ERP data analysis, visualization, and psychophysiology teaching. Currently under active development.
 
 ## Documentation
 
@@ -60,6 +60,7 @@ Pkg.add(url="https://github.com/igmmgi/EegFun.jl")
 - **EEG/ERP Interactive Plots (via Makie.jl)**
 - **Time-Frequency Analysis**
 - **Raw data to full ERP batch preprocessing pipelines**
+- **Interactive psychophysiology & signal-processing teaching demos (EEG, EOG, EMG, ECG, EDA)**
 
 ## Showcase
 

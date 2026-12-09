@@ -1,6 +1,6 @@
-This demo showcases the interactive widget controls, time scrubbers, and keyboard-driven control panels built into EegFun's core plotting viewers when using `GLMakie`.
+Interactive controls, time scrubbers, and keyboard-driven panels built into EegFun's core `GLMakie` plotting viewers.
 
-### Included Interactive Modes
+## Interactive Modes
 
 | Viewer / Mode | Interactive Controls |
 | --- | --- |
@@ -8,5 +8,5 @@ This demo showcases the interactive widget controls, time scrubbers, and keyboar
 | `plot_topography_3d(...; scrubber = true)` | Rotatable 3D scalp mesh with synchronized real-time playback scrubber |
 | `plot_channel_spectrum` | Live `X-Axis` (`Linear` / `Log10`) and `Y-Axis` (`Linear` / `Log10` / `dB`) dropdown menus |
 | `plot_trigger_timing` | Dual sliders for scrolling through recording time and resizing the visible window |
-| `plot_erp` / `plot_epochs` | Press `c` for live Baseline & Condition Control Panel, `l` to toggle legends, `s` for Save Figure dialog, `i` for help, or drag-select + right-click to launch topographic popups |
+| `plot_erp` / `plot_epochs` | Press `c` for live Baseline & Condition Control Panel, `l` to toggle legends, `s` for Save Figure dialog, `i` for help, or drag-select and right-click to launch topographic popups |
 

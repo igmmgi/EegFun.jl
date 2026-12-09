@@ -16,7 +16,7 @@ Relative paths in the TOML file are resolved relative to the config file's direc
 
 ## TOML Configuration
 
-A pipeline config must specify **input files**, **output settings**, and **preprocessing parameters**. You only need to include values that differ from the defaults — EegFun merges your config with `src/config/default.toml`.
+A pipeline config must specify **input files**, **output settings**, and **preprocessing parameters**. You only need to include values that differ from the defaults; EegFun merges your config with `src/config/default.toml`.
 
 ### Minimal Example
 
@@ -84,49 +84,49 @@ max_interval = 1.5
 
 ## Processing Lifecycle
 
-### Phase 1 — Setup
+### Phase 1: Setup
 
 - Loads and validates the TOML configuration
 - Reads the electrode layout and computes spatial neighbors
 - Discovers raw data files matching the file pattern
 - Parses epoch condition definitions
 
-### Phase 2 — Continuous Processing (per file)
+### Phase 2: Continuous Processing (per file)
 
-- **Rereferencing** — standardises electrode voltages (e.g. average reference)
-- **Filtering** — high-pass to remove drift, optional low-pass
-- **Artifact detection** — marks extreme values and identifies bad channels via channel joint probability and z-score variance
-- **ICA** — optionally runs ICA on a separately filtered copy of the data, identifies artifact components (eye blinks, muscle, line noise), and removes them from the original
-- **Channel repair** — interpolates bad scalp channels using neighbor weights
+- **Rereferencing**: standardises electrode voltages (e.g. average reference)
+- **Filtering**: high-pass to remove drift, optional low-pass
+- **Artifact detection**: marks extreme values and identifies bad channels via channel joint probability and z-score variance
+- **ICA**: optionally runs ICA on a separately filtered copy of the data, identifies artifact components (eye blinks, muscle, line noise), and removes them from the original
+- **Channel repair**: interpolates bad scalp channels using neighbor weights
 
-### Phase 3 — Epoching and Cleanup
+### Phase 3: Epoching and Cleanup
 
-- **Epoch extraction** — cuts the continuous data around triggers
-- **Baseline correction** — subtracts the pre-stimulus mean
-- **Per-epoch artifact detection** — flags epochs exceeding amplitude thresholds
-- **Per-epoch repair** — interpolates channels that are only bad in specific epochs
-- **Epoch rejection** — removes epochs that cannot be repaired
+- **Epoch extraction**: cuts the continuous data around triggers
+- **Baseline correction**: subtracts the pre-stimulus mean
+- **Per-epoch artifact detection**: flags epochs exceeding amplitude thresholds
+- **Per-epoch repair**: interpolates channels that are only bad in specific epochs
+- **Epoch rejection**: removes epochs that cannot be repaired
 
-### Phase 4 — Cohort Consolidation
+### Phase 4: Cohort Consolidation
 
 After all files are processed:
 
-- **Epoch count summary** — how many trials survived per participant and condition
-- **Channel reliability** — which electrodes were frequently repaired
-- **ICA statistics** — average components removed per participant
+- **Epoch count summary**: how many trials survived per participant and condition
+- **Channel reliability**: which electrodes were frequently repaired
+- **ICA statistics**: average components removed per participant
 
 ## Logging and Error Isolation
 
-Comprehensive logging ensures that all information regarding the preprocessing steps can be easily retrieved. 
+Each run writes structured log files so preprocessing decisions can be reviewed after the fact.
 
 If a single file fails (corrupt data, missing triggers, etc.), the pipeline logs the error and continues with the remaining files. As part of the output, you receive:
 
 - A **study-level log** summarising the entire cohort run, including aggregate statistics.
-- **Per-file logs** detailing every warning, decision, and step taken for an individual participant. This includes critical metrics such as:
+- **Per-file logs** detailing every warning, decision, and step taken for an individual participant, including:
   - The number and percentage of trials removed/remaining per condition.
   - The number of ICA components identified and removed.
   - Channels that were repaired or interpolated.
-- **Traceability** — output files record the exact pipeline version and configuration used to ensure reproducibility.
+- **Traceability**: output files record the pipeline version and configuration used.
 
 ## Output Files
 
@@ -193,10 +193,10 @@ EegFun.subset_bad_data("preprocessed_files", 70.0)
 
 The pipeline follows a **pragmatic, minimal-intervention** approach to preprocessing. While guided by the principle that excessive cleaning can distort the signal (Delorme, 2023), our approach sits slightly above "EEG is better left alone." We actively remove clear artifacts and by default use ICA to remove standard artifact components. Rather than applying an exhaustive sequence of transformations, the pipeline focuses on:
 
-- **Filtering conservatively** — a gentle high-pass to remove drift, with optional low-pass
-- **Using ICA primarily for clear EOG artifacts** — eye blinks and saccades are the main targets for component removal, rather than attempting to classify and remove every possible source of noise
-- **Repairing rather than rejecting** where possible — interpolating isolated bad channels preserves trial counts
-- **Rejecting only clearly contaminated epochs** — using statistical thresholds rather than overly aggressive criteria
+- **Filtering conservatively**: a gentle high-pass to remove drift, with optional low-pass
+- **Using ICA primarily for clear EOG artifacts**: eye blinks and saccades are the main targets for component removal, rather than attempting to classify and remove every possible source of noise
+- **Repairing rather than rejecting where possible**: interpolating isolated bad channels preserves trial counts
+- **Rejecting only clearly contaminated epochs**: using statistical thresholds rather than overly aggressive criteria
 
 Several processing steps draw on the statistical thresholding approach described in FASTER (Nolan, Whelan, & Reilly, 2010), and the practical workflow has been influenced by Dudschig, Mackenzie, Strozyk, Kaup, & Leuthold (2016).
 
@@ -208,7 +208,7 @@ Several processing steps draw on the statistical thresholding approach described
 
 ## Next Steps
 
-- **Understanding each step** — [Manual Preprocessing](manual-preprocessing.md) explains the rationale behind every pipeline stage
-- **Artifact detection options** — [Artifact Handling](artifact-handling.md) for interactive review and fine-grained control
-- **Epoch condition syntax** — [Epoch Selection](epoch-selection.md) for trigger patterns and TOML condition files
-- **Selection predicates** — [Selection Patterns](selection-patterns.md) for channel, sample, and time filters used in config and scripts
+- [Manual Preprocessing](manual-preprocessing.md): rationale behind each pipeline stage
+- [Artifact Handling](artifact-handling.md): interactive review and fine-grained artifact control
+- [Epoch Selection](epoch-selection.md): trigger patterns and TOML condition files
+- [Selection Patterns](selection-patterns.md): channel, sample, and time filters used in config and scripts

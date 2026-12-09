@@ -8,23 +8,19 @@ using DataFrames
 @testset "Subsetting functions" begin
 
     @testset "subset with interval_selection" begin
-        # Create test ERP data
         erp = EegFun._create_test_erp_data()
 
-        # Test interval_selection with tuple
         @testset "Tuple interval" begin
             result = EegFun.subset(erp, interval_selection = (0.1, 0.3))
             @test nrow(result.data) < nrow(erp.data)
             @test all(0.1 .<= result.data.time .<= 0.3)
         end
 
-        # Test interval_selection with nothing (all samples)
         @testset "Nothing interval (all samples)" begin
             result = EegFun.subset(erp, interval_selection = nothing)
             @test nrow(result.data) == nrow(erp.data)
         end
 
-        # Test interval_selection with Tuple
         @testset "Tuple" begin
             interval = (0.2, 0.4)
             result = EegFun.subset(erp, interval_selection = interval)
@@ -36,14 +32,12 @@ using DataFrames
     @testset "subset with sample_selection" begin
         erp = EegFun._create_test_erp_data()
 
-        # Test sample_selection with predicate function
         @testset "Predicate function" begin
             result = EegFun.subset(erp, sample_selection = x -> x.time .>= 0.2)
             @test nrow(result.data) < nrow(erp.data)
             @test all(result.data.time .>= 0.2)
         end
 
-        # Test sample_selection with samples() helper
         @testset "samples() helper with column" begin
             erp = EegFun._create_test_erp_data()
             # Use column-based filtering (samples() is for boolean predicates, not time)
@@ -56,17 +50,13 @@ using DataFrames
     @testset "Combining sample_selection and interval_selection" begin
         erp = EegFun._create_test_erp_data()
 
-        # Both should work together with AND logic
         @testset "Both parameters together" begin
-            # interval_selection: 0.1-0.5, sample_selection: >= 0.3
-            # Result should be intersection: 0.3-0.5
             result = EegFun.subset(erp, interval_selection = (0.1, 0.5), sample_selection = x -> x.time .>= 0.3)
             @test nrow(result.data) < nrow(erp.data)
             @test all(result.data.time .>= 0.3)
             @test all(result.data.time .<= 0.5)
         end
 
-        # Verify non-overlapping selections return empty
         @testset "Non-overlapping selections" begin
             result = EegFun.subset(erp, interval_selection = (0.1, 0.2), sample_selection = x -> x.time .>= 0.8)
             @test nrow(result.data) == 0
@@ -85,7 +75,6 @@ using DataFrames
         @testset "EpochData" begin
             epochs = EegFun._create_test_epoch_data()
 
-            # Test interval_selection
             @testset "Interval selection" begin
                 result = EegFun.subset(epochs, interval_selection = (0.1, 0.3))
                 @test result isa EegFun.EpochData
@@ -93,11 +82,9 @@ using DataFrames
                 @test all(df -> all(0.1 .<= df.time .<= 0.3), result.data)
             end
 
-            # Test channel selection with epochs
             @testset "Channel and interval selection" begin
                 result = EegFun.subset(epochs, channel_selection = EegFun.channels([:Ch1]), interval_selection = (0.0, 0.5))
                 @test result isa EegFun.EpochData
-                # Check only Ch1 remains in all epochs
                 for df in result.data
                     channel_cols = names(df)[occursin.(r"^Ch[0-9]+$", names(df))]
                     @test length(channel_cols) == 1
@@ -105,7 +92,6 @@ using DataFrames
                 end
             end
 
-            # Test combining both selections
             @testset "Combined selections" begin
                 result = EegFun.subset(epochs, interval_selection = (0.1, 0.8), sample_selection = x -> x.time .< 0.5)
                 @test result isa EegFun.EpochData
@@ -113,16 +99,12 @@ using DataFrames
             end
 
             @testset "Epoch selection" begin
-                # Index-based selection
                 result_idx = EegFun.subset(epochs, epoch_selection = EegFun.epochs([1]))
                 @test length(result_idx.data) == 1
 
-                # Predicate-based selection over DataFrames
-                # Suppose we want to only keep epochs that actually have rows
                 result_pred = EegFun.subset(epochs, epoch_selection = EegFun.epochs(df -> nrow(df) > 0))
                 @test length(result_pred.data) == length(epochs.data)
 
-                # Predicate that removes all
                 result_pred_empty = EegFun.subset(epochs, epoch_selection = EegFun.epochs(df -> nrow(df) > 100000))
                 @test length(result_pred_empty.data) == 0
             end
@@ -131,7 +113,6 @@ using DataFrames
         @testset "ContinuousData" begin
             continuous = EegFun._create_test_continuous_data()
 
-            # Test interval_selection
             @testset "Interval selection" begin
                 result = EegFun.subset(continuous, interval_selection = (1.0, 2.0))
                 @test result isa EegFun.ContinuousData
@@ -139,7 +120,6 @@ using DataFrames
                 @test all(1.0 .<= result.data.time .<= 2.0)
             end
 
-            # Test channel selection
             @testset "Channel selection" begin
                 result = EegFun.subset(continuous, channel_selection = EegFun.channels([:Ch1, :Ch2]))
                 @test result isa EegFun.ContinuousData
@@ -149,7 +129,6 @@ using DataFrames
                 @test "Ch2" in channel_cols
             end
 
-            # Test combining both selections
             @testset "Combined selections" begin
                 result = EegFun.subset(continuous, channel_selection = EegFun.channels([:Ch1]), interval_selection = (2.0, 4.0))
                 @test result isa EegFun.ContinuousData
@@ -158,7 +137,6 @@ using DataFrames
                 @test length(channel_cols) == 1
             end
 
-            # Test sample_selection with continuous data
             @testset "Sample selection predicate" begin
                 result = EegFun.subset(continuous, sample_selection = x -> x.time .>= 3.0)
                 @test result isa EegFun.ContinuousData
@@ -172,7 +150,6 @@ using DataFrames
             @testset "Channel selection" begin
                 result = EegFun.subset(tf, channel_selection = EegFun.channels([:Ch1]))
                 @test result isa EegFun.TimeFreqData
-                # Both power and phase should be subset
                 power_chs = names(result.data_power)[occursin.(r"^Ch[0-9]+$", names(result.data_power))]
                 phase_chs = names(result.data_phase)[occursin.(r"^Ch[0-9]+$", names(result.data_phase))]
                 @test length(power_chs) == 1
@@ -182,9 +159,7 @@ using DataFrames
 
             @testset "Power and phase consistency" begin
                 result = EegFun.subset(tf, channel_selection = EegFun.channels([:Ch1, :Ch2]))
-                # Same number of rows in both
                 @test nrow(result.data_power) == nrow(result.data_phase)
-                # Same columns in both
                 @test names(result.data_power) == names(result.data_phase)
             end
 
@@ -225,13 +200,11 @@ using DataFrames
         @testset "Channel and interval selection" begin
             result = EegFun.subset(erp, channel_selection = EegFun.channels([:Ch1, :Ch2]), interval_selection = (0.1, 0.3))
 
-            # Check channels
             channel_cols = names(result.data)[occursin.(r"^Ch[0-9]+$", names(result.data))]
             @test length(channel_cols) == 2
             @test "Ch1" in channel_cols
             @test "Ch2" in channel_cols
 
-            # Check time
             @test all(0.1 .<= result.data.time .<= 0.3)
         end
     end
@@ -240,7 +213,6 @@ using DataFrames
         erp = EegFun._create_test_erp_data()
 
         @testset "Empty interval" begin
-            # Interval outside data range
             result = EegFun.subset(erp, interval_selection = (10.0, 20.0))
             @test nrow(result.data) == 0
         end
@@ -381,13 +353,11 @@ using DataFrames
         end
 
         @testset "Selector function helpers with ranges and variadic arguments" begin
-            # channels
             fn_ch_range = EegFun.channels(1:2)
             @test fn_ch_range([10, 20, 30]) == [true, true, false]
             fn_ch_vec_range = EegFun.channels([1:1, 3:3])
             @test fn_ch_vec_range([10, 20, 30]) == [true, false, true]
 
-            # participants
             fn_p_all = EegFun.participants()
             @test fn_p_all([1, 2, 3]) == [true, true, true]
             fn_p_range = EegFun.participants(1:2)
@@ -397,7 +367,6 @@ using DataFrames
             fn_p_var = EegFun.participants(1, 3)
             @test fn_p_var([1, 2, 3]) == [true, false, true]
 
-            # conditions
             fn_c_all = EegFun.conditions()
             @test fn_c_all([10, 20, 30]) == [true, true, true]
             fn_c_range = EegFun.conditions(1:2)
@@ -407,7 +376,6 @@ using DataFrames
             fn_c_var = EegFun.conditions(1, 3)
             @test fn_c_var([10, 20, 30]) == [1, 3]
 
-            # _to_*_func with ranges
             @test EegFun._to_channel_func(1:2)([10, 20, 30]) == [true, true, false]
             @test EegFun._to_epoch_func(1:2)([10, 20, 30]) == [true, true, false]
             @test EegFun._to_condition_func(1:2)([10, 20, 30]) == [1, 2]

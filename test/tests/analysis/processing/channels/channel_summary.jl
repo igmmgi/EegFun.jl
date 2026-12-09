@@ -14,7 +14,6 @@ using CSV
         @testset "_channel_summary_impl core function" begin
             dat = EegFun._create_test_continuous_data()
 
-            # Test basic functionality
             result = EegFun._channel_summary_impl(dat.data, collect(1:50), [:Ch1, :Ch2])
 
             @test result isa DataFrame
@@ -27,18 +26,14 @@ using CSV
             @test :var in propertynames(result)
             @test :zvar in propertynames(result)
 
-            # Test column order
             @test propertynames(result)[1] == :channel
 
-            # Test range calculation
             @test all(result.range .≈ result.max .- result.min)
 
-            # Test variance calculation
             selected_data = dat.data[collect(1:50), [:Ch1, :Ch2]]
             expected_var = var.(eachcol(selected_data))
             @test result.var ≈ expected_var
 
-            # Test that channels are correctly identified
             @test Set(result.channel) == Set([:Ch1, :Ch2])
         end
 
@@ -56,18 +51,15 @@ using CSV
         @testset "_channel_summary_impl edge cases" begin
             dat = EegFun._create_test_continuous_data(n_channels = 4)
 
-            # Test single sample
             result = EegFun._channel_summary_impl(dat.data, [1], [:Ch1])
             @test nrow(result) == 1
             @test result.range[1] == 0.0  # min == max for single sample
             @test isnan(result.std[1]) || result.std[1] == 0.0  # std is NaN for single sample in Julia
 
-            # Test single channel
             result = EegFun._channel_summary_impl(dat.data, collect(1:10), [:Ch1])
             @test nrow(result) == 1
             @test result.channel[1] == :Ch1
 
-            # Test with constant signal (zero variance case)
             dat.data[!, :Ch4] .= 1.0
             result = EegFun._channel_summary_impl(dat.data, collect(1:50), [:Ch4])  # Ch4 is constant
             @test result.var[1] ≈ 0.0
@@ -77,31 +69,25 @@ using CSV
         @testset "channel_summary SingleDataFrameEeg" begin
             dat = EegFun._create_test_continuous_data(n_channels = 4)
 
-            # Test basic functionality with defaults
             result = EegFun.channel_summary(dat)
             @test result isa DataFrame
             @test nrow(result) == 4  # Four layout channels (Ch1, Ch2, Ch3, Ch4)
             @test :channel in propertynames(result)
 
-            # Test that all layout channels are included by default
             @test Set(result.channel) == Set([:Ch1, :Ch2, :Ch3, :Ch4])
 
-            # Test specific channel selection
             result_subset = EegFun.channel_summary(dat, channel_selection = EegFun.channels([:Ch1, :Ch2]))
             @test nrow(result_subset) == 2
             @test Set(result_subset.channel) == Set([:Ch1, :Ch2])
 
-            # Test sample selection (first half)
             n_samples = nrow(dat.data)
             result_samples = EegFun.channel_summary(dat, sample_selection = x -> 1:nrow(x) .<= div(nrow(x), 2))
             @test result_samples isa DataFrame
             @test nrow(result_samples) == 4
 
-            # Test include_meta and include_extra flags
             result_meta = EegFun.channel_summary(dat, include_meta = true)
             @test :time in result_meta.channel || :trigger in result_meta.channel  # Should include meta columns
 
-            # Test statistics are reasonable
             result = EegFun.channel_summary(dat)
             @test all(result.range .>= 0)  # Range should be non-negative
             @test all(result.var .>= 0)    # Variance should be non-negative
@@ -109,7 +95,6 @@ using CSV
         end
 
         @testset "channel_summary SingleDataFrameEeg input validation" begin
-            # Test empty data
             empty_df = DataFrame()
             layout = EegFun.Layout(DataFrame(label = Symbol[], inc = Float64[], azi = Float64[]), nothing, nothing, nothing)
             empty_dat = EegFun.ContinuousData("test_data", empty_df, layout, 100, EegFun.AnalysisInfo())
@@ -119,37 +104,30 @@ using CSV
         @testset "channel_summary MultiDataFrameEeg" begin
             epoch_dat = EegFun._create_test_epoch_data()
 
-            # Test basic functionality
             result = EegFun.channel_summary(epoch_dat)
             @test result isa DataFrame
             @test :epoch in propertynames(result)
             @test :channel in propertynames(result)
 
-            # Test that we have results for each epoch and channel
             n_epochs = EegFun.n_epochs(epoch_dat)
             n_channels = 3  # A, B, C
             @test nrow(result) == n_epochs * n_channels
 
-            # Test epoch numbers are preserved
             original_epoch_numbers = [df.epoch[1] for df in epoch_dat.data]
             result_epoch_numbers = unique(result.epoch)
             @test Set(result_epoch_numbers) == Set(original_epoch_numbers)
 
-            # Test channel selection works across epochs
             result_subset = EegFun.channel_summary(epoch_dat, channel_selection = EegFun.channels([:Ch1]))
             @test nrow(result_subset) == n_epochs  # One channel per epoch
             @test all(result_subset.channel .== :Ch1)
 
-            # Test that statistics vary across epochs (should be different)
             epochs_Ch1 = result[result.channel .== :Ch1, :]
             if nrow(epochs_Ch1) > 1
-                # Should have some variation across epochs (unless data is identical)
                 @test length(unique(epochs_Ch1.var)) > 1 || all(epochs_Ch1.var .== 0)
             end
         end
 
         @testset "channel_summary MultiDataFrameEeg input validation" begin
-            # Test empty epoch data
             empty_layout = EegFun.Layout(DataFrame(label = Symbol[], inc = Float64[], azi = Float64[]), nothing, nothing, nothing)
             empty_epochs = EegFun.EpochData("test_data", 1, "condition_1", DataFrame[], empty_layout, 100, EegFun.AnalysisInfo())
             @test_throws Exception EegFun.channel_summary(empty_epochs)
@@ -160,20 +138,17 @@ using CSV
             dat.data[!, :Ch4] .= 1.0
             result = EegFun.channel_summary(dat)
 
-            # Test that constant channel has zero variance
             constant_row = result[result.channel .== :Ch4, :]
             @test nrow(constant_row) == 1
             @test constant_row.var[1] ≈ 0.0 atol = 1e-10
             @test constant_row.std[1] ≈ 0.0 atol = 1e-10
             @test constant_row.range[1] ≈ 0.0 atol = 1e-10
 
-            # Test that varying channels have non-zero variance
             varying_rows = result[result.channel .!= :Ch4, :]
             @test all(varying_rows.var .> 0)
             @test all(varying_rows.std .> 0)
             @test all(varying_rows.range .> 0)
 
-            # Test z-scored variance properties
             if length(unique(result.var)) > 1  # If there's variance in variances
                 @test abs(mean(result.zvar)) < 1e-10  # Should be approximately zero mean
                 @test abs(std(result.zvar) - 1.0) < 1e-10  # Should have unit std
@@ -183,16 +158,13 @@ using CSV
         @testset "channel_summary consistency" begin
             dat = EegFun._create_test_continuous_data()
 
-            # Test that results are consistent between calls
             result1 = EegFun.channel_summary(dat)
             result2 = EegFun.channel_summary(dat)
             @test result1 == result2
 
-            # Test that subsetting gives expected results
             full_result = EegFun.channel_summary(dat)
             subset_result = EegFun.channel_summary(dat, channel_selection = EegFun.channels([:Ch1, :Ch2]))
 
-            # The subset should match the corresponding rows from the full result
             full_subset = full_result[in([:Ch1, :Ch2]).(full_result.channel), :]
             @test subset_result.channel == full_subset.channel
             @test subset_result.min ≈ full_subset.min
@@ -203,16 +175,13 @@ using CSV
         @testset "channel_summary integration with selection functions" begin
             dat = EegFun._create_test_continuous_data(n_channels = 4)
 
-            # Test with different selection functions
             result_all = EegFun.channel_summary(dat, channel_selection = EegFun.channels())
             @test nrow(result_all) == 4
 
-            # Test channel selection by name
             result_specific = EegFun.channel_summary(dat, channel_selection = EegFun.channels([:Ch1]))
             @test nrow(result_specific) == 1
             @test result_specific.channel[1] == :Ch1
 
-            # Test sample selection by range
             result_half = EegFun.channel_summary(dat, sample_selection = x -> 1:nrow(x) .<= div(nrow(x), 2))
             @test result_half isa DataFrame
             @test nrow(result_half) == 4  # Same number of channels
@@ -264,7 +233,6 @@ end # EegFun testset
                 @test std(g.zvar; corrected = false) ≈ 1.0 atol = 0.2
             end
 
-            # Custom output_file name
             cust_dir = joinpath(test_dir, "custom_out")
             EegFun.channel_summary("erps_unrejected"; input_dir = test_dir, output_dir = cust_dir, output_file = "my_custom_summary")
             @test isfile(joinpath(cust_dir, "my_custom_summary.csv")) && isfile(joinpath(cust_dir, "my_custom_summary.log"))

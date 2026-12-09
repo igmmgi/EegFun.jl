@@ -1,30 +1,28 @@
-# Simulate ERP — Signal Averaging Demo
+# Simulate ERP: Signal Averaging Demo
 
-Interactive ERP simulator for teaching how trial averaging extracts signals from noise.
+Interactive ERP simulator for teaching how trial averaging extracts time-locked brain responses from background EEG noise.
 
 ![Simulate ERP](../../../public/tutorials/simulate_erp.png)
 
-## What it shows
+## What It Shows
 
 | Element | Description |
 |---------|-------------|
-| Grey lines | Individual simulated EEG trials with realistic 1/f background noise |
-| Blue line | Trial-average ERP — clarifies as more trials are added |
+| Grey lines | Individual simulated EEG trials with 1/f background noise |
+| Blue line | Trial-average ERP, clarifying as more trials are added |
 | Components | Up to 5 independent ERP components, each shaped as a single cosine lobe (the central peak of a cosine wave, masked to ±π/2) to produce a smooth, bell-like waveform |
 
-**The core insight:** The signal-to-noise ratio of the ERP average scales with √N (where N is the number of trials). Doubling the number of trials improves SNR by ~41%; to *halve* the noise, you need 4× as many trials.
+**Core principle:** the signal-to-noise ratio (SNR) of the ERP average scales with √N, where N is the number of trials. Doubling the number of trials improves SNR by ~41%; halving the noise requires 4× as many trials.
 
-The background noise uses a realistic human EEG power spectrum (1/f structure), not white noise — so individual trials look like real EEG epochs rather than random static.
-
-This demo builds directly on [Signal Example 2](../signal_processing/signal_example_composition.md): the ERP waveform you see in the average is a real-world instance of multiple frequency components summing together, now embedded in realistic noise.
+The background noise uses a human-like 1/f EEG power spectrum rather than white noise, so individual trials resemble actual EEG epochs. This demo builds directly on [Signal Example 2](../signal_processing/signal_example_composition.md): the averaged ERP waveform sums multiple frequency components, now embedded in ongoing EEG noise.
 
 ## Things to Try
 
-- Start with 1 trial and a single active component — the ERP equals the single trial.
-- Add noise and increase trials to watch the ERP "emerge" from the background activity.
-- Activate a second component at a different latency to show how components superpose — and try setting one to a **negative amplitude** to model typical ERP polarities (N1 negative, P3 positive).
-- Introduce **latency jitter** to show how trial-to-trial variability smears and attenuates the average — a key confound in real ERP research.
-- Introduce **amplitude jitter** to show how variability in peak amplitude scales the average downward.
+- Start with 1 trial and a single active component: the ERP equals the single trial.
+- Add noise and increase trial count to watch the ERP emerge from background activity.
+- Activate a second component at a different latency to see component superposition, and set one to a **negative amplitude** to model typical ERP polarities (negative N1, positive P3).
+- Introduce **latency jitter** to see how trial-to-trial timing variability smears and attenuates the averaged peak (a frequent confound in real ERP experiments).
+- Introduce **amplitude jitter** to see how variability in peak amplitude affects the single trials and average.
 
 ## Controls
 
@@ -43,10 +41,10 @@ Each component has its own row of controls in the right panel.
 
 ## See Also
 
-- Luck, S. J. (2014). *An Introduction to the Event-Related Potential Technique* (2nd ed.). MIT Press. — Chapter 8 (averaging and signal-to-noise ratio)
-- [Signal Example — Sampling](../signal_processing/signal_example_sampling.md) — Nyquist theorem and signal reconstruction
-- [Signal Example — Composition](../signal_processing/signal_example_composition.md) — signal composition and filtering
-- [Simulate Decoding](../machine_learning/signal_example_decoding.md) — multivariate pattern classification on synthetic EEG
+- Luck, S. J. (2014). *An Introduction to the Event-Related Potential Technique* (2nd ed.). MIT Press, Chapter 8 (averaging and signal-to-noise ratio).
+- [Signal Example: Sampling](../signal_processing/signal_example_sampling.md): Nyquist theorem and signal reconstruction
+- [Signal Example: Composition](../signal_processing/signal_example_composition.md): signal composition and filtering
+- [Simulate Decoding](../machine_learning/signal_example_decoding.md): multivariate pattern classification on synthetic EEG
 
 ## Code
 

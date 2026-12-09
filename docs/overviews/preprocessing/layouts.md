@@ -1,40 +1,14 @@
-This demo demonstrates how to load, inspect, modify, and manage electrode layouts and their spatial neighbor relationships.
+Electrode layouts map channel names to scalp coordinates required for topographic plotting, spherical spline interpolation, neighbor-based channel repair, and spatial cluster-based permutation tests.
 
-### What are Layouts?
+## Coordinate Representations
 
-Layouts define the spatial positions of EEG electrodes on the scalp. They are essential for:
+Layout CSV files store raw polar coordinates (theta/radius pairs), which EegFun converts on demand into Cartesian coordinates:
 
-- Topographic plotting (scalp maps)
-- Spherical spline interpolation (channel repair)
-- Cluster-based permutation tests (spatial adjacency)
-- Neighbor-based artifact repair
+- 2D Cartesian (`x`, `y`) via `polar_to_cartesian_xy!`: used for scalp topoplots and 2D neighbor graphs.
+- 3D Cartesian (`x`, `y`, `z`) via `polar_to_cartesian_xyz!`: used for spherical spline interpolation and 3D neighbor graphs.
 
-### Coordinate Systems
+## Spatial Neighbors and Layout Editing
 
-EegFun supports multiple coordinate representations:
+`get_neighbors_xy!` (2D) and `get_neighbors_xyz!` (3D) compute electrode adjacency from a configurable distance threshold. Cluster-based permutation tests use these neighborhoods to form spatial clusters, and neighbor-based channel repair uses them to interpolate bad channels from nearby good electrodes.
 
-**Polar coordinates**: The raw format stored in layout CSV files (theta/radius pairs)
-
-**2D Cartesian (x, y)**: Used for topographic plots and 2D neighbor calculations (`polar_to_cartesian_xy!`)
-
-**3D Cartesian (x, y, z)**: Used for spherical spline interpolation and 3D neighbor calculations (`polar_to_cartesian_xyz!`)
-
-### Neighbors
-
-Spatial neighbors define which electrodes are "close" to each other. This adjacency information is used by:
-
-- Cluster-based permutation tests (defining spatial clusters)
-- Neighbor-based artifact repair (interpolating bad channels from nearby good channels)
-
-Neighbors can be calculated in 2D (`get_neighbors_xy!`) or 3D (`get_neighbors_xyz!`) space with a configurable distance threshold.
-
-## Workflow Summary
-
-This demo covers:
-
-- Loading layout files and converting coordinates
-- Calculating and inspecting neighbor relationships
-- Subsetting layouts to specific channels
-- Renaming channels in a layout
-- Creating custom layouts from scratch
-- Validating layout structure
+Layouts can also be subsetted to specific channels, renamed, constructed from scratch for custom caps, and validated against dataset channel labels.

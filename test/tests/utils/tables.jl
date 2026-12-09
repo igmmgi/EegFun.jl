@@ -6,7 +6,6 @@ using DataFrames
 import Tables
 
 @testset "Tables.jl Interface" begin
-    # Create test data
     layout_file = joinpath(pkgdir(EegFun), "resources", "layouts", "biosemi", "biosemi72.csv")
     data_file = joinpath(pkgdir(EegFun), "resources", "data", "bdf", "example1.bdf")
 
@@ -51,11 +50,9 @@ import Tables
         @test df_erp.n_epochs[1] == erp[1].n_epochs
         @test nrow(df_erp) == nrow(erp[1].data)
 
-        # Test Vector{<:EegData}
         @test Tables.istable(epochs)
         df_epochs_vec = DataFrame(epochs)
         @test "condition" in names(df_epochs_vec)
-        # Should be equal to the sum of rows of all conditions
         @test nrow(df_epochs_vec) == sum(nrow.(DataFrame.(epochs)))
 
         @test Tables.istable(erp)
@@ -70,13 +67,11 @@ import Tables
         @test length(rows) == nrow(dat.data)
         @test Tables.schema(dat) !== nothing
 
-        # Test first and last
         @test nrow(first(dat, 5)) == 5
         @test nrow(last(dat, 3)) == 3
         @test first(dat) isa DataFrameRow
         @test last(dat) isa DataFrameRow
 
-        # Test eachcol and eachrow
         @test length(eachcol(dat)) == ncol(dat.data)
         @test length(eachrow(dat)) == nrow(dat.data)
 
@@ -85,7 +80,6 @@ import Tables
         @test nrow(DataFrame(dat)) == nrow(dat.data)
         @test parent(dat) === dat.data
 
-        # Test names with cols selector
         @test names(dat, r"^time") == ["time"]
     end
 

@@ -1,63 +1,32 @@
 # TF STFT
 
-This demo demonstrates time-frequency analysis using the Short-Time Fourier Transform (STFT), a classic approach to spectrograms.
+`tf_stft` computes spectrograms with the Short-Time Fourier Transform (STFT) by applying a tapered window (such as Hann or Tukey) to sliding signal segments and computing the FFT at each step. The examples below verify recovery on synthetic signals (5, 25, and 35 Hz) before comparing fixed-window and cycle-based settings on EEG epochs.
 
-## What is STFT?
+## Window Length, Cycles, and Time Steps
 
-STFT applies the Fast Fourier Transform (FFT) to windowed segments of the signal:
-
-1. **Window the signal**: Apply time-limited window (e.g., Hann, Tukey)
-2. **Compute FFT**: Calculate frequency spectrum for that segment
-3. **Slide window**: Move forward in time and repeat
-4. **Build spectrogram**: Stack spectra to create time-frequency representation
-
-## Key Parameters
-
-**Window length** (`window_length`):
-
-Controls time-frequency resolution:
+Specify a fixed window duration in seconds (longer windows such as 500 ms improve frequency resolution; shorter windows such as 200 ms improve temporal resolution):
 
 ```julia
 EegFun.tf_stft(epochs, window_length = 0.5)  # 500 ms windows
 ```
 
-- **Longer windows** (e.g., 500 ms): Better frequency resolution, worse time resolution
-- **Shorter windows** (e.g., 200 ms): Better time resolution, worse frequency resolution
-
-**Cycles** (alternative):
-
-Instead of specifying window length, specify cycles at each frequency:
+Alternatively, specify the number of cycles per frequency for frequency-adaptive windows similar to Morlet wavelets:
 
 ```julia
 EegFun.tf_stft(epochs, cycles = 7)
 ```
 
-Creates frequency-adaptive windows similar to Morlet wavelets.
-
-**Time steps**:
-
-Controls temporal resolution of output:
+Control the temporal grid spacing with `time_steps` (smaller steps produce smoother time courses at higher runtime):
 
 ```julia
 EegFun.tf_stft(epochs, time_steps = 0.005)  # 5 ms steps
 ```
 
-Smaller = smoother time course, larger = faster computation.
+## Frequency Spacing, Baseline, and Edge Trimming
 
-## Frequency Spacing
+Use linear spacing (`frequencies = 2:1:80`) for narrow bands or logarithmic spacing (`frequencies = logrange(2, 80, length = 100)`) paired with `yscale = :log10` across wide ranges. Pass `filter_edges = true` to remove boundary samples distorted by windowing.
 
-**Linear** (`frequencies = 2:1:80`):
-
-- Equal Hz spacing
-- Natural for narrow bands
-
-**Logarithmic** (`frequencies = logrange(2, 80, length = 100)`):
-
-- Proportional spacing
-- Better for wide ranges
-- Use `yscale = :log10` in plots
-
-## Baseline Correction
+Normalize power relative to a pre-stimulus baseline when plotting:
 
 ```julia
 EegFun.plot_tf(
@@ -68,29 +37,9 @@ EegFun.plot_tf(
 )
 ```
 
-Shows relative power changes from pre-stimulus baseline.
+## Reference
 
-## Edge Effects
-
-**Filter edges** (`filter_edges = true`):
-
-- Removes edge samples where windowing causes artifacts
-- Recommended for cleaner results
-
-## Workflow Summary
-
-This demo shows:
-
-1. **Synthetic validation**: Known frequencies (5, 25, 35 Hz)
-2. **Fixed window length**: Constant resolution analysis
-3. **Cycles mode**: Adaptive resolution
-4. **Linear vs log spacing**: Different frequency sampling
-5. **Baseline correction**: Event-related power changes
-6. **Edge filtering**: Removing edge artifacts
-
-## Further Reading
-
-Cohen, M. X. (2014). *Analyzing Neural Time Series Data: Theory and Practice*. Chapter 15: Short-Time FFT
+Cohen, M. X. (2014). *Analyzing Neural Time Series Data: Theory and Practice*. Chapter 15: Short-Time FFT.
 
 
 ## Code Examples

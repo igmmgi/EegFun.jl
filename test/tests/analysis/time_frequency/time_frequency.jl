@@ -11,7 +11,6 @@ using EegFun
 
     @testset "Batch tf_morlet" begin
         mktempdir() do tmpdir
-            # Create test epoch files (2 participants, 2 conditions each)
             for i = 1:2
                 epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
                 jldsave(joinpath(tmpdir, "$(i)_epochs.jld2"); data = epochs)
@@ -19,14 +18,11 @@ using EegFun
 
             output_dir = joinpath(tmpdir, "tf_morlet_output")
 
-            # Run batch tf_morlet
             EegFun.tf_morlet("epochs"; input_dir = tmpdir, output_dir = output_dir, cycles = 7, frequencies = range(2, 20, length = 10))
 
-            # Check output files exist
             @test isfile(joinpath(output_dir, "1_epochs.jld2"))
             @test isfile(joinpath(output_dir, "2_epochs.jld2"))
 
-            # Load and verify structure
             result = load(joinpath(output_dir, "1_epochs.jld2"), "data")
             @test result isa Vector{EegFun.TimeFreqData}
             @test length(result) == 2  # 2 conditions
@@ -35,7 +31,6 @@ using EegFun
 
     @testset "Batch tf_stft" begin
         mktempdir() do tmpdir
-            # Create test epoch files
             for i = 1:2
                 epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
                 jldsave(joinpath(tmpdir, "$(i)_epochs.jld2"); data = epochs)
@@ -43,7 +38,6 @@ using EegFun
 
             output_dir = joinpath(tmpdir, "tf_stft_output")
 
-            # Run batch tf_stft with fixed window
             EegFun.tf_stft(
                 "epochs";
                 input_dir = tmpdir,
@@ -52,11 +46,9 @@ using EegFun
                 frequencies = range(2, 20, length = 10),
             )
 
-            # Check output files exist
             @test isfile(joinpath(output_dir, "1_epochs.jld2"))
             @test isfile(joinpath(output_dir, "2_epochs.jld2"))
 
-            # Load and verify structure
             result = load(joinpath(output_dir, "1_epochs.jld2"), "data")
             @test result isa Vector{EegFun.TimeFreqData}
             @test length(result) == 2
@@ -65,7 +57,6 @@ using EegFun
 
     @testset "Batch tf_multitaper" begin
         mktempdir() do tmpdir
-            # Create test epoch files
             for i = 1:2
                 epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
                 jldsave(joinpath(tmpdir, "$(i)_epochs.jld2"); data = epochs)
@@ -73,14 +64,11 @@ using EegFun
 
             output_dir = joinpath(tmpdir, "tf_multitaper_output")
 
-            # Run batch tf_multitaper
             EegFun.tf_multitaper("epochs"; input_dir = tmpdir, output_dir = output_dir, cycles = 5, frequencies = range(2, 20, length = 10))
 
-            # Check output files exist
             @test isfile(joinpath(output_dir, "1_epochs.jld2"))
             @test isfile(joinpath(output_dir, "2_epochs.jld2"))
 
-            # Load and verify structure
             result = load(joinpath(output_dir, "1_epochs.jld2"), "data")
             @test result isa Vector{EegFun.TimeFreqData}
             @test length(result) == 2
@@ -89,7 +77,6 @@ using EegFun
 
     @testset "Participant filtering" begin
         mktempdir() do tmpdir
-            # Create files for 3 participants
             for i = 1:3
                 epochs = EegFun._create_test_epoch_data_vector(conditions = 1:2, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
                 jldsave(joinpath(tmpdir, "$(i)_epochs.jld2"); data = epochs)
@@ -97,7 +84,6 @@ using EegFun
 
             output_dir = joinpath(tmpdir, "tf_filtered")
 
-            # Process only participants 1 and 3
             EegFun.tf_morlet(
                 "epochs";
                 input_dir = tmpdir,
@@ -107,7 +93,6 @@ using EegFun
                 frequencies = range(2, 20, length = 10),
             )
 
-            # Only participants 1 and 3 should be processed
             @test isfile(joinpath(output_dir, "1_epochs.jld2"))
             @test !isfile(joinpath(output_dir, "2_epochs.jld2"))
             @test isfile(joinpath(output_dir, "3_epochs.jld2"))
@@ -116,13 +101,11 @@ using EegFun
 
     @testset "Condition selection" begin
         mktempdir() do tmpdir
-            # Create file with 3 conditions
             epochs = EegFun._create_test_epoch_data_vector(conditions = 1:3, n_epochs = 5, n_channels = 3, fs = 256, n = 256)
             jldsave(joinpath(tmpdir, "1_epochs.jld2"); data = epochs)
 
             output_dir = joinpath(tmpdir, "tf_cond_select")
 
-            # Select only conditions 1 and 3
             EegFun.tf_morlet(
                 "epochs";
                 input_dir = tmpdir,
@@ -140,13 +123,11 @@ using EegFun
     @testset "Direct tf_stft and tf_multitaper Execution" begin
         test_epochs = EegFun._create_test_epoch_data(n = 200, fs = 256, condition = 1, n_epochs = 4, n_channels = 3, seed = 42)
 
-        # STFT fixed window
         res_stft_fixed = EegFun.tf_stft(test_epochs; window_length = 0.2, frequencies = 5:5:25, time_steps = 0.05)
         @test res_stft_fixed isa EegFun.TimeFreqData
         @test size(res_stft_fixed.data_power, 2) == 5  # time, freq, 3 channels
         @test all(isnan.(res_stft_fixed.data_phase[!, :Ch1]))  # phase NaN when return_phase=false
 
-        # STFT adaptive window + return_trials + return_phase
         res_stft_trials = EegFun.tf_stft(
             test_epochs;
             cycles = 5,
@@ -160,13 +141,11 @@ using EegFun
         @test length(res_stft_trials.data_power) == 4
         @test !any(isnan.(res_stft_trials.data_phase[1][!, :Ch1]))
 
-        # Multitaper standard
         res_mt = EegFun.tf_multitaper(test_epochs; cycles = 5, frequencies = 5:5:25, time_steps = 0.05)
         @test res_mt isa EegFun.TimeFreqData
         @test size(res_mt.data_power, 2) == 5
         @test all(isnan.(res_mt.data_phase[!, :Ch1]))
 
-        # Multitaper return_trials + return_phase
         res_mt_trials = EegFun.tf_multitaper(
             test_epochs;
             cycles = 5,
@@ -181,7 +160,6 @@ using EegFun
         @test !all(isnan.(res_mt_trials.data_phase[1][!, :Ch1]))
         @test any(!isnan, res_mt_trials.data_phase[1][!, :Ch1])
 
-        # Validation errors
         @test_throws EegFun.EegFunError EegFun.tf_stft(test_epochs)  # neither window_length nor cycles
         @test_throws EegFun.EegFunError EegFun.tf_stft(test_epochs; window_length = 0.2, cycles = 5)  # both
         @test_throws EegFun.EegFunError EegFun.tf_stft(test_epochs; window_length = -0.1)  # negative window
@@ -295,13 +273,11 @@ end
     end
     @test length(EegFun.tf_itc([trials, trials])) == 2
 
-    # STFT ITC
     itc_stft = EegFun.tf_stft(ep; frequencies = [10.0], window_length = 0.4, time_steps = 0.02, output = :itc)
     @test itc_stft.method == :taper_fixed_itc
     smask = 0.5 .<= itc_stft.data_power.time .<= 1.5
     @test all(itc_stft.data_power.Ch1[smask] .> 0.95)
 
-    # Errors and warnings
     @test_throws EegFun.EegFunError EegFun.tf_morlet(ep; frequencies = freqs, output = :itc, return_trials = true)
     @test_throws EegFun.EegFunError EegFun.tf_morlet(ep; frequencies = freqs, output = :bogus)
     @test_throws EegFun.EegFunError EegFun.tf_multitaper(ep; frequencies = freqs, cycles = 4, output = :itc)
@@ -311,7 +287,6 @@ end
     @test_logs (:warn, r"biased upwards") match_mode = :any EegFun.tf_morlet(ep_small; frequencies = freqs, cycles = 5, output = :itc)
     @test_logs (:warn, r"unusual for ITC") match_mode = :any EegFun.tf_baseline(itc, (0.5, 0.7); method = :db)
 
-    # Labels
     @test EegFun._tf_colorbar_label(itc, nothing, :db) == "ITC"
     @test EegFun._tf_colorbar_label(EegFun.tf_baseline(itc, (0.5, 0.7); method = :absolute), nothing, :db) == "ITC (baseline-subtracted)"
     @test EegFun._tf_colorbar_label(EegFun.tf_morlet(ep; frequencies = freqs), nothing, :db) == "Power"

@@ -6,9 +6,7 @@ using Random
 using SparseArrays
 using CairoMakie
 
-# ============================================================
 # Helper: build a Vector{TimeFreqData} with N participants × 2 conditions
-# ============================================================
 function _build_tf_test_data(;
     n_participants = 6,
     n_channels = 3,
@@ -51,7 +49,6 @@ function _build_tf_independent_test_data(;
     fs = 256,
 )
     tfs = EegFun.TimeFreqData[]
-    # Group 1: condition 1
     for p = 1:n_group1
         tf = EegFun._create_test_tf_data(
             file = "participant$p",
@@ -66,7 +63,6 @@ function _build_tf_independent_test_data(;
         )
         push!(tfs, tf)
     end
-    # Group 2: condition 2
     for p = (n_group1+1):(n_group1+n_group2)
         tf = EegFun._create_test_tf_data(
             file = "participant$p",
@@ -84,13 +80,7 @@ function _build_tf_independent_test_data(;
     return tfs
 end
 
-# ============================================================
 @testset "TF Statistics" begin
-    # ============================================================
-
-    # ────────────────────────────────────────────────────────────
-    # 1. prepare_stats (TF)
-    # ────────────────────────────────────────────────────────────
     @testset "prepare_stats (TF)" begin
         Random.seed!(42)
         n_participants = 6
@@ -122,7 +112,6 @@ end
         @test abs(mean1 - 5.0) < 0.5
         @test abs(mean2 - 3.0) < 0.5
 
-        # Grand averages should reflect condition names
         @test prepared.data[1].condition_name == "cond_1"
         @test prepared.data[2].condition_name == "cond_2"
     end
@@ -155,7 +144,6 @@ end
             n_channels = 3,
         )
 
-        # Test Symbol vector channel_selection and Vector frequency / baseline intervals
         prepared = EegFun.prepare_stats(
             tfs;
             design = :paired,
@@ -166,7 +154,6 @@ end
         @test EegFun.channel_labels(prepared.data[1]) == [:Ch1, :Ch2]
         @test size(prepared.analysis.data[1], 2) == 2  # 2 channels selected
 
-        # Test String channel selection
         prepared_str = EegFun.prepare_stats(tfs; design = :paired, channel_selection = ["Ch2"])
         @test EegFun.channel_labels(prepared_str.data[1]) == [:Ch2]
         @test size(prepared_str.analysis.data[1], 2) == 1
@@ -174,15 +161,10 @@ end
 
     @testset "prepare_stats (TF) - requires 2 conditions" begin
         Random.seed!(45)
-        # Build data with only 1 condition
         tfs_one = [EegFun._create_test_tf_data(file = "p$i", condition = 1, condition_name = "cond_1") for i = 1:4]
         @test_throws Exception EegFun.prepare_stats(tfs_one; design = :paired)
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 2. _compute_t_matrix_tf
-    # ────────────────────────────────────────────────────────────
     @testset "_compute_t_matrix_tf" begin
         Random.seed!(46)
         n_participants = 8
@@ -200,13 +182,10 @@ end
         @test size(t_matrix) == (n_electrodes, n_freqs, n_time)
         @test size(p_matrix) == (n_electrodes, n_freqs, n_time)
 
-        # df for paired = n_participants - 1
         @test df == Float64(n_participants - 1)
 
-        # All t-values should be large and positive (cond A > cond B)
         @test all(t_matrix .> 10.0)
 
-        # All p-values should be very small
         @test all(p_matrix .< 0.001)
     end
 
@@ -234,10 +213,6 @@ end
         @test df == 4.0  # 5 participants - 1
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 3. Thresholding (TF)
-    # ────────────────────────────────────────────────────────────
     @testset "parametric thresholding (TF)" begin
         t_matrix = zeros(2, 3, 4)
         t_matrix[1, 1, 1] = 3.0   # large positive
@@ -296,18 +271,11 @@ end
         @test mask_neg[2, 2, 3] == true
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 4. 3D Clustering
-    # ────────────────────────────────────────────────────────────
     @testset "3D BFS clustering - temporal" begin
-        # 2 electrodes × 3 frequencies × 5 time points
         mask = falses(2, 3, 5)
-        # Create a cluster connected in time at electrode 1, freq 2
         mask[1, 2, 2] = true
         mask[1, 2, 3] = true
         mask[1, 2, 4] = true
-        # Create an isolated point
         mask[2, 1, 1] = true
 
         electrodes = [:Ch1, :Ch2]
@@ -319,13 +287,11 @@ end
 
         @test length(clusters) == 2  # two separate clusters
 
-        # Find the larger cluster (3 pixels)
         big = findfirst(c -> length(c.pixels) == 3, clusters)
         @test !isnothing(big)
         @test clusters[big].freq_range == (8.0, 8.0)
         @test length(clusters[big].time_indices) == 3
 
-        # The isolated point is its own cluster
         small = findfirst(c -> length(c.pixels) == 1, clusters)
         @test !isnothing(small)
     end
@@ -350,7 +316,6 @@ end
     end
 
     @testset "3D BFS clustering - full connectivity" begin
-        # Two electrodes spatially connected, spanning freq and time
         mask = falses(2, 2, 2)
         mask[1, 1, 1] = true
         mask[2, 1, 1] = true  # spatial neighbor
@@ -360,12 +325,10 @@ end
         electrodes = [:Ch1, :Ch2]
         frequencies = [4.0, 8.0]
         time_points = [0.0, 0.1]
-        # Ch1 and Ch2 are spatial neighbors
         spatial_conn = sparse([1, 2], [2, 1], true, 2, 2)
 
         clusters = EegFun._find_clusters_connected_components_tf(mask, electrodes, frequencies, time_points, spatial_conn, :full)
 
-        # All 4 points should form one connected cluster
         @test length(clusters) == 1
         @test length(clusters[1].pixels) == 4
     end
@@ -392,7 +355,6 @@ end
     end
 
     @testset "_compute_cluster_statistics (TF)" begin
-        # Create a simple t_matrix and cluster
         t_matrix = ones(2, 2, 3) .* 2.0  # all t-values = 2.0
 
         cluster = EegFun.TFCluster(
@@ -417,7 +379,6 @@ end
     end
 
     @testset "_prefilter_mask_by_neighbors! (TF)" begin
-        # 3 electrodes, 2 freqs, 2 time points
         mask = trues(3, 2, 2)
 
         # Ch1-Ch2 connected, Ch3 isolated
@@ -443,10 +404,6 @@ end
         @test isempty(clusters)
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 5. analytic_test (TF)
-    # ────────────────────────────────────────────────────────────
     @testset "analytic_test (TF)" begin
         Random.seed!(50)
         tfs = _build_tf_test_data(n_participants = 8, offset_cond1 = 5.0, offset_cond2 = 3.0, noise = 0.05)
@@ -460,7 +417,6 @@ end
         @test result.test_info.tail == :both
         @test result.test_info.correction_method == :none
 
-        # Dimensions
         @test size(result.stat_matrix.t) == (3, 4, 5)  # n_channels × n_freqs × n_time
         @test size(result.stat_matrix.p) == (3, 4, 5)
         @test size(result.masks.positive) == (3, 4, 5)
@@ -470,10 +426,8 @@ end
         @test count(result.masks.positive) > 0
         @test count(result.masks.negative) == 0  # no negative effect
 
-        # Critical t should be positive
         @test result.critical_t > 0
 
-        # Electrodes, frequencies, time_points
         @test length(result.electrodes) == 3
         @test result.frequencies == [4.0, 8.0, 12.0, 16.0]
         @test result.time_points == [0.0, 0.1, 0.2, 0.3, 0.4]
@@ -513,10 +467,6 @@ end
         @test count(result.masks.positive) == 0
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 6. permutation_test (TF)
-    # ────────────────────────────────────────────────────────────
     @testset "permutation_test (TF) - basic" begin
         Random.seed!(60)
         tfs = _build_tf_test_data(n_participants = 6, offset_cond1 = 5.0, offset_cond2 = 3.0, noise = 0.05)
@@ -529,21 +479,17 @@ end
         @test result.test_info.cluster_info.cluster_type == :temporal
         @test result.test_info.cluster_info.n_permutations == 50
 
-        # Check dimensions
         @test size(result.stat_matrix.t) == (3, 4, 5)
         @test size(result.masks.positive) == (3, 4, 5)
         @test size(result.masks.negative) == (3, 4, 5)
 
-        # Permutation distribution should have 50 entries
         @test length(result.permutation_distribution.positive) == 50
         @test length(result.permutation_distribution.negative) == 50
 
-        # Result metadata
         @test length(result.electrodes) == 3
         @test result.frequencies == [4.0, 8.0, 12.0, 16.0]
         @test result.time_points == [0.0, 0.1, 0.2, 0.3, 0.4]
 
-        # Clusters should be TFCluster vectors
         @test result.clusters.positive isa Vector{EegFun.TFCluster}
         @test result.clusters.negative isa Vector{EegFun.TFCluster}
     end
@@ -573,10 +519,6 @@ end
         @test n_sig == 0
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 7. Type show methods
-    # ────────────────────────────────────────────────────────────
     @testset "TFStatisticalData show" begin
         Random.seed!(70)
         tfs = _build_tf_test_data(n_participants = 4)
@@ -617,13 +559,8 @@ end
         @test contains(output, "TFAnalyticResult")
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 8. nonparametric thresholding (TF)
-    # ────────────────────────────────────────────────────────────
     @testset "nonparametric threshold common (TF)" begin
         Random.seed!(80)
-        # 2 electrodes × 3 freqs × 4 time × 100 permutations
         perm_t = randn(2, 3, 4, 100)
 
         thresh_pos, thresh_neg = EegFun._compute_nonparametric_threshold_common(perm_t, 0.05, :both)
@@ -632,17 +569,14 @@ end
         @test thresh_neg > 0
         @test thresh_pos == thresh_neg  # symmetric for :both
 
-        # Right tail
         tp_r, tn_r = EegFun._compute_nonparametric_threshold_common(perm_t, 0.05, :right)
         @test isfinite(tp_r) && tp_r > 0
         @test isnan(tn_r)
 
-        # Left tail
         tp_l, tn_l = EegFun._compute_nonparametric_threshold_common(perm_t, 0.05, :left)
         @test isnan(tp_l)
         @test isfinite(tn_l) && tn_l > 0
 
-        # Invalid tail
         @test_throws EegFun.EegFunError EegFun._compute_nonparametric_threshold_common(perm_t, 0.05, :invalid)
     end
 
@@ -661,21 +595,18 @@ end
         @test count(mask_pos) == 1
         @test count(mask_neg) == 1
 
-        # Right tail
         fill!(mask_pos, false)
         fill!(mask_neg, false)
         EegFun._threshold_t_matrix_nonparametric!(mask_pos, mask_neg, t_matrix, 2.0, 2.0, :right)
         @test mask_pos[1, 1, 1] == true
         @test count(mask_neg) == 0
 
-        # Left tail
         fill!(mask_pos, false)
         fill!(mask_neg, false)
         EegFun._threshold_t_matrix_nonparametric!(mask_pos, mask_neg, t_matrix, 2.0, 2.0, :left)
         @test count(mask_pos) == 0
         @test mask_neg[2, 2, 2] == true
 
-        # Matrix thresholds
         t_thresh = fill(2.0, 2, 2, 2)
         fill!(mask_pos, false)
         fill!(mask_neg, false)
@@ -684,10 +615,6 @@ end
         @test mask_neg[2, 2, 2] == true
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 9. Critical t-values (TF)
-    # ────────────────────────────────────────────────────────────
     @testset "critical t-values (TF)" begin
         # With df=9, alpha=0.05, two-tailed: critical t ≈ 2.262
         crit = EegFun._compute_critical_t_values(9.0, (2, 3, 4), 0.05, :both)
@@ -696,27 +623,20 @@ end
         @test all(crit .≈ crit[1, 1, 1])  # uniform
         @test 2.2 < crit[1, 1, 1] < 2.4   # ~2.262
 
-        # Invalid df
         crit_nan = EegFun._compute_critical_t_values(NaN, (2, 3, 4))
         @test all(isnan, crit_nan)
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 10. plot_tf_stats
-    # ────────────────────────────────────────────────────────────
     @testset "plot_tf_stats - analytic result" begin
         Random.seed!(90)
         tfs = _build_tf_test_data(n_participants = 6, offset_cond1 = 5.0, offset_cond2 = 3.0, noise = 0.05)
         prepared = EegFun.prepare_stats(tfs; design = :paired)
         result = EegFun.analytic_test(prepared)
 
-        # Default: t-values with contour
         out = EegFun.plot_tf_stats(result; display_plot = false)
         @test out.fig isa Figure
         @test length(out.axes) == 3  # 3 channels
 
-        # Single channel
         out2 = EegFun.plot_tf_stats(result; channel_selection = EegFun.channels(:Ch1), display_plot = false)
         @test length(out2.axes) == 1
     end
@@ -772,25 +692,18 @@ end
         prepared = EegFun.prepare_stats(tfs; design = :paired)
         result = EegFun.analytic_test(prepared)
 
-        # _extract_tf_stats_matrix
         mat = EegFun._extract_tf_stats_matrix(result, 1, :tvalues)
         @test size(mat) == (4, 5)  # n_freqs × n_time
 
         mat_diff = EegFun._extract_tf_stats_matrix(result, 1, :difference)
         @test size(mat_diff) == (4, 5)
-        # Difference should be positive (cond A > cond B)
         @test sum(mat_diff) > 0
 
-        # _extract_tf_significance_mask
         sig = EegFun._extract_tf_significance_mask(result, 1)
         @test sig isa BitMatrix
         @test size(sig) == (4, 5)
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 11. Auto-detect prepare_stats (file-based)
-    # ────────────────────────────────────────────────────────────
     @testset "prepare_stats - auto-detect file-based" begin
         TF_TEST_DIR = joinpath(pkgdir(EegFun), "resources", "data", "julia", "tf")
         prepared = EegFun.prepare_stats("tf_data", :paired; input_dir = TF_TEST_DIR)
@@ -799,17 +712,12 @@ end
         @test size(prepared.analysis.data[1], 1) == 2  # 2 participants
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 12. Independent Design (TF)
-    # ────────────────────────────────────────────────────────────
     @testset "Independent Design - TF Statistics" begin
         Random.seed!(90)
         n_group1 = 3
         n_group2 = 4
         tfs = _build_tf_independent_test_data(n_group1 = n_group1, n_group2 = n_group2, n_channels = 3)
 
-        # Basic preparation
         prepared = EegFun.prepare_stats(tfs; design = :independent)
         @test prepared isa EegFun.TFStatisticalData
         @test prepared.analysis.design == :independent
@@ -817,14 +725,11 @@ end
         @test size(prepared.analysis.data[1], 1) == n_group1
         @test size(prepared.analysis.data[2], 1) == n_group2
 
-        # Validation: invalid design symbol
         @test_throws EegFun.EegFunError EegFun.prepare_stats(tfs; design = :invalid)
 
-        # Validation: < 2 participants in a group
         tfs_too_few = filter(tf -> tf.file in ["participant1", "participant4", "participant5"], tfs)
         @test_throws EegFun.EegFunError EegFun.prepare_stats(tfs_too_few; design = :independent)
 
-        # _compute_t_matrix_tf with independent design
         t_mat, df, p_mat =
             EegFun._compute_t_matrix_tf(prepared.analysis.data[1], prepared.analysis.data[2], :independent; compute_p_values = true)
         expected_df = Float64(n_group1 + n_group2 - 2)
@@ -833,28 +738,21 @@ end
         @test size(p_mat) == size(t_mat)
         @test all(0.0 .<= p_mat .<= 1.0)
 
-        # Analytic test
         res_an = EegFun.analytic_test(prepared)
         @test res_an isa EegFun.TFAnalyticResult
         @test res_an.test_info.df == expected_df
         @test size(res_an.masks.positive) == (3, 4, 5)
 
-        # Permutation test
         res_perm = EegFun.permutation_test(prepared; n_permutations = 20, cluster_type = :temporal)
         @test res_perm isa EegFun.TFClusterPermutationResult
         @test res_perm.test_info.df == expected_df
     end
 
-
-    # ────────────────────────────────────────────────────────────
-    # 13. Nonparametric thresholding with directional tails (TF)
-    # ────────────────────────────────────────────────────────────
     @testset "TF Permutation test with nonparametric thresholding and tails" begin
         Random.seed!(91)
         tfs = _build_tf_test_data(n_participants = 4, offset_cond1 = 5.0, offset_cond2 = 2.0, noise = 0.05)
         prepared = EegFun.prepare_stats(tfs; design = :paired)
 
-        # Non-parametric common thresholding with :both tails
         res_both = EegFun.permutation_test(
             prepared;
             threshold_method = :nonparametric_common,
@@ -865,7 +763,6 @@ end
         @test res_both isa EegFun.TFClusterPermutationResult
         @test res_both.test_info.tail == :both
 
-        # Non-parametric common thresholding with :right tail
         res_right = EegFun.permutation_test(
             prepared;
             threshold_method = :nonparametric_common,
@@ -876,7 +773,6 @@ end
         @test res_right isa EegFun.TFClusterPermutationResult
         @test res_right.test_info.tail == :right
 
-        # Non-parametric common thresholding with :left tail
         res_left = EegFun.permutation_test(
             prepared;
             threshold_method = :nonparametric_common,

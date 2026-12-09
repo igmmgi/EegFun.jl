@@ -33,7 +33,6 @@ using EegFun:
         @test cfg.repair_method == :spherical_spline
         @test cfg.seed == 42
 
-        # Dictionary constructor
         dict = Dict(
             "apply" => true,
             "mode" => "global",
@@ -54,7 +53,6 @@ using EegFun:
         @test parsed_cfg.repair_method == :neighbor_interpolation
         @test parsed_cfg.seed == 123
 
-        # Nested in PreprocessConfig
         prep_cfg = PreprocessConfig(Dict("autoreject" => dict))
         @test prep_cfg.autoreject.apply == true
         @test prep_cfg.autoreject.mode == :global
@@ -95,7 +93,6 @@ using EegFun:
         ]
         ep_data = EpochData("test", 1, "cond1", dfs, layout, 250, EegFun.AnalysisInfo())
 
-        # Non-mutating run
         original_n = n_epochs(ep_data)
         cleaned_epochs, result = autoreject(ep_data; n_folds = 3, n_candidates = 15, seed = 42, verbose = false)
 
@@ -107,13 +104,11 @@ using EegFun:
         @test length(result.thresholds) == 6
         @test all(v -> v > 0, values(result.thresholds))
 
-        # Check summary table
         @test result.summary_table isa DataFrame
         @test "Retention Rate (%)" in result.summary_table.Metric
         @test result.channel_table isa DataFrame
         @test nrow(result.channel_table) == 6
 
-        # Check Base.show
         io = IOBuffer()
         show(io, result)
         str = String(take!(io))
@@ -138,7 +133,6 @@ using EegFun:
         dat1 = _create_test_epoch_data(n_epochs = 10, n_channels = 4, fs = 250, n = 80, seed = 10)
         dat2 = _create_test_epoch_data(n_epochs = 10, n_channels = 4, fs = 250, n = 80, seed = 10)
 
-        # Inject same artifact
         dat1.data[2][1:15, :Ch1] .+= 250.0
         dat2.data[2][1:15, :Ch1] .+= 250.0
 
@@ -175,10 +169,8 @@ using EegFun:
 
         ep_data = EpochData("test", 1, "cond1", dfs, layout, 250, EegFun.AnalysisInfo())
 
-        # Ground truth clean signal for Cz in epoch 3
         clean_cz = copy(ep_data.data[3][!, :Cz])
 
-        # Inject transient artifact into Cz on epoch 3
         ep_data.data[3][20:40, :Cz] .+= 300.0
         corrupted_rmse = sqrt(mean((ep_data.data[3][!, :Cz] .- clean_cz) .^ 2))
 
@@ -224,7 +216,6 @@ using EegFun:
 
         ep_data = EpochData("test", 1, "cond1", dfs, layout, 250, EegFun.AnalysisInfo())
 
-        # Inject 2 bad channels into epoch 4 with different severity
         ep_data.data[4][1:20, channels[1]] .+= 200.0  # mild
         ep_data.data[4][1:20, channels[2]] .+= 450.0  # severe
 
@@ -242,9 +233,7 @@ using EegFun:
         @test 4 ∉ res.epochs_rejected
         @test haskey(res.repaired_channels, 4)
         @test length(res.repaired_channels[4]) == 1
-        # Worst channel (channels[2]) should be repaired
         @test channels[2] in res.repaired_channels[4]
-        # Mild channel should be in skipped_channels
         @test haskey(res.skipped_channels, 4)
         @test channels[1] in res.skipped_channels[4]
     end
@@ -256,7 +245,6 @@ using EegFun:
         ep_data = _create_test_epoch_data(n_epochs = 10, n_channels = 4, fs = 250, n = 50, seed = 42)
         ep_data.layout = layout
 
-        # Inject artifact in epoch 2
         ep_data.data[2][1:20, :Ch1] .+= 300.0
 
         cleaned, res = autoreject(ep_data; n_folds = 3, consensus_perc = 0.5, max_repair_perc = 0.3, seed = 42, verbose = false)
@@ -280,22 +268,17 @@ using EegFun:
     @testset "autoreject edge cases and validation" begin
         ep_data = _create_test_epoch_data(n_epochs = 6, n_channels = 3, fs = 200, n = 100, seed = 42)
 
-        # Invalid mode throws error
         @test_throws Exception autoreject(ep_data; mode = :invalid_mode)
 
-        # Invalid repair method throws error
         @test_throws Exception autoreject(ep_data; repair_method = :invalid_method)
 
-        # Invalid n_folds < 2 throws error
         @test_throws Exception autoreject(ep_data; n_folds = 1)
 
-        # Invalid consensus_perc and max_repair_perc throw error
         @test_throws Exception autoreject(ep_data; consensus_perc = 1.5)
         @test_throws Exception autoreject(ep_data; consensus_perc = -0.2)
         @test_throws Exception autoreject(ep_data; max_repair_perc = -0.1)
         @test_throws Exception autoreject(ep_data; max_repair_perc = 1.2)
 
-        # Interval selection
         cleaned_win, res_win = autoreject(ep_data; interval_selection = times(0.1, 0.4), n_folds = 2, verbose = false)
         @test res_win isa AutoRejectResult
     end
@@ -339,7 +322,6 @@ using EegFun:
     @testset "autoreject on Vector{EpochData} (multiple conditions)" begin
         ep_vec = _create_test_epoch_data_vector(conditions = 1:2, n_epochs = 8, n_channels = 4, fs = 250, n = 100, seed = 42)
 
-        # Inject pulse artifact in condition 1, epoch 3
         ep_vec[1].data[3][1:20, :Ch1] .+= 400.0
 
         cleaned_vec, res = autoreject(ep_vec; n_folds = 3, consensus_perc = 0.2, seed = 42, verbose = false)
@@ -350,7 +332,6 @@ using EegFun:
         @test res.rejection_info[1] isa EpochRejectionInfo
         @test res.rejection_info[2] isa EpochRejectionInfo
 
-        # Condition 1 epoch 3 was rejected
         @test any(r -> r.epoch == 3, res.rejection_info[1].rejected)
     end
 

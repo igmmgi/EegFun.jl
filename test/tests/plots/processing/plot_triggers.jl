@@ -34,12 +34,10 @@ using EegFun
         end
 
         @testset "missing triggers column" begin
-            # Create ContinuousData without triggers column
             df = DataFrame(time = [0.0, 0.1, 0.2], channel = [1.0, 2.0, 3.0])
             layout = EegFun.Layout(DataFrame(label = [:channel], inc = [0.0], azi = [0.0]), nothing, nothing, nothing)
             dat = EegFun.ContinuousData("test_data", df, layout, 100, EegFun.AnalysisInfo())
 
-            # Should throw since @minimal_error now throws
             @test_throws Exception EegFun._extract_trigger_data(dat)
         end
     end
@@ -124,7 +122,6 @@ using EegFun
         @testset "parameter passing" begin
             dat = EegFun._create_test_continuous_data_with_triggers()
 
-            # Test that custom parameters are passed through
             result = EegFun.plot_trigger_overview(dat; window_size = 15.0, display_plot = false, ignore_triggers = [1])
 
             @test result.fig isa Figure
@@ -164,7 +161,6 @@ using EegFun
         @testset "parameter passing" begin
             dat = EegFun._create_test_continuous_data_with_triggers()
 
-            # Test that custom parameters are passed through
             result =
                 EegFun.plot_trigger_timing(dat; window_size = 20.0, initial_position = -5.0, display_plot = false, ignore_triggers = [1])
 
@@ -173,26 +169,18 @@ using EegFun
         end
     end
 
-    # =============================================================================
-    # INTEGRATION TESTS
-    # =============================================================================
-
     @testset "integration tests" begin
         @testset "end-to-end workflow" begin
-            # Test complete workflow from data creation to plotting
             dat = EegFun._create_test_continuous_data_with_triggers()
 
-            # Test overview plot
             result1 = EegFun.plot_trigger_overview(dat; display_plot = false)
             @test result1.fig isa Figure
             @test first(result1.axes) isa Axis
 
-            # Test timing plot
             result2 = EegFun.plot_trigger_timing(dat; display_plot = false)
             @test result2.fig isa Figure
             @test first(result2.axes) isa Axis
 
-            # Test with filtering
             result3 = EegFun.plot_trigger_overview(dat; ignore_triggers = [1], display_plot = false)
             @test result3.fig isa Figure
             @test first(result3.axes) isa Axis
@@ -205,7 +193,6 @@ using EegFun
         @testset "parameter consistency" begin
             dat = EegFun._create_test_continuous_data_with_triggers()
 
-            # Test that same parameters work across all functions
             common_params = (ignore_triggers = [1], display_plot = false)
 
             result1 = EegFun.plot_trigger_overview(dat; common_params...)
@@ -218,7 +205,6 @@ using EegFun
         @testset "return value consistency" begin
             dat = EegFun._create_test_continuous_data_with_triggers()
 
-            # All functions should return NamedTuple with fig and axes
             result1 = EegFun.plot_trigger_overview(dat; display_plot = false)
             result2 = EegFun.plot_trigger_timing(dat; display_plot = false)
 
@@ -227,13 +213,8 @@ using EegFun
         end
     end
 
-    # =============================================================================
-    # ERROR HANDLING TESTS
-    # =============================================================================
-
     @testset "error handling" begin
         @testset "invalid ignore_triggers types" begin
-            # Test that functions handle invalid types gracefully
             dat = EegFun._create_test_continuous_data_with_triggers()
 
             # These should not throw errors but may not work as expected
@@ -246,7 +227,6 @@ using EegFun
         @testset "extreme parameter values" begin
             dat = EegFun._create_test_continuous_data_with_triggers()
 
-            # Test with extreme parameter values
             result = EegFun.plot_trigger_timing(
                 dat;
                 window_size = 0.01,  # Very small window

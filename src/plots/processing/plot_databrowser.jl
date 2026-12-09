@@ -2997,7 +2997,8 @@ function _detach_session_listeners!(session::_DataBrowserSession)
     for obs_fn in session.listeners
         try
             Makie.off(obs_fn)
-        catch
+        catch e
+            @debug "Failed to detach databrowser listener" exception = e
         end
     end
     empty!(session.listeners)

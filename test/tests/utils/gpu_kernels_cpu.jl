@@ -37,7 +37,6 @@ using Random
         arr = Float32[1.0, 2.0, 3.0]
         @test EegFun._gpu_array(arr) === arr
 
-        # 2a. Time-Frequency CPU vs GPU numerical equivalence (Morlet, Multitaper, STFT)
         @testset "TF GPU kernels (Morlet, Multitaper, STFT)" begin
             for (fn, kw) in [
                 (EegFun.tf_morlet, (; frequencies = [8.0, 16.0], cycles = 3)),
@@ -64,7 +63,6 @@ using Random
             end
         end
 
-        # 2b. ICA GPU kernels (Infomax, Extended Infomax, Picard, Extended Picard, AMICA)
         @testset "ICA GPU kernels" begin
             prms = EegFun.IcaPrms(max_iter = 12, amica_max_iter = 15, default_stop = 1e-12)
             for alg in (:infomax, :infomax_extended, :picard, :picard_extended, :amica)
@@ -75,7 +73,6 @@ using Random
             end
         end
 
-        # 2c. ERP Permutation Statistics GPU kernels (paired & independent)
         @testset "Permutation Statistics GPU kernels" begin
             layout = EegFun._create_test_layout(n_channels = 3, layout_type = :topo)
             chs = layout.data.label[1:3]
@@ -84,7 +81,6 @@ using Random
             t_vec = collect(-0.1:0.02:0.3)
             n_t = length(t_vec)
 
-            # Paired design
             paired_erps = EegFun.ErpData[]
             for p = 1:5, (cond, amp) in ((1, 3.0), (2, 0.0))
                 df = DataFrame(

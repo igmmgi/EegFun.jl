@@ -1,19 +1,19 @@
 # Selection Helpers
 
-This demo shows how to use EegFun's selection helper functions for filtering, subsetting, and targeting specific parts of your data.
+Target specific channels, time windows, epochs, and samples using EegFun's composable selection helpers.
 
-## Selection Helpers
+## Predicate Generators
 
-EegFun uses predicate-generator functions that create selection criteria:
+Selection helpers return predicate functions that you pass via keyword arguments to `subset()`, plotting routines, and analysis functions:
 
-- **`channels()`**: Select channels by name, vector, or regex pattern
-- **`times()`**: Select time windows by start/end in seconds
-- **`epochs()`**: Select epochs by index or range
-- **`samples()`**: Select samples using custom predicates on metadata columns
+| Helper | Selection Target |
+| --- | --- |
+| `channels()` | Electrodes by `Symbol`, vector of names, or regular expression |
+| `times()` | Time intervals by `(start, end)` in seconds |
+| `epochs()` | Trials by index or range |
+| `samples()` | Individual samples via custom predicates on metadata columns |
 
-## How They Work
-
-Selection helpers return functions (predicates) that are passed to `subset()`, and other functions via keyword arguments:
+For example, `EegFun.channels(:Cz, :Pz)` returns a predicate that restricts an operation to those two electrodes:
 
 ```julia
 # EegFun.channels(:Cz, :Pz) returns a function that selects those channels
@@ -22,7 +22,7 @@ EegFun.subset(erp, channel_selection = EegFun.channels(:Cz, :Pz))
 
 ## Composing Selections
 
-Multiple selections can be combined in a single call:
+Multiple selection helpers can be combined in a single call across subsetting, plotting, and analysis functions:
 
 ```julia
 EegFun.subset(epochs[1],
@@ -31,18 +31,6 @@ EegFun.subset(epochs[1],
     interval_selection = EegFun.times(0.0, 0.5),
 )
 ```
-
-This pattern is consistent across subsetting, plotting, and analysis functions.
-
-## Workflow Summary
-
-This demo covers:
-
-- Channel selection by name, vector, and regex pattern
-- Time window selection with `times(start, end)`
-- Epoch selection with `epochs(range)`
-- Sample-level predicates with `samples()`
-- Combining multiple selections in subset and plotting calls
 
 
 ## Code Examples

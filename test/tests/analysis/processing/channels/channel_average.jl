@@ -30,7 +30,6 @@ using Statistics
     @test :Ch2_Ch3 ∈ propertynames(dat.data)
     @test any(dat.layout.data.label .== :Ch2_Ch3)
 
-    # Mutating version
     dat = EegFun._create_test_continuous_data(n = 500)
     EegFun.channel_average!(dat, channel_selections = [EegFun.channels([:Ch1, :Ch3])])
     @test :Ch1_Ch3 ∈ propertynames(dat.data)
@@ -56,7 +55,6 @@ using Statistics
     @test n1 == 1 && n2 == 2
 
     # EpochData append and reduce
-    # Create simple EpochData (2 epochs) from dat
     dat = EegFun._create_test_epoch_data(n = 500)
     dat = EegFun.channel_average(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])])
 
@@ -80,14 +78,12 @@ using Statistics
     @test hasproperty(dat, :condition)
     @test hasproperty(dat, :condition_name)
 
-    # Test default behavior (average all channels)
     dat = EegFun._create_test_epoch_data(n = 500)
     EegFun.channel_average!(dat)  # Should use default channels() from second function
     @test :avg ∈ propertynames(dat.data[1])
     @test all(dat.data[1].avg .== (dat.data[1].Ch1 .+ dat.data[1].Ch2 .+ dat.data[1].Ch3) ./ 3)
     @test all(dat.data[end].avg .== (dat.data[end].Ch1 .+ dat.data[end].Ch2 .+ dat.data[end].Ch3) ./ 3)
 
-    # Test single channel selection with custom label
     dat = EegFun._create_test_epoch_data(n = 500)
     EegFun.channel_average!(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])], output_labels = [:custom])
     @test :custom ∈ propertynames(dat.data[1])
@@ -220,7 +216,6 @@ end
 
         EegFun.channel_average!(tf)
 
-        # Should have added :avg column to both power and phase
         @test hasproperty(tf.data_power, :avg)
         @test hasproperty(tf.data_phase, :avg)
 
@@ -243,14 +238,12 @@ end
 
         EegFun.channel_average!(tf, channel_selections = [EegFun.channels([:Ch1, :Ch2])], output_labels = [:avg_group], reduce = true)
 
-        # Should only have metadata + averaged columns
         @test hasproperty(tf.data_power, :time)
         @test hasproperty(tf.data_power, :freq)
         @test hasproperty(tf.data_power, :avg_group)
         @test !hasproperty(tf.data_power, :Ch1)
         @test !hasproperty(tf.data_power, :Ch3)
 
-        # Same for phase
         @test hasproperty(tf.data_phase, :avg_group)
         @test !hasproperty(tf.data_phase, :Ch1)
     end
@@ -260,10 +253,8 @@ end
 
         result = EegFun.channel_average(tf)
 
-        # Original should not be modified
         @test !hasproperty(tf.data_power, :avg)
 
-        # Result should have the averaged column
         @test hasproperty(result.data_power, :avg)
         @test hasproperty(result.data_phase, :avg)
     end
@@ -277,7 +268,6 @@ end
         @test all(hasproperty(r.data_power, :avg) for r in results)
         @test all(hasproperty(r.data_phase, :avg) for r in results)
 
-        # Originals untouched
         @test !hasproperty(tfs[1].data_power, :avg)
     end
 
@@ -286,10 +276,8 @@ end
 
         EegFun.channel_average!(tf, channel_selections = [EegFun.channels([:Ch1, :Ch2])], output_labels = [:test_avg])
 
-        # Same number of rows
         @test nrow(tf.data_power) == nrow(tf.data_phase)
 
-        # Same columns added
         @test propertynames(tf.data_power) == propertynames(tf.data_phase)
     end
 
@@ -317,18 +305,15 @@ end
     end
 
     @testset "Ergonomic channel_selection and Vector channel_average!" begin
-        # Singular keyword channel_selection
         dat = EegFun._create_test_continuous_data(n = 100)
         EegFun.channel_average!(dat; channel_selection = [:Ch1, :Ch2], output_labels = "my_mean")
         @test :my_mean ∈ propertynames(dat.data)
         @test dat.data.my_mean ≈ (dat.data.Ch1 .+ dat.data.Ch2) ./ 2
 
-        # Un-nested single group in channel_selections
         dat2 = EegFun._create_test_continuous_data(n = 100)
         EegFun.channel_average!(dat2; channel_selections = ["Ch1", "Ch2"], output_labels = :my_mean2)
         @test :my_mean2 ∈ propertynames(dat2.data)
 
-        # In-place Vector method
         dats = [EegFun._create_test_continuous_data(n = 50), EegFun._create_test_continuous_data(n = 50)]
         EegFun.channel_average!(dats; channel_selection = [:Ch1, :Ch2], output_labels = :vec_avg)
         @test :vec_avg ∈ propertynames(dats[1].data)

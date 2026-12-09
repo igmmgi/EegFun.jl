@@ -1,55 +1,37 @@
 # Artifact Detection
 
-This demo offers a walkthrough of artifact handling in EegFun: continuous-data artifact detection, EOG channels, epoched artifact detection, interactive review, artifact repair, and epoch rejection.
+Detect, inspect, repair, and reject artifacts across continuous and epoched EEG recordings, covering derived EOG channels, amplitude/step screening, automated z-score flagging, interactive verification, channel interpolation, and trial rejection.
 
-## Key Functions
+## Artifact Handling Functions
 
 | Function | Purpose |
 | --- | --- |
-| `channel_difference!` | Create derived channels (e.g., vEOG, hEOG) |
-| `detect_eog_onsets!` | Detect EOG events in continuous data |
-| `is_extreme_value!` | Flag samples exceeding a voltage threshold |
+| `channel_difference!` | Derive bipolar channels (e.g., vEOG, hEOG) |
+| `detect_eog_onsets!` | Detect blink and saccade onsets in continuous data |
+| `is_extreme_value!` | Flag samples exceeding an absolute voltage threshold |
 | `is_step_value!` | Flag sudden voltage jumps between consecutive samples |
-| `detect_bad_epochs_automatic` | Flag bad epochs using z-score and/or absolute criteria |
+| `detect_bad_epochs_automatic` | Flag bad epochs using z-score and/or absolute voltage criteria |
 | `detect_bad_epochs_interactive` | Visual grid review with optional pre-filled detections |
 | `repair_artifacts` | Interpolate bad channels within flagged epochs |
-| `reject_epochs` | Remove flagged epochs entirely |
-| `plot_artifact_detection` | Visualise detection results per condition |
-| `plot_artifact_repair` | Compare original vs repaired epochs |
-| `plot_artifact_rejection` | Compare original vs rejected epochs |
+| `reject_epochs` | Drop flagged epochs from the dataset |
+| `plot_artifact_detection` | Plot detection summaries per condition |
+| `plot_artifact_repair` | Compare original against repaired epochs |
+| `plot_artifact_rejection` | Compare original against rejected epochs |
 
-## Workflow Summary
+## Continuous-Data and EOG Screening
 
-## EOG Channel Creation
+Derive vertical EOG (e.g., `Fp1`/`Fp2` minus `IO1`/`IO2`) and horizontal EOG (e.g., `F9` minus `F10`) with `channel_difference!`, detect blink and saccade onsets with `detect_eog_onsets!`, and mark affected intervals with `mark_epoch_intervals!`.
 
-- Derive vertical and horizontal EOG from frontal (e.g., IO1/IO2, Fp1/Fp2) and lateral (e.g., F9/F10) channels using `channel_difference!`
-- Detect blink/saccade onsets with `detect_eog_onsets!` and mark affected intervals with `mark_epoch_intervals!`
+On continuous recordings, `is_extreme_value!` flags samples exceeding an absolute voltage threshold (e.g., ±100 μV) and `is_step_value!` catches abrupt voltage steps such as cable movement or disconnections. Both accept `channel_selection` and `sample_selection`; summarize counts with `n_extreme_value` and `n_step_value` (combined or per-channel via `mode = :separate`).
 
-## Continuous-Data Artifact Detection
+## Epoch Screening, Repair, and Rejection
 
-- `is_extreme_value!` — marks samples exceeding an absolute threshold (e.g., ±100 μV)
-- `is_step_value!` — marks sudden voltage jumps (e.g., cable disconnections)
-- Both support `channel_selection` and `sample_selection` for targeted detection
-- Use `n_extreme_value` / `n_step_value` to count detections (combined or per-channel with `mode = :separate`)
+`detect_bad_epochs_automatic` evaluates trials against two configurable criteria (set either to `0` to disable), with optional `channel_selection` (for example, frontal electrodes only):
 
-## Epoch Artifact Detection
+- `z_criterion` (default `3.0`): rejects epochs exceeding this z-score threshold across `z_measures` (`[:variance, :max, :min, :abs, :range, :kurtosis]`).
+- `abs_criterion` (default `100` μV): rejects epochs exceeding this absolute amplitude.
 
-- **`z_criterion`** (default: 3.0) — epochs with z-scores above this are rejected. Set to 0 to disable.
-- **`abs_criterion`** (default: 100 μV) — epochs exceeding this absolute voltage are rejected. Set to 0 to disable.
-- **`z_measures`** — which metrics to use for z-score: `[:variance, :max, :min, :abs, :range, :kurtosis]`
-- Use `channel_selection` for channel-specific detection (e.g., frontal channels only)
-
-## Inspect and Review
-
-- Use `unique_epochs`, `unique_channels`, `unique_rejections`, and `get_rejected` to assess rejection rates
-- Visualise with `plot_artifact_detection`
-- Optionally use `detect_bad_epochs_interactive` for manual verification
-
-## Repair and Rejection
-
-- `repair_artifacts` interpolates bad channels within flagged epochs (`:neighbor_interpolation`, `:spherical_spline`)
-- `reject_epochs` removes flagged epochs entirely
-- Visualise results with `plot_artifact_repair` and `plot_artifact_rejection`
+Inspect rejection rates with `unique_epochs`, `unique_channels`, `unique_rejections`, `get_rejected`, and `plot_artifact_detection`, or verify flagged trials manually in `detect_bad_epochs_interactive`. To resolve flagged epochs, either interpolate the affected channels per trial with `repair_artifacts` (`:neighbor_interpolation` or `:spherical_spline`) or remove the trials completely with `reject_epochs`, verifying the outcome with `plot_artifact_repair` and `plot_artifact_rejection`.
 
 
 ## Code Examples
@@ -58,7 +40,7 @@ This demo offers a walkthrough of artifact handling in EegFun: continuous-data a
 
 ```julia
 # Demo: Artifact Detection, Repair, and Rejection
-# Comprehensive walkthrough of artifact handling in EegFun:
+# Walkthrough of artifact handling in EegFun:
 # continuous-data artifact detection, EOG channels, epoched artifact detection,
 # interactive review, artifact repair, and epoch rejection.
 

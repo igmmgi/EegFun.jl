@@ -7,7 +7,6 @@ using Logging
 using EegFun
 
 @testset "Batch Utils" begin
-    # Create temporary test directory
     test_dir = mktempdir()
 
     # Save initial global logger state to restore later
@@ -17,67 +16,54 @@ using EegFun
     created_log_files = String[]
 
     @testset "BatchResult struct" begin
-        # Test BatchResult creation and access
         result = EegFun.BatchResult(true, "test_file.jld2", "Success message")
 
         @test result.success == true
         @test result.filename == "test_file.jld2"
         @test result.message == "Success message"
 
-        # Test immutable nature
         @test_throws Exception result.success = false
 
-        # Test with false success
         result_fail = EegFun.BatchResult(false, "error.jld2", "Error message")
         @test result_fail.success == false
         @test result_fail.filename == "error.jld2"
         @test result_fail.message == "Error message"
     end
 
-
-
     @testset "_find_batch_files" begin
-        # Create test files
         for participant = 1:5
             erps = [EegFun._create_test_erp_data(participant = participant, condition = 1)]
             file_path = joinpath(test_dir, "$(participant)_erps_unrejected.jld2")
             jldsave(file_path; data = erps)
         end
 
-        # Create some non-matching files
         for participant = 1:3
             erps = [EegFun._create_test_erp_data(participant = participant, condition = 1)]
             file_path = joinpath(test_dir, "$(participant)_epochs_unrejected.jld2")
             jldsave(file_path; data = erps)
         end
 
-        # Test basic file finding
         files = EegFun._find_batch_files("erps_unrejected", test_dir)
         @test length(files) == 5
         @test all(endswith.(files, ".jld2"))
         @test all(contains.(files, "erps_unrejected"))
 
-        # Test participant filtering
         files_filtered = EegFun._find_batch_files("erps_unrejected", test_dir, EegFun.participants([1, 3, 5]))
         @test length(files_filtered) == 3
         @test "1_erps_unrejected.jld2" in files_filtered
         @test "3_erps_unrejected.jld2" in files_filtered
         @test "5_erps_unrejected.jld2" in files_filtered
 
-        # Test single participant
         files_single = EegFun._find_batch_files("erps_unrejected", test_dir, EegFun.participants(2))
         @test length(files_single) == 1
         @test "2_erps_unrejected.jld2" in files_single
 
-        # Test no participants (should return all)
         files_all = EegFun._find_batch_files("erps_unrejected", test_dir, nothing)
         @test length(files_all) == 5
 
-        # Test non-matching pattern
         files_none = EegFun._find_batch_files("nonexistent", test_dir)
         @test isempty(files_none)
 
-        # Test with empty directory
         empty_dir = joinpath(test_dir, "empty")
         mkpath(empty_dir)
         files_empty = EegFun._find_batch_files("pattern", empty_dir)
@@ -90,49 +76,39 @@ using EegFun
     end
 
     @testset "_condition_select" begin
-        # Create test data
         data = [EegFun._create_test_erp_data(participant = 1, condition = i) for i = 1:5]
 
-        # Test with nothing (should return original)
         result = EegFun._condition_select(data, nothing)
         @test result == data
 
-        # Test with single condition (Int)
         result = EegFun._condition_select(data, 3)
         @test length(result) == 1
         @test result[1] == data[3]
 
-        # Test with multiple conditions (Vector{Int})
         result = EegFun._condition_select(data, [1, 3, 5])
         @test length(result) == 3
         @test result[1] == data[1]
         @test result[2] == data[3]
         @test result[3] == data[5]
 
-        # Test with empty selection
         result = EegFun._condition_select(data, Int[])
         @test isempty(result)
 
-        # Test with empty data
         result = EegFun._condition_select([], [1, 2])
         @test isempty(result)
 
-        # Test with empty data and nothing
         result = EegFun._condition_select([], nothing)
         @test isempty(result)
     end
 
     @testset "_validate_input_dir" begin
-        # Test existing directory
         result = EegFun._validate_input_dir(test_dir)
         @test isnothing(result)
 
-        # Test non-existent directory
         result = EegFun._validate_input_dir("/nonexistent/directory")
         @test result isa String
         @test occursin("does not exist", result)
 
-        # Test file instead of directory
         test_file = joinpath(test_dir, "test_file.txt")
         write(test_file, "test")
         result = EegFun._validate_input_dir(test_file)
@@ -141,60 +117,50 @@ using EegFun
     end
 
     @testset "_validate_condition_groups" begin
-        # Test valid condition groups
         groups = [[1, 2], [3, 4], [5, 6]]
         result = EegFun._validate_condition_groups(groups)
         @test isnothing(result)
 
-        # Test empty groups
         result = EegFun._validate_condition_groups(Vector{Int}[])
         @test result isa String
         @test occursin("cannot be empty", result)
 
-        # Test duplicate removal
         groups_with_duplicates = [[1, 1, 2], [3, 4]]
         groups_copy = deepcopy(groups_with_duplicates)
         result = EegFun._validate_condition_groups(groups_copy)
         @test isnothing(result)
         @test groups_copy[1] == [1, 2]  # Duplicates should be removed
 
-        # Test multiple duplicates
         groups_multi_dup = [[1, 1, 1, 2, 2], [3, 4]]
         groups_copy2 = deepcopy(groups_multi_dup)
         result = EegFun._validate_condition_groups(groups_copy2)
         @test isnothing(result)
         @test groups_copy2[1] == [1, 2]  # All duplicates removed
 
-        # Test overlap detection (should warn but not error)
         groups_overlap = [[1, 2], [2, 3]]
         groups_copy3 = deepcopy(groups_overlap)
         result = EegFun._validate_condition_groups(groups_copy3)
         @test isnothing(result)  # Should warn but not error
 
-        # Test multiple overlaps
         groups_multi_overlap = [[1, 2], [2, 3], [3, 4]]
         groups_copy4 = deepcopy(groups_multi_overlap)
         result = EegFun._validate_condition_groups(groups_copy4)
         @test isnothing(result)
 
-        # Test single condition groups
         groups_single = [[1], [2], [3]]
         result = EegFun._validate_condition_groups(groups_single)
         @test isnothing(result)
     end
 
     @testset "_validate_condition_pairs" begin
-        # Test valid condition pairs (tuples)
         pairs_tuples = [(1, 2), (3, 4), (5, 6)]
         result = EegFun._validate_condition_pairs(pairs_tuples)
         @test isnothing(result)
 
-        # Test valid condition pairs (vectors)
         pairs_vectors = [[1, 2], [3, 4], [5, 6]]
         result = EegFun._validate_condition_pairs(pairs_vectors)
         @test isnothing(result)
 
-        # Test empty pairs
         result = EegFun._validate_condition_pairs(Tuple{Int,Int}[])
         @test result isa String
         @test occursin("cannot be empty", result)
@@ -203,12 +169,10 @@ using EegFun
         @test result isa String
         @test occursin("cannot be empty", result)
 
-        # Test identical conditions (should warn but not error)
         pairs_identical = [(1, 1), (2, 3)]
         result = EegFun._validate_condition_pairs(pairs_identical)
         @test isnothing(result)  # Should warn but not error
 
-        # Test multiple identical pairs
         pairs_multi_identical = [(1, 1), (2, 2), (3, 3)]
         result = EegFun._validate_condition_pairs(pairs_multi_identical)
         @test isnothing(result)
@@ -216,14 +180,12 @@ using EegFun
     end
 
     @testset "_run_batch_operation" begin
-        # Create test files
         for i = 1:3
             erps = [EegFun._create_test_erp_data(participant = i, condition = 1)]
             file_path = joinpath(test_dir, "test_$i.jld2")
             jldsave(file_path; data = erps)
         end
 
-        # Test successful processing
         files = ["test_1.jld2", "test_2.jld2", "test_3.jld2"]
 
         process_fn = (input_path, output_path) -> begin
@@ -247,7 +209,6 @@ using EegFun
         @test results[2].filename == "test_2.jld2"
         @test results[3].filename == "test_3.jld2"
 
-        # Test error handling
         error_process_fn = (input_path, output_path) -> error("Test error")
 
         results_error = EegFun._run_batch_operation(error_process_fn, files[1:1], test_dir, output_dir)
@@ -257,17 +218,14 @@ using EegFun
         @test occursin("Exception", results_error[1].message)
         @test occursin("Test error", results_error[1].message)
 
-        # Test with empty file list
         results_empty = EegFun._run_batch_operation(process_fn, String[], test_dir, output_dir)
         @test isempty(results_empty)
 
-        # Test with custom operation name
         results_custom = EegFun._run_batch_operation(process_fn, files[1:1], test_dir, output_dir; operation_name = "Custom Operation")
         @test length(results_custom) == 1
     end
 
     @testset "_log_batch_summary" begin
-        # Test with mixed results
         results = Vector{EegFun.BatchResult}([
             EegFun.BatchResult(true, "file1.jld2", "Success"),
             EegFun.BatchResult(false, "file2.jld2", "Error"),
@@ -282,7 +240,6 @@ using EegFun
         @test summary.success == 2
         @test summary.errors == 1
 
-        # Test with all successes
         results_all_success = Vector{EegFun.BatchResult}([
             EegFun.BatchResult(true, "file1.jld2", "Success"),
             EegFun.BatchResult(true, "file2.jld2", "Success"),
@@ -291,7 +248,6 @@ using EegFun
         @test summary_all.success == 2
         @test summary_all.errors == 0
 
-        # Test with all errors
         results_all_error = Vector{EegFun.BatchResult}([
             EegFun.BatchResult(false, "file1.jld2", "Error 1"),
             EegFun.BatchResult(false, "file2.jld2", "Error 2"),
@@ -300,24 +256,18 @@ using EegFun
         @test summary_all_error.success == 0
         @test summary_all_error.errors == 2
 
-        # Test with empty results
         summary_empty = EegFun._log_batch_summary(Vector{EegFun.BatchResult}(), output_dir)
         @test summary_empty.success == 0
         @test summary_empty.errors == 0
     end
 
     @testset "_cleanup_logging" begin
-        # Test cleanup without output directory
         EegFun._cleanup_logging("nonexistent.log", nothing)
-        # Should not throw error
 
-        # Test cleanup with existing log file
         log_file = joinpath(test_dir, "test.log")
         write(log_file, "test log content")
         EegFun._cleanup_logging(log_file, test_dir)
-        # Should not throw error
 
-        # Test cleanup with output directory
         output_dir = joinpath(test_dir, "cleanup_test")
         mkpath(output_dir)
 
@@ -328,18 +278,14 @@ using EegFun
 
         EegFun._cleanup_logging(log_file, output_dir)
 
-        # Check if log file was moved
         moved_log = joinpath(output_dir, "test_cleanup.log")
         @test isfile(moved_log)
         @test read(moved_log, String) == "Test log content"
 
-        # Clean up the moved file
         rm(moved_log, force = true)
 
-        # Remove from tracking since it was moved
         filter!(f -> f != log_file, created_log_files)
 
-        # Test cleanup when log file and destination are the same
         log_file_same = joinpath(output_dir, "same.log")
         write(log_file_same, "Same file")
         EegFun._cleanup_logging(log_file_same, output_dir)
@@ -381,17 +327,14 @@ using EegFun
     end
 
     @testset "@log_call macro" begin
-        # Test @log_call with function name only (current simplified form)
         function test_func1(x, y; opt1 = 1, opt2 = "test")
             EegFun.@log_call "test_func1"
             return x + y + opt1
         end
 
-        # Call the function (should log)
         result = test_func1(1, 2; opt1 = 3, opt2 = "test")
         @test result == 6
 
-        # Test @log_call with different function name
         function test_func2(x, y, z; opt1 = 1)
             EegFun.@log_call "test_func2"
             return x + y + z + opt1
@@ -400,7 +343,6 @@ using EegFun
         result = test_func2(1, 2, 3; opt1 = 4)
         @test result == 10
 
-        # Test @log_call in function with single arg
         function test_func3(x; opt1 = 1)
             EegFun.@log_call "test_func3"
             return x + opt1
@@ -409,7 +351,6 @@ using EegFun
         result = test_func3(5; opt1 = 2)
         @test result == 7
 
-        # Test @log_call in function with no positional args
         function test_func4(; opt1 = 1, opt2 = "test")
             EegFun.@log_call "test_func4"
             return opt1
@@ -422,40 +363,33 @@ using EegFun
 
     @testset "Edge cases and error handling" begin
         @testset "File system edge cases" begin
-            # Test with non-existent directory
             @test_throws Base.IOError EegFun._find_batch_files("pattern", "/nonexistent")
 
-            # Test with file instead of directory
             test_file = joinpath(test_dir, "test_file.txt")
             write(test_file, "test")
             @test_throws Base.IOError EegFun._find_batch_files("pattern", test_file)
         end
 
         @testset "Data validation edge cases" begin
-            # Test with very large condition numbers
             groups_large = [[1000, 2000], [3000, 4000]]
             result = EegFun._validate_condition_groups(groups_large)
             @test isnothing(result)
 
-            # Test with negative condition numbers
             groups_negative = [[-1, 1], [2, 3]]
             result = EegFun._validate_condition_groups(groups_negative)
             @test isnothing(result)  # Should not error, just process
 
-            # Test with zero
             groups_zero = [[0, 1], [2, 3]]
             result = EegFun._validate_condition_groups(groups_zero)
             @test isnothing(result)
         end
 
         @testset "Batch operation edge cases" begin
-            # Test with empty file list (use NullLogger to avoid stream issues)
             results = with_logger(NullLogger()) do
                 EegFun._run_batch_operation((x, y) -> EegFun.BatchResult(true, "test", "ok"), String[], test_dir, test_dir)
             end
             @test isempty(results)
 
-            # Test with very long filenames
             long_filename = "a"^200 * ".jld2"
             erps = [EegFun._create_test_erp_data(participant = 1, condition = 1)]
             long_file_path = joinpath(test_dir, long_filename)
@@ -472,35 +406,28 @@ using EegFun
         @testset "Condition selection edge cases" begin
             data = [EegFun._create_test_erp_data(participant = 1, condition = i) for i = 1:5]
 
-            # Test with out-of-bounds indices (throws BoundsError for indices > length)
             @test_throws BoundsError EegFun._condition_select(data, [10])
 
-            # Test with negative indices (throws BoundsError from array indexing)
             @test_throws BoundsError EegFun._condition_select(data, [-1])
 
-            # Test with zero index (throws BoundsError from array indexing)
             @test_throws BoundsError EegFun._condition_select(data, [0])
         end
     end
 
     @testset "Integration tests" begin
         @testset "Full batch workflow simulation" begin
-            # Create test files
             for participant = 1:3
                 erps = [EegFun._create_test_erp_data(participant = participant, condition = 1)]
                 file_path = joinpath(test_dir, "$(participant)_test_erps.jld2")
                 jldsave(file_path; data = erps)
             end
 
-            # Test complete workflow
             files = EegFun._find_batch_files("test_erps", test_dir)
             @test length(files) == 3
 
-            # Validate input directory
             validation = EegFun._validate_input_dir(test_dir)
             @test isnothing(validation)
 
-            # Process files
             process_fn = (input_path, output_path) -> begin
                 data_result = EegFun.read_data(input_path)
                 if isnothing(data_result)
@@ -519,7 +446,6 @@ using EegFun
             @test length(results) == 3
             @test all(r.success for r in results)
 
-            # Log summary (also with NullLogger)
             summary = with_logger(NullLogger()) do
                 EegFun._log_batch_summary(results, output_dir)
             end
@@ -538,7 +464,6 @@ using EegFun
                 jldsave(filename; data = [i])
             end
 
-            # Test serial batch_process
             res_serial = with_logger(NullLogger()) do
                 EegFun.batch_process("epochs", bp_input_dir, bp_output_dir, EegFun.participants(), "Test batch engine") do in_path, out_path
                     d = load(in_path, "data")
@@ -551,7 +476,6 @@ using EegFun
             @test res_serial.errors == 0
             @test isfile(joinpath(bp_output_dir, "subj1_epochs.jld2"))
 
-            # Test parallel batch_process
             bp_parallel_out = joinpath(test_dir, "bp_parallel_output")
             mkpath(bp_parallel_out)
             res_parallel = with_logger(NullLogger()) do
@@ -730,7 +654,6 @@ using EegFun
         end
     end
 
-    # Cleanup: restore state and remove temporary files
     try
         EegFun.close_global_logging()
     catch

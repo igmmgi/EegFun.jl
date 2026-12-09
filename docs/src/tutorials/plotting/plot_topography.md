@@ -1,126 +1,23 @@
 # Plot Topography
 
-This demo demonstrates creating topographic scalp maps to visualize the spatial distribution of EEG activity at specific time points.
-
-## What are Topographic Maps?
-
-Topographic maps (topoplots) show the spatial distribution of electrical activity across the scalp:
-
-- **Color-coded amplitudes**: Activity levels represented by color
-- **Interpolated surfaces**: Smooth maps between discrete electrode positions
-- **Time-specific snapshots**: Activity at particular latencies or time intervals
+`plot_topography` interpolates electrode potentials across a 2D scalp projection at a single latency or averaged over a time window, supporting continuous recordings, individual epochs, and averaged ERPs (including condition difference maps and multi-panel figures).
 
 ## Interpolation Methods
 
-**`:thin_plate`**: Thin-plate spline (default; smooth, natural-looking)
+| Method | Description |
+| --- | --- |
+| `:thin_plate` | Thin-plate spline (default; smooth surface interpolation) |
+| `:nearest` | Nearest neighbor (fastest, no smoothing) |
+| `:shepard` | Inverse distance weighting |
+| `:multiquadratic` | Radial basis function |
+| `:spherical_spline` | Spherical spline accounting for head curvature (Perrin et al., 1989) |
 
-**`:nearest`**: Nearest neighbor (no interpolation, fastest)
+> **Note**: All interpolation methods except `:spherical_spline` use [ScatteredInterpolation.jl](https://github.com/eljungsk/ScatteredInterpolation.jl); `:spherical_spline` uses a custom implementation based on Perrin et al. (1989).
 
-**`:shepard`**: Inverse distance weighting
+## Data Types and Display Options
 
-**`:multiquadratic`**: Radial basis function
-
-**`:spherical_spline`**: Spherical spline (accounts for head curvature)
-
-> **Note**: All interpolation methods except `:spherical_spline` are implemented using the [ScatteredInterpolation.jl](https://github.com/eljungsk/ScatteredInterpolation.jl) package. The spherical spline method uses a custom implementation based on Perrin et al. (1989).
-
-## Interpretation
-
-**Focal activity**:
-
-- Localized color patches suggest specific neural sources
-- Sharp gradients indicate nearby sources
-
-**Widespread activity**:
-
-- Diffuse patterns suggest distributed processing
-- Gradual transitions indicate distant or multiple sources
-
-**Polarity conventions**:
-
-- Warm colors (red/yellow): Positive voltage
-- Cool colors (blue): Negative voltage
-- Convention may vary by field
-
-## Use Cases
-
-**Visualize ERP components**:
-
-- Show spatial distribution of P1, N170, P300, etc.
-- Identify component topographies
-
-**Compare conditions**:
-
-- Side-by-side condition comparisons
-- Difference topographies (condition A - B)
-
-**Publication figures**:
-
-- High-quality scalp maps
-- Customizable appearance
-- Multiple time points or conditions
-
-## Customization Options
-
-**Interpolation**:
-
-
-- Method selection
-- Grid resolution (gridscale)
-
-**Appearance**:
-
-- Colormap selection
-- Color limits (`colorrange`)
-- Head outline radius
-
-**Labels and markers**:
-
-- Electrode positions
-- Channel labels
-- Font sizes and colors
-
-**Colorbar**:
-
-- Position and orientation
-- Size and tick labels
-- Show/hide per plot
-
-## Working with Different Data Types
-
-**Continuous data**: Average over time interval
-
-**Epoched data**: Specify epoch number and time interval
-
-**ERP data**: Average directly (already averaged)
-
-## Workflow Summary
-
-This demo shows topographic visualization workflows:
-
-## Basic Continuous Data
-
-- Load and preprocess data
-- Create topographic maps with different methods
-- Customize time intervals and appearance
-
-## Epoched Data
-
-- Extract epochs from continuous data
-- Plot topographies for specific epochs
-- Customize interpolation and display
-
-## ERP Data
-
-- Average epochs into ERPs
-- Create condition-specific topographies
-- Control colorbar placement
-
-## Multi-Panel Figures
-
-- Create custom figure layouts
-- Combine multiple topographies
-- Control colorbar positions for each plot
+- **Data inputs**: averages over a specified time interval for `ContinuousData`, requires an epoch index and time window for `EpochData`, and plots directly at a latency or interval for `ErpData`.
+- **Surface and styling**: adjust interpolation resolution (`gridscale`), colormap, fixed `colorrange`, head outline radius, electrode markers and channel labels (visibility, font sizes, colors), and per-panel colorbar visibility, orientation, and placement.
 
 
 ## Code Examples

@@ -1,44 +1,26 @@
 # Analysis Settings
 
-This demo shows how to save and replay preprocessing settings using `AnalysisSettings`.
+Store and replay preprocessing parameters across recordings with `AnalysisSettings`, either to standardise a pipeline across participants or to reproduce settings chosen interactively in the databrowser GUI.
 
-## What are Analysis Settings?
+## Tracked Parameters
 
-`AnalysisSettings` stores a preprocessing recipe that can be applied to data in one step. This is useful for:
+An `AnalysisSettings` object records the preprocessing recipe:
 
-- Reproducing the same preprocessing across multiple datasets
-- Storing settings from interactive exploration (e.g., databrowser GUI)
-- Standardising processing across participants in a study
+| Field | Contents |
+| --- | --- |
+| `hp_filter` | High-pass filter cutoff frequency |
+| `lp_filter` | Low-pass filter cutoff frequency |
+| `reference` | Re-referencing scheme (e.g., `:avg`, `:Cz`) |
+| `repaired_channels` | Channels scheduled for interpolation |
+| `repair_method` | Spatial interpolation method |
+| `removed_ica_components` | ICA component indices to subtract |
+| `selected_regions` | Region-of-interest (ROI) definitions |
 
-## Tracked Settings
+## Applying Settings and Provenance Tracking
 
-An `AnalysisSettings` object can contain:
+Apply a saved recipe with `apply_analysis_settings!(dat, settings)` (in-place), `apply_analysis_settings(dat, settings)` (returns a processed copy), or `apply_analysis_settings!(dat, ica, settings)` when ICA component removal is included.
 
-- **`hp_filter`**: High-pass filter cutoff frequency
-- **`lp_filter`**: Low-pass filter cutoff frequency
-- **`reference`**: Re-referencing scheme (e.g., `:avg`, `:Cz`)
-- **`repaired_channels`**: Channels to interpolate
-- **`repair_method`**: Interpolation method
-- **`removed_ica_components`**: ICA components to remove
-- **`selected_regions`**: ROI definitions
-
-## Applying Settings
-
-- **`apply_analysis_settings!(dat, settings)`**: Apply in-place (mutating)
-- **`apply_analysis_settings(dat, settings)`**: Return a processed copy (non-mutating)
-- **`apply_analysis_settings!(dat, ica, settings)`**: Apply with ICA component removal
-
-## Analysis Info Tracking
-
-Every EegFun data object automatically tracks its preprocessing history via `analysis_info`. This records what filters, references, and other operations have been applied.
-
-## Workflow Summary
-
-This demo covers:
-
-- Inspecting analysis info on data objects
-- Creating AnalysisSettings with filter and reference parameters
-- Applying settings to data (both mutating and non-mutating)
+Every EegFun data object also maintains an `analysis_info` record that logs applied filters, reference changes, and other preprocessing steps automatically.
 
 
 ## Code Examples

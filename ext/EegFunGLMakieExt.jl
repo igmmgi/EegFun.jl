@@ -23,13 +23,15 @@ function __init__()
         (title::String; screen = nothing) -> begin
             try
                 GLMakie.activate!(title = title)
-            catch
+            catch e
+                @debug "Could not set default GLMakie window title" exception = e
             end
             if !isnothing(screen) && hasproperty(screen, :glscreen)
                 try
                     gl = screen.glscreen
                     !isnothing(gl) && GLMakie.GLFW.SetWindowTitle(gl, title)
-                catch
+                catch e
+                    @debug "Could not update GLFW window title" exception = e
                 end
             end
         end

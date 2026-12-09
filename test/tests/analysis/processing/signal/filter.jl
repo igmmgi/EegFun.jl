@@ -11,7 +11,6 @@ using EegFun
 
     @testset "create_filter" begin
         fs = 1000.0
-        # IIR low-pass
         fi_iir = EegFun.create_lowpass_filter(40.0, fs; order = 4, transition_width = 0.1)
         @test fi_iir isa EegFun.FilterInfo
         @test fi_iir.filter_type == :lp
@@ -21,7 +20,6 @@ using EegFun
         @test fi_iir.order == 4
         @test isnothing(fi_iir.n_taps)
 
-        # FIR high-pass
         fi_fir = EegFun.create_highpass_filter(1.0, fs; filter_method = :fir, transition_width = 0.25)
         @test fi_fir isa EegFun.FilterInfo
         @test fi_fir.filter_type == :hp
@@ -45,10 +43,8 @@ using EegFun
         # High-pass to remove DC; check mean is reduced towards ~0 for channel Ch1
         EegFun.highpass_filter!(dat, 1.0; order = 1, filter_method = :iir, channel_selection = EegFun.channels([:Ch1]))
         @test abs(mean(dat.data.Ch1)) < abs(mean(dat_orig.data.Ch1))
-        # Only selected channel modified
         @test !all(dat.data.Ch1 .== dat_orig.data.Ch1)
         @test all(dat.data.Ch2 .== dat_orig.data.Ch2)
-        # Analysis info updated
         @test dat.analysis_info.hp_filter == 1.0
 
         # Low-pass; update lp field and modify both channels when selecting both
@@ -61,19 +57,15 @@ using EegFun
         dat = EegFun._create_test_continuous_data()
         dat_orig = copy(dat)
         dat2 = EegFun.lowpass_filter(dat, 30.0; order = 3)
-        # Original unchanged
         @test all(dat.data.Ch1 .== dat_orig.data.Ch1)
-        # Copy modified
         @test !all(dat2.data.Ch1 .== dat.data.Ch1)
     end
 
     @testset "no channels selected returns early" begin
         dat = EegFun._create_test_continuous_data()
         dat_orig = copy(dat)
-        # channel_selection picks none
         result = EegFun.highpass_filter!(dat, 1.0; channel_selection = EegFun.channels(Symbol[]))
         @test result === dat
-        # Data and analysis_info unchanged
         @test all(dat.data.Ch1 .== dat_orig.data.Ch1)
         @test dat.analysis_info.hp_filter == dat_orig.analysis_info.hp_filter
         @test dat.analysis_info.lp_filter == dat_orig.analysis_info.lp_filter
@@ -89,14 +81,11 @@ using EegFun
     end
 
     @testset "EpochData filtering" begin
-        # Build two epochs from the same base
         base = EegFun._create_test_continuous_data(; n = 1000, fs = 500)
         df1 = copy(base.data, copycols = true)
         df2 = copy(base.data, copycols = true)
-        # Keep originals for comparison (distinct objects)
         df1o = copy(df1, copycols = true)
         df2o = copy(df2, copycols = true)
-        # Add epoch identifiers to the versions that will be filtered
         df1.epoch = fill(1, nrow(df1))
         df2.epoch = fill(2, nrow(df2))
         ep = EegFun.EpochData(base.file, 1, "condition_1", [df1, df2], base.layout, base.sample_rate, EegFun.AnalysisInfo())
@@ -107,7 +96,6 @@ using EegFun
     end
 
     @testset "ErpData filtering" begin
-        # Build ERP from base
         base = EegFun._create_test_continuous_data(; n = 2000, fs = 1000)
         erp_df = select(base.data, [:time, :Ch1, :Ch2])
         erp = EegFun.ErpData(
@@ -124,7 +112,6 @@ using EegFun
         EegFun.lowpass_filter!(erp, 30.0; order = 3)
         @test erp.analysis_info.lp_filter == 30.0
         @test !all(erp.data.Ch1 .== erp_orig.data.Ch1)
-        # Non-mutating path
         erp2 = EegFun.highpass_filter(erp_orig, 0.5)
         @test erp_orig.analysis_info.hp_filter == 0.0  # unchanged
         @test erp2.analysis_info.hp_filter == 0.5
@@ -154,7 +141,6 @@ using EegFun
         @test isapprox(chars.transition_band, 4.0; atol = 1e-6)  # 40 Hz * 0.1 = 4.0 Hz
         @test any(abs.(chars.cutoff_freq_3db .- 40.0) .< 5.0)  # near cutoff
         @test chars.stopband_atten < -10  # should be attenuated
-        # print helper should not error
         @test isnothing(EegFun.print_filter_characteristics(fi; npoints = 128))
     end
 
@@ -166,7 +152,6 @@ using EegFun
         axes = res1 isa NamedTuple ? res1.axes : res1[2]
         @test fig isa Figure
         @test length(axes) == 2
-        # log scale path
         res2 = EegFun.plot_filter_response(fi; xscale = :log, display_plot = false)
         fig2 = res2 isa NamedTuple ? res2.fig : res2[1]
         axes2 = res2 isa NamedTuple ? res2.axes : res2[2]
@@ -293,7 +278,6 @@ end
         @test std(filtered_erps[1].data.Ch1) < std(orig_erps[1].data.Ch1)
         @test filtered_erps[1].data.time == orig_erps[1].data.time
 
-        # EpochData batch support
         ep_dir = mkpath(joinpath(test_dir, "epochs_in"))
         jldsave(
             joinpath(ep_dir, "1_epochs.jld2");
