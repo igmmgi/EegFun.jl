@@ -176,8 +176,7 @@ end
     end
 
     @testset "preprocess - end-to-end" begin
-        data_dir = joinpath(pkgdir(EegFun), "resources", "data")
-        test_file = joinpath(data_dir, "bdf", "example1.bdf")
+        test_file = EegFun.example_path("data/bdf/example1.bdf")
 
         @test isfile(test_file)
         mktempdir() do temp_dir
@@ -237,8 +236,7 @@ percentage_of_data = 20.0
     end
 
     @testset "preprocess - dry_run" begin
-        data_dir = joinpath(pkgdir(EegFun), "resources", "data")
-        test_file = joinpath(data_dir, "bdf", "example1.bdf")
+        test_file = EegFun.example_path("data/bdf/example1.bdf")
 
         @test isfile(test_file)
         mktempdir() do temp_dir
@@ -254,7 +252,7 @@ percentage_of_data = 20.0
             )
 
             pipeline_file = joinpath(temp_dir, "pipeline.toml")
-            bdf_dir = replace(joinpath(data_dir, "bdf"), '\\' => '/')
+            bdf_dir = replace(EegFun.example_path("data/bdf"), '\\' => '/')
             write(
                 pipeline_file,
                 """
@@ -287,8 +285,7 @@ percentage_of_data = 20.0
     end
 
     @testset "preprocess - skip_existing" begin
-        data_dir = joinpath(pkgdir(EegFun), "resources", "data")
-        test_file = joinpath(data_dir, "bdf", "example1.bdf")
+        test_file = EegFun.example_path("data/bdf/example1.bdf")
 
         @test isfile(test_file)
         mktempdir() do temp_dir
@@ -383,9 +380,8 @@ apply = false
             Base.include(isolated_mod, tpl_file)
             @test Base.invokelatest(isdefined, isolated_mod, :custom_zero_export_pipe)
 
-            data_dir = joinpath(pkgdir(EegFun), "resources", "data")
             raw_dir = joinpath(temp_dir, "raw")
-            _write_short_bdf_pipe(joinpath(data_dir, "bdf", "example1.bdf"), joinpath(raw_dir, "example1.bdf"), 65)
+            _write_short_bdf_pipe(EegFun.example_path("data/bdf/example1.bdf"), joinpath(raw_dir, "example1.bdf"), 65)
             bdf_dir = replace(raw_dir, '\\' => '/')
             epoch_file = joinpath(temp_dir, "epochs.toml")
             write(epoch_file, "[epochs]\n[[epochs.conditions]]\nname = \"Cond1\"\ntrigger_sequences = [1]\n")

@@ -32,6 +32,7 @@ using Base64
 using Dates
 using Distributions
 using DocStringExtensions
+using LazyArtifacts
 using Logging
 using LoggingExtras
 using NativeFileDialog

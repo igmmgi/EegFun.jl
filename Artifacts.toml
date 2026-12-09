@@ -1,0 +1,72 @@
+[data_bdf]
+git-tree-sha1 = "2830a584820dca665ab5348e022f18576eb61c7d"
+lazy = true
+
+    [[data_bdf.download]]
+    sha256 = "f6b407f9b41d41a499fcf86856ae033bfcaaf6aa8ec1e02593aec62f25913e27"
+    url = "https://github.com/igmmgi/EegFun.jl/releases/download/data-v1/data_bdf.tar.gz"
+
+[data_brainvision]
+git-tree-sha1 = "91b736e63621d7ebad60a700e90f3bae77d8f354"
+lazy = true
+
+    [[data_brainvision.download]]
+    sha256 = "d97091f9f46f1a7ad21f337a6924147198019ffe9de15c8976691781a517d3b9"
+    url = "https://github.com/igmmgi/EegFun.jl/releases/download/data-v1/data_brainvision.tar.gz"
+
+[data_edf]
+git-tree-sha1 = "b18e19aec9546b45b127b53912999413f4573dd4"
+lazy = true
+
+    [[data_edf.download]]
+    sha256 = "a838d4d4d5da870281a507cc7549a82610b9558e74c3f2a6dd030f3e66ec6029"
+    url = "https://github.com/igmmgi/EegFun.jl/releases/download/data-v1/data_edf.tar.gz"
+
+[data_eeglab]
+git-tree-sha1 = "353d133910a687da2357200e74a0a962da163e28"
+lazy = true
+
+    [[data_eeglab.download]]
+    sha256 = "6e52cddfb21376ff7f4ca2f13c848ac32ffa7c74d7d0bc4aba6987e9fa95d552"
+    url = "https://github.com/igmmgi/EegFun.jl/releases/download/data-v1/data_eeglab.tar.gz"
+
+[data_fieldtrip]
+git-tree-sha1 = "648150f2e90d138957968dbba56a5d3dacae8096"
+lazy = true
+
+    [[data_fieldtrip.download]]
+    sha256 = "0335a4e9f3d35ac240c467ed93ff00089eb325e2f038dc979d89a749481bf6eb"
+    url = "https://github.com/igmmgi/EegFun.jl/releases/download/data-v1/data_fieldtrip.tar.gz"
+
+[data_fif]
+git-tree-sha1 = "68cdaeb08e3fadf095888dfc2a1e40d217ed64e4"
+lazy = true
+
+    [[data_fif.download]]
+    sha256 = "75964563e349dad68d784805cd9eddeddc56da89f591b8efa08a5abf544fc182"
+    url = "https://github.com/igmmgi/EegFun.jl/releases/download/data-v1/data_fif.tar.gz"
+
+[data_julia_erps]
+git-tree-sha1 = "a050ba682fb148a863692c26cffc6a196bf4bea3"
+lazy = true
+
+    [[data_julia_erps.download]]
+    sha256 = "e8cfb4e4429a520d5ee59f86adeff4743e7a3469be40520e8ce0c0688bf85706"
+    url = "https://github.com/igmmgi/EegFun.jl/releases/download/data-v1/data_julia_erps.tar.gz"
+
+[data_julia_tf]
+git-tree-sha1 = "5844538c8d2bcd928a1ba0e0000e0bc5f6bea13f"
+lazy = true
+
+    [[data_julia_tf.download]]
+    sha256 = "d2354d822480a9a68db4445e42fedf2b8abd6a97ee73c059c3ef9a47224469f1"
+    url = "https://github.com/igmmgi/EegFun.jl/releases/download/data-v1/data_julia_tf.tar.gz"
+
+[data_xdf]
+git-tree-sha1 = "edb6ca165e70156c962cfa1683b5ecc3f9bc867e"
+lazy = true
+
+    [[data_xdf.download]]
+    sha256 = "1cd18fceb3a5286c2f7983b7220ebe3aa302e1197bd77c9541d5b99d89dd4402"
+    url = "https://github.com/igmmgi/EegFun.jl/releases/download/data-v1/data_xdf.tar.gz"
+

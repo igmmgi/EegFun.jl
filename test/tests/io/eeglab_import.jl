@@ -5,7 +5,7 @@ using EegFun
 using DataFrames
 
 @testset "EEGLAB Import" begin
-    test_file = joinpath(pkgdir(EegFun), "resources", "data", "eeglab", "epochs.set")
+    test_file = EegFun.example_path("data/eeglab/epochs.set")
     @test isfile(test_file)
 
     # read_eeglab returns (EpochData, InfoIca) when ICA is present

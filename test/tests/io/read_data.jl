@@ -5,10 +5,8 @@ using EegFun
 using DataFrames
 
 @testset "Read Raw Data" begin
-    data_dir = joinpath(pkgdir(EegFun), "resources", "data")
-
     @testset "BDF Import" begin
-        test_file = joinpath(data_dir, "bdf", "example1.bdf")
+        test_file = EegFun.example_path("data/bdf/example1.bdf")
         @test isfile(test_file)
 
         result = EegFun.read_raw_data(test_file)
@@ -28,7 +26,7 @@ using DataFrames
     end
 
     @testset "BrainVision Import" begin
-        test_file = joinpath(data_dir, "brainvision", "example1.vhdr")
+        test_file = EegFun.example_path("data/brainvision/example1.vhdr")
         @test isfile(test_file)
 
         result = EegFun.read_raw_data(test_file)
@@ -118,7 +116,7 @@ using DataFrames
     end
 
     @testset "EDF Import" begin
-        test_file = joinpath(data_dir, "edf", "test.edf")
+        test_file = EegFun.example_path("data/edf/test.edf")
         @test isfile(test_file)
 
         result = EegFun.read_raw_data(test_file)
@@ -143,7 +141,7 @@ using DataFrames
     end
 
     @testset "FIF Import" begin
-        test_file = joinpath(data_dir, "fif", "test_raw.fif")
+        test_file = EegFun.example_path("data/fif/test_raw.fif")
         @test isfile(test_file)
 
         result = EegFun.read_raw_data(test_file)
@@ -160,7 +158,7 @@ using DataFrames
             @test maximum(abs, dat.data[!, Symbol("EEG 001")]) > 1.0  # scaled from ~1e-4 V to ~100 μV
         end
 
-        test_epo_file = joinpath(data_dir, "fif", "test_epochs.fif")
+        test_epo_file = EegFun.example_path("data/fif/test_epochs.fif")
         @test isfile(test_epo_file)
 
         result_epo = EegFun.read_raw_data(test_epo_file)
@@ -177,7 +175,7 @@ using DataFrames
     end
 
     @testset "XDF Import" begin
-        test_file = joinpath(data_dir, "xdf", "test1.xdf")
+        test_file = EegFun.example_path("data/xdf/test1.xdf")
         @test isfile(test_file)
 
         result = EegFun.read_raw_data(test_file)

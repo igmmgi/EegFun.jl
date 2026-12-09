@@ -105,13 +105,31 @@ function detrend(x::AbstractVector, y::AbstractVector)::Vector{Float64}
 end
 
 """
-    example_path(relative_path::String) -> String
+    example_path(relative_path::AbstractString) -> String
 
-Return the absolute path to a bundled resource file under `pkgdir(EegFun)/resources/`.
+Return the absolute path to a bundled resource file under `resources/` (layouts, 3D head
+model) or a lazily downloaded example dataset declared in `Artifacts.toml` (`data/...`).
 """
-function example_path(relative_path::String)
-    path = joinpath(pkgdir(EegFun), "resources", relative_path)
-    isfile(path) || isdir(path) || @minimal_error("Example resource not found: $relative_path\nExpected at: $path")
+function example_path(relative_path::AbstractString)
+    rel = String(relative_path)
+    parts = split(replace(rel, '\\' => '/'), '/'; keepempty = false)
+    if length(parts) >= 2 && parts[1] == "data"
+        artifacts_toml = joinpath(pkgdir(EegFun), "Artifacts.toml")
+        if isfile(artifacts_toml)
+            for k = length(parts):-1:2
+                art_name = join(parts[1:k], "_")
+                if !isnothing(LazyArtifacts.artifact_hash(art_name, artifacts_toml))
+                    root = LazyArtifacts.ensure_artifact_installed(art_name, artifacts_toml; pkg_uuid = Base.PkgId(@__MODULE__).uuid)
+                    path = k < length(parts) ? joinpath(root, parts[(k+1):end]...) : root
+                    isfile(path) || isdir(path) || @minimal_error("Example resource not found: $rel\nExpected at: $path")
+                    return path
+                end
+            end
+        end
+        @minimal_error("Example dataset not found in Artifacts.toml: $rel")
+    end
+    path = joinpath(pkgdir(EegFun), "resources", rel)
+    isfile(path) || isdir(path) || @minimal_error("Example resource not found: $rel\nExpected at: $path")
     return path
 end
 

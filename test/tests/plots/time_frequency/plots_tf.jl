@@ -5,7 +5,7 @@ using CairoMakie
 using EegFun
 
 @testset "TF Plots" begin
-    TF_TEST_DIR = joinpath(pkgdir(EegFun), "resources", "data", "julia", "tf")
+    TF_TEST_DIR = EegFun.example_path("data/julia/tf")
     tf_participant1 = EegFun.read_data(joinpath(TF_TEST_DIR, "tf_data_1.jld2"))
     tf_participant2 = EegFun.read_data(joinpath(TF_TEST_DIR, "tf_data_2.jld2"))
     tf_all = vcat(tf_participant1, tf_participant2)

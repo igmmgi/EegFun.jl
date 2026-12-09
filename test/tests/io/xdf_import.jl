@@ -16,7 +16,7 @@ using DataFrames
     end
 
     @testset "Real test1.xdf loading and unit scaling" begin
-        xdf_file = joinpath(pkgdir(EegFun), "resources", "data", "xdf", "test1.xdf")
+        xdf_file = EegFun.example_path("data/xdf/test1.xdf")
         @test isfile(xdf_file)
 
         raw = EegFun.read_xdf(xdf_file)

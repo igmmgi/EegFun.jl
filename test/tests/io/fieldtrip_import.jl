@@ -4,7 +4,7 @@ using Test
 using EegFun
 
 @testset "FieldTrip Import" begin
-    test_file = joinpath(pkgdir(EegFun), "resources", "data", "fieldtrip", "continuous.mat")
+    test_file = EegFun.example_path("data/fieldtrip/continuous.mat")
     @test isfile(test_file)
 
     layout_file = joinpath(pkgdir(EegFun), "resources", "layouts", "biosemi", "biosemi64.csv")
@@ -29,7 +29,7 @@ using EegFun
     end
 
     @testset "Basic Loading Epochs" begin
-        epoch_file = joinpath(pkgdir(EegFun), "resources", "data", "fieldtrip", "epochs.mat")
+        epoch_file = EegFun.example_path("data/fieldtrip/epochs.mat")
         @test isfile(epoch_file)
 
         dat = EegFun.read_fieldtrip(epoch_file, layout)

@@ -4,50 +4,26 @@ import PrecompileTools
 
 PrecompileTools.@compile_workload begin
     Logging.with_logger(Logging.NullLogger()) do
-        # Get the package directory to construct absolute paths
         pkg_dir = pkgdir(EegFun)
-        data_file = joinpath(pkg_dir, "resources", "data", "bdf", "example1.bdf")
         layout_file_path = joinpath(pkg_dir, "resources", "layouts", "biosemi", "biosemi72.csv")
 
-        if isfile(data_file) && isfile(layout_file_path)
-            # 1. Reading raw data files (all formats) and opening databrowser
-            # BDF
-            dat = EegFun.read_raw_data(data_file)
+        if isfile(layout_file_path)
+            # 1. Build synthetic ContinuousData in memory (avoids downloading Artifacts during precompile)
             layout_file = EegFun.read_layout(layout_file_path)
-            dat = EegFun.create_eegfun_data(dat, layout_file)
-
-            # BrainVision
-            bv_file = joinpath(pkg_dir, "resources", "data", "brainvision", "example1.vhdr")
-            if isfile(bv_file)
-                bv_raw = EegFun.read_raw_data(bv_file)
-                bv_dat = EegFun.create_eegfun_data(bv_raw)
+            rng = Random.Xoshiro(42)
+            fs = 256
+            n_samp = 2560  # 10 s at 256 Hz
+            triggers = zeros(Int, n_samp)
+            trigger_info = fill("", n_samp)
+            for idx in (512, 1024, 1536, 2048)
+                triggers[idx] = 1
+                trigger_info[idx] = "1"
             end
-
-            # EDF
-            edf_file = joinpath(pkg_dir, "resources", "data", "edf", "test.edf")
-            if isfile(edf_file)
-                edf_raw = EegFun.read_raw_data(edf_file)
-                edf_dat = EegFun.create_eegfun_data(edf_raw)
+            df = DataFrame(time = collect(0:(n_samp-1)) ./ fs, sample = collect(1:n_samp), trigger = triggers, trigger_info = trigger_info)
+            for ch in layout_file.data.label
+                df[!, ch] = randn(rng, n_samp)
             end
-
-            # FIF (raw and epochs)
-            fif_raw_file = joinpath(pkg_dir, "resources", "data", "fif", "test_raw.fif")
-            if isfile(fif_raw_file)
-                fif_raw = EegFun.read_raw_data(fif_raw_file)
-                fif_dat = EegFun.create_eegfun_data(fif_raw)
-            end
-            fif_epo_file = joinpath(pkg_dir, "resources", "data", "fif", "test_epochs.fif")
-            if isfile(fif_epo_file)
-                fif_epo = EegFun.read_raw_data(fif_epo_file)
-                fif_epo_dat = EegFun.create_eegfun_data(fif_epo)
-            end
-
-            # XDF
-            xdf_file = joinpath(pkg_dir, "resources", "data", "xdf", "test1.xdf")
-            if isfile(xdf_file)
-                xdf_raw = EegFun.read_raw_data(xdf_file)
-                xdf_dat = EegFun.create_eegfun_data(xdf_raw)
-            end
+            dat = EegFun.ContinuousData("precompile", df, layout_file, Float64(fs), EegFun.AnalysisInfo())
 
             # 2. Common preprocessing pipeline
             EegFun.rereference!(dat, :avg)
@@ -220,7 +196,7 @@ PrecompileTools.@compile_workload begin
             EegFun.decode_libsvm([ep_c1, ep_c2]; n_iterations = 2, n_folds = 2, show_progress = false, rng = Random.Xoshiro(42))
             EegFun.rsa([ep_c1, ep_c2])
         else
-            @debug "Skipping precompilation workload (example data files not found)" data_file layout_file_path
+            @debug "Skipping precompilation workload (layout file not found)" layout_file_path
         end
     end
 end

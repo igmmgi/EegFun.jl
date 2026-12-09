@@ -61,7 +61,7 @@ using CSV
     end
 
     @testset "Full export_bids -> list_bids_runs -> read_bids round-trip & zero-padded runs" begin
-        bdf_src = joinpath(pkgdir(EegFun), "resources", "data", "bdf", "example1.bdf")
+        bdf_src = EegFun.example_path("data/bdf/example1.bdf")
         layout_file = joinpath(pkgdir(EegFun), "resources", "layouts", "biosemi", "biosemi72.csv")
         @test isfile(bdf_src)
         @test isfile(layout_file)
@@ -130,7 +130,7 @@ using CSV
         end
 
         # BrainVision multi-file (.vhdr + .eeg + .vmrk) export_bids -> read_bids round-trip
-        bv_dir = joinpath(pkgdir(EegFun), "resources", "data", "brainvision")
+        bv_dir = EegFun.example_path("data/brainvision")
         if isfile(joinpath(bv_dir, "example1.vhdr"))
             mktempdir() do tmpbv
                 bids_bv = joinpath(tmpbv, "bids_bv")

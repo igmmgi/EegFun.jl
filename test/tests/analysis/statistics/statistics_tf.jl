@@ -705,7 +705,7 @@ end
     end
 
     @testset "prepare_stats - auto-detect file-based" begin
-        TF_TEST_DIR = joinpath(pkgdir(EegFun), "resources", "data", "julia", "tf")
+        TF_TEST_DIR = EegFun.example_path("data/julia/tf")
         prepared = EegFun.prepare_stats("tf_data", :paired; input_dir = TF_TEST_DIR)
         @test prepared isa EegFun.TFStatisticalData
         @test length(prepared.data) == 2  # 2 conditions

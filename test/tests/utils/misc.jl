@@ -207,4 +207,15 @@ using EegFun
         end
         @test rand() == expected           # restored even when f throws
     end
+
+    @testset "example_path (bundled resources and LazyArtifacts)" begin
+        @test isfile(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+        @test isfile(EegFun.example_path("models/head.obj"))
+        @test isdir(EegFun.example_path("data/brainvision"))
+        @test isfile(EegFun.example_path("data/brainvision/example1.vhdr"))
+        @test isfile(EegFun.example_path("data/xdf/test1.xdf"))
+        @test_throws EegFun.EegFunError EegFun.example_path("data/nonexistent/file.bdf")
+        @test_throws EegFun.EegFunError EegFun.example_path("data/brainvision/missing.vhdr")
+        @test_throws EegFun.EegFunError EegFun.example_path("layouts/nonexistent.csv")
+    end
 end

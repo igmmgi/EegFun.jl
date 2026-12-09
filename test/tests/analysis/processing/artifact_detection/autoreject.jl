@@ -336,8 +336,7 @@ using EegFun:
     end
 
     @testset "pipeline preprocess with autoreject" begin
-        data_dir = joinpath(pkgdir(EegFun), "resources", "data")
-        test_bdf = joinpath(data_dir, "bdf", "example1.bdf")
+        test_bdf = EegFun.example_path("data/bdf/example1.bdf")
 
         @test isfile(test_bdf)
         mktempdir() do temp_dir

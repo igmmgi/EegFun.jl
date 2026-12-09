@@ -7,7 +7,7 @@ import Tables
 
 @testset "Tables.jl Interface" begin
     layout_file = joinpath(pkgdir(EegFun), "resources", "layouts", "biosemi", "biosemi72.csv")
-    data_file = joinpath(pkgdir(EegFun), "resources", "data", "bdf", "example1.bdf")
+    data_file = EegFun.example_path("data/bdf/example1.bdf")
 
     dat = EegFun.create_eegfun_data(EegFun.read_raw_data(data_file), EegFun.read_layout(layout_file))
 
