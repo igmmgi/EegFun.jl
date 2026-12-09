@@ -226,10 +226,10 @@ function erp_measurements(
                 if !isnothing(file_df) && !isempty(file_df)
                     push!(file_dfs, file_df)
                     processed_count += 1
-                    @info "  ✓ Extracted $(nrow(file_df)) measurement(s)"
+                    @info "  Extracted $(nrow(file_df)) measurement(s)"
                 else
                     error_count += 1
-                    @minimal_warning "  ✗ No measurements extracted from $file"
+                    @minimal_warning "  No measurements extracted from $file"
                 end
             catch e
                 @minimal_warning "Error processing $file: $(sprint(showerror, e))"

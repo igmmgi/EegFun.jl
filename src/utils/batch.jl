@@ -447,9 +447,9 @@ function _run_batch_operation(
             res = _exec_batch_file(process_fn, file, input_dir, output_dir, filename_modifier)
             results[i] = res
             if res.success
-                @info "  ✓ $(res.message)"
+                @info "  $(res.message)"
             else
-                @minimal_warning "  ✗ $(res.message)"
+                @minimal_warning "  $(res.message)"
             end
         end
     end

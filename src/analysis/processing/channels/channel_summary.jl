@@ -187,11 +187,11 @@ function channel_summary(
             end
 
             if result.success
-                @info "  ✓ $(result.message)"
+                @info "  $(result.message)"
                 append!(all_summaries, summary_dfs)
                 n_success += 1
             else
-                @minimal_warning "  ✗ $(result.message)"
+                @minimal_warning "  $(result.message)"
                 n_error += 1
             end
         end

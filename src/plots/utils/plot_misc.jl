@@ -465,6 +465,7 @@ function _check_interactive_demo_backend(demo_name::String = "Interactive demo")
             Main.GLMakie.activate!(inline = false)
         catch e
             e isa InterruptException && rethrow()
+            @debug "Could not activate GLMakie with inline = false" exception = e
         end
     end
     backend = Makie.current_backend()

@@ -321,12 +321,12 @@ function _pipeline_dry_run_summary(
     files_cfg::FilesConfig,
 )
     @info section("Dry Run Summary")
-    @info "✓ Configuration loaded and validated successfully"
-    @info "✓ Input directory exists: $input_directory"
-    @info "✓ Output directory: $output_directory"
-    @info "✓ Layout file loaded: $layout_file_path ($(length(layout.data.label)) channels)"
-    @info "✓ Epoch condition file loaded: $epoch_condition_file ($(length(epoch_cfgs)) condition(s))"
-    @info "✓ Found $(length(raw_data_files)) file(s) to process:"
+    @info "Configuration loaded and validated"
+    @info "Input directory: $input_directory"
+    @info "Output directory: $output_directory"
+    @info "Layout file: $layout_file_path ($(length(layout.data.label)) channels)"
+    @info "Epoch condition file: $epoch_condition_file ($(length(epoch_cfgs)) condition(s))"
+    @info "Found $(length(raw_data_files)) file(s) to process:"
     for (i, f) in enumerate(raw_data_files)
         status = isfile(_make_output_filename(output_directory, f, "_epochs")) ? "(already processed)" : "(pending)"
         bdf_note = ""
@@ -375,7 +375,7 @@ function _pipeline_dry_run_summary(
         ("ERPs (corrected)", files_cfg.output.save_erp_data_corrected),
         ("ERPs (final)", files_cfg.output.save_erp_data),
     )
-        @info "  $(flag ? "✓" : "✗") $label"
+        @info "  [$(flag ? "x" : " ")] $label"
     end
     @info ""
     @info "Dry run complete. No data was processed."

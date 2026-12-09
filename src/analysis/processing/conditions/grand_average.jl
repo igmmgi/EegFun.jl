@@ -130,12 +130,12 @@ _log_creating_grand_average(::Type{<:ErpData}, cond_num::Int, n::Int) =
 _log_creating_grand_average(::Type{<:TimeFreqData}, cond_num::Int, n::Int) =
     @info "Creating TF grand average for condition $cond_num (n=$n participants)"
 
-_log_created_grand_average(ga::ErpData) = @info "  ✓ Created grand average with $(nrow(ga.data)) time points"
+_log_created_grand_average(ga::ErpData) = @info "  Created grand average with $(nrow(ga.data)) time points"
 
 function _log_created_grand_average(ga::TimeFreqData)
     n_freqs = length(unique(ga.data_power.freq))
     n_times = length(unique(ga.data_power.time))
-    @info "  ✓ Created TF grand average: $(n_freqs) freqs × $(n_times) times"
+    @info "  Created TF grand average: $(n_freqs) freqs × $(n_times) times"
 end
 
 function _create_all_grand_averages(data_by_condition::AbstractDict{<:Integer,<:AbstractVector{T}}) where {T<:Union{ErpData,TimeFreqData}}

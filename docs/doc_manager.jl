@@ -8,14 +8,14 @@ using Logging
 using Pkg
 using Printf
 
-# Add the parent directory to the load path so we can load the local package
-pushfirst!(LOAD_PATH, dirname(@__DIR__))
+# Add the parent directory to LOAD_PATH only if EegFun is not already in the active project
+isnothing(Base.find_package("EegFun")) && pushfirst!(LOAD_PATH, dirname(@__DIR__))
 using EegFun
 
 """
 Documentation Manager for EegFun.jl
 
-This is a comprehensive documentation management tool that provides:
+Documentation management script providing:
 - Building documentation with Documenter.jl
 - Documentation coverage analysis
 - Code formatting with JuliaFormatter
@@ -278,7 +278,7 @@ function clean_docs(project_root::String)
     build_dir = joinpath(project_root, "docs", "build")
     if isdir(build_dir)
         rm(build_dir, recursive = true)
-        print_colored(GREEN, "✓ Removed docs/build directory")
+        print_colored(GREEN, "Removed docs/build directory")
     else
         print_colored(YELLOW, "No build directory found")
     end
@@ -289,7 +289,7 @@ function clean_docs(project_root::String)
         artifact_path = joinpath(project_root, "docs", artifact)
         if isdir(artifact_path) || isfile(artifact_path)
             rm(artifact_path, recursive = true)
-            print_colored(GREEN, "✓ Removed docs/$artifact")
+            print_colored(GREEN, "Removed docs/$artifact")
         end
     end
 
@@ -311,10 +311,10 @@ function clean_docs(project_root::String)
         end
     end
     if cov_count > 0
-        print_colored(GREEN, "✓ Removed $cov_count coverage file(s)")
+        print_colored(GREEN, "Removed $cov_count coverage file(s)")
     end
 
-    print_colored(GREEN, "✓ Documentation cleanup completed")
+    print_colored(GREEN, "Documentation cleanup completed")
     println()
 end
 

@@ -9,6 +9,7 @@ XDF is the container format produced by LabRecorder (Lab Streaming Layer), stori
 `EegFun.read_raw_data()` detects `.xdf`, `.xdfz`, and `.xdf.gz` files and calls `read_xdf()` (with optional stream selection, clock synchronization, timestamp dejittering, and clock-reset handling). Passing the returned object to `EegFun.create_eegfun_data()` produces a native `ContinuousData` structure with EEG channels and aligned triggers.
 
 
+
 ## Code Examples
 
 ::: details Show Code

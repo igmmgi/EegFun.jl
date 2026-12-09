@@ -91,7 +91,7 @@ struct Cr2Workspace
     q_obs::Vector{Float64}
 end
 
-# 5. PER-PIXEL WORK (one LMM fit + closed-form pivotal CR2 sign-flip null)
+# Per-pixel scratch workspace (one LMM fit + closed-form pivotal CR2 sign-flip null)
 struct LmmScratch{M<:LinearMixedModel}
     m::M
     design::Union{BlockDesign,Nothing}
@@ -205,7 +205,7 @@ function fit_mass_lmm(
     )
 end
 
-# 7. PRIMARY MASS-UNIVARIATE LMM FITTER
+# Primary mass-univariate LMM fitter (3D array interface)
 function fit_mass_lmm(
     eeg_data::AbstractArray{<:Real,3},
     meta_df::DataFrame,
@@ -339,7 +339,7 @@ function _report_fit_problems(status::AbstractMatrix{UInt8}, channel_names, firs
     return
 end
 
-# 1. COEFFICIENT & INTERCEPT RESOLUTION HELPERS
+# Coefficient and intercept resolution helpers
 function _add_intercept!(idxs, coef_names, test_intercept)
     if test_intercept
         intercept_idx = findfirst(==("(Intercept)"), coef_names)
@@ -398,7 +398,7 @@ function _resolve_tested_coefs(coef_names, tested_coefs, test_intercept)
     return _add_intercept!(idxs, coef_names, test_intercept)
 end
 
-# 2. HIGH-LEVEL WRAPPER FOR EpochData
+# EpochData wrapper helpers
 @inline function _fill_lmm_epoch_slice!(eeg_data::Array{Float64,3}, c_idx::Int, ep_idx::Int, col::Vector{Float64}, n_samp::Int)
     @inbounds @simd for t = 1:n_samp
         eeg_data[c_idx, t, ep_idx] = col[t]
@@ -463,7 +463,7 @@ function _resolve_epoch_participant_label(ep::EegFun.EpochData)::String
     return isempty(stem) ? "1" : stem
 end
 
-# 3. EXCHANGEABILITY BLOCKS & PIVOTAL CR2 SIGN-FLIP INFERENCE
+# Exchangeability blocks and pivotal CR2 sign-flip inference
 #
 # Under H0, whole-block sign flipping of the reduced-model (Freedman–Lane) residuals preserves
 # their joint distribution when blocks are independent and block-level errors are symmetric.
@@ -903,7 +903,7 @@ function _cr2_pivotal_z!(
     return z_obs
 end
 
-# 4. MODEL DESIGN SETUP
+# Model design setup
 function _setup_lmm_design(f, meta_df, n_epochs, tested_coefs, test_intercept, contrasts)
     meta_df_init = copy(meta_df)
     meta_df_init[!, Symbol(f.lhs)] = randn(Random.MersenneTwister(0), n_epochs)
@@ -1131,7 +1131,7 @@ function _first_fit_error(status, eeg, make_scratch, ctx)
     return "channel index $c, time index $t: $reason"
 end
 
-# 6. NULL DISTRIBUTIONS & CORRECTED P-VALUES
+# Null distributions and corrected p-values
 function _build_cluster_stat_map(t_map, channel_names, time_points, spatial_conn, cluster_threshold)
     n_channels, n_timepoints = size(t_map)
     pos_clusters, neg_clusters = EegFun._find_clusters(
