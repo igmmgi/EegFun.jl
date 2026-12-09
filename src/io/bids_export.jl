@@ -1,24 +1,6 @@
 # Brain Imaging Data Structure (BIDS-EEG) dataset and derivative export.
 
 ######################################
-######### Types & Constants ##########
-######################################
-
-const _BIDS_DERIVATIVE_SUFFIXES = OrderedDict(
-    "_continuous_raw" => "continuousRaw",
-    "_continuous_corrected" => "continuousCorrected",
-    "_continuous" => "continuous",
-    "_epochs_raw" => "epochsRaw",
-    "_epochs_corrected" => "epochsCorrected",
-    "_epochs" => "epochs",
-    "_erps_raw" => "erpsRaw",
-    "_erps_corrected" => "erpsCorrected",
-    "_erps" => "erps",
-    "_ica" => "ica",
-    "_artifact_info" => "artifactInfo",
-)
-
-######################################
 ########### User Functions ###########
 ######################################
 
@@ -120,23 +102,11 @@ function export_bids(;
     _bids_write_participants_tsv(output_dir, pmap)
     _bids_write_readme(output_dir, dataset_name)
 
-    sub_total_runs = Dict{String,Int}()
-    for rf in raw_files
-        sid = pmap[basename_without_ext(rf)]
-        sub_total_runs[sid] = get(sub_total_runs, sid, 0) + 1
-    end
-    sub_run_idx = Dict{String,Int}()
-
-    for raw_file in raw_files
-        base = basename_without_ext(raw_file)
+    for (raw_file, (_, sub_id, bids_prefix)) in zip(raw_files, _bids_run_prefixes(raw_files, pmap, task))
         raw_ext = _get_file_extension(raw_file)
-        sub_id = pmap[base]
         sub_eeg_dir = joinpath(output_dir, sub_id, "eeg")
         mkpath(sub_eeg_dir)
 
-        run_num = (sub_run_idx[sub_id] = get(sub_run_idx, sub_id, 0) + 1)
-        run_tag = sub_total_runs[sub_id] > 1 ? "_run-$(lpad(run_num, 2, '0'))" : ""
-        bids_prefix = "$(sub_id)_task-$(task)$(run_tag)"
         raw_src = joinpath(raw_dir, raw_file)
         _bids_copy_raw_recording(raw_src, sub_eeg_dir, bids_prefix, raw_ext, overwrite)
         @info "  $sub_id: copied raw data"
@@ -443,6 +413,30 @@ function _bids_write_coordsystem_json(dir::String, prefix::String)
     _bids_write_json(joinpath(dir, "$(prefix)_coordsystem.json"), coord)
 end
 
+function _bids_desc_label(suffix::AbstractString)::String
+    parts = split(suffix, r"[^A-Za-z0-9]+"; keepempty = false)
+    isempty(parts) && return "derived"
+    return lowercasefirst(parts[1]) * join(uppercasefirst.(parts[2:end]))
+end
+
+function _bids_run_prefixes(raw_files::Vector{String}, pmap::Dict{String,String}, task::String)::Vector{Tuple{String,String,String}}
+    sub_total_runs = Dict{String,Int}()
+    for rf in raw_files
+        sid = pmap[basename_without_ext(rf)]
+        sub_total_runs[sid] = get(sub_total_runs, sid, 0) + 1
+    end
+    sub_run_idx = Dict{String,Int}()
+    entries = Tuple{String,String,String}[]
+    for rf in raw_files
+        base = basename_without_ext(rf)
+        sub_id = pmap[base]
+        run_num = (sub_run_idx[sub_id] = get(sub_run_idx, sub_id, 0) + 1)
+        run_tag = sub_total_runs[sub_id] > 1 ? "_run-$(lpad(run_num, 2, '0'))" : ""
+        push!(entries, (base, sub_id, "$(sub_id)_task-$(task)$(run_tag)"))
+    end
+    return entries
+end
+
 function _bids_copy_derivatives(
     output_dir::String,
     deriv_dir::String,
@@ -465,29 +459,21 @@ function _bids_copy_derivatives(
     jld2_files = filter(f -> endswith(f, ".jld2"), readdir(deriv_dir))
     isempty(jld2_files) && return
 
-    n_copied = 0
-    for raw_file in raw_files
-        base = basename_without_ext(raw_file)
-        sub_id = pmap[base]
-        sub_dir = joinpath(deriv_out, sub_id, "eeg")
-        mkpath(sub_dir)
-        bids_prefix = "$(sub_id)_task-$(task)"
+    # Longest raw stem first so e.g. `sub1_run2` matches before `sub1`
+    entries = sort!(_bids_run_prefixes(raw_files, pmap, task); by = e -> ncodeunits(e[1]), rev = true)
 
-        for jld2_file in jld2_files
-            startswith(jld2_file, "$(base)_") || continue
-            bids_name = nothing
-            for (suffix, desc_label) in _BIDS_DERIVATIVE_SUFFIXES
-                if jld2_file == "$(base)$(suffix).jld2"
-                    bids_name = "$(bids_prefix)_desc-$(desc_label)_eeg.jld2"
-                    break
-                end
-            end
-            if isnothing(bids_name)
-                custom_desc = splitext(jld2_file[(ncodeunits(base)+2):end])[1]
-                bids_name = "$(bids_prefix)_desc-$(custom_desc)_eeg.jld2"
-            end
+    n_copied = 0
+    for jld2_file in jld2_files
+        stem = splitext(jld2_file)[1]
+        for (base, sub_id, bids_prefix) in entries
+            startswith(stem, "$(base)_") || continue
+            desc_label = _bids_desc_label(stem[(ncodeunits(base)+2):end])
+            sub_dir = joinpath(deriv_out, sub_id, "eeg")
+            mkpath(sub_dir)
+            bids_name = "$(bids_prefix)_desc-$(desc_label)_eeg.jld2"
             cp(joinpath(deriv_dir, jld2_file), joinpath(sub_dir, bids_name); force = overwrite)
             n_copied += 1
+            break
         end
     end
     @info "Copied $n_copied derivative file(s) to: $deriv_out"

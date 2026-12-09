@@ -76,18 +76,19 @@ EegFun.export_bids(
 )
 ```
 
-Pipeline output files are automatically renamed to BIDS naming conventions:
+Pipeline output suffixes are automatically converted to alphanumeric camelCase BIDS `desc-` labels:
 
 | Pipeline Suffix | BIDS Label |
 |-----------------|------------|
-| `_continuous_raw` | `desc-continuousOriginal` |
-| `_continuous_corrected` | `desc-continuousCleaned` |
-| `_epochs_uncorrected` | `desc-epochsUncorrected` |
-| `_epochs_unrejected` | `desc-epochsUnrejected` |
-| `_epochs_final` | `desc-epochsFinal` |
-| `_erps_uncorrected` | `desc-erpsOriginal` |
-| `_erps_unrejected` | `desc-erpsCleaned` |
-| `_erps_final` | `desc-erpsGood` |
+| `_continuous_raw` | `desc-continuousRaw` |
+| `_continuous_corrected` | `desc-continuousCorrected` |
+| `_continuous` | `desc-continuous` |
+| `_epochs_raw` | `desc-epochsRaw` |
+| `_epochs_corrected` | `desc-epochsCorrected` |
+| `_epochs` | `desc-epochs` |
+| `_erps_raw` | `desc-erpsRaw` |
+| `_erps_corrected` | `desc-erpsCorrected` |
+| `_erps` | `desc-erps` |
 | `_ica` | `desc-ica` |
 | `_artifact_info` | `desc-artifactInfo` |
 
@@ -131,8 +132,8 @@ bids_dataset/
         ├── dataset_description.json
         └── sub-01/
             └── eeg/
-                ├── sub-01_task-posner_desc-epochsFinal_eeg.jld2
-                ├── sub-01_task-posner_desc-erpsGood_eeg.jld2
+                ├── sub-01_task-posner_desc-epochs_eeg.jld2
+                ├── sub-01_task-posner_desc-erps_eeg.jld2
                 └── ...
 ```
 

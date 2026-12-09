@@ -224,6 +224,31 @@ using EegFun
             @test isfile(deriv_desc)
             @test contains(read(deriv_desc, String), "derivative")
         end
+
+        # Custom suffixes become alphanumeric camelCase, overlapping stems don't collide, and multi-run gets _run-XX
+        mktempdir() do tmpdir
+            deriv_dir = joinpath(tmpdir, "derivs")
+            mkpath(deriv_dir)
+            touch(joinpath(deriv_dir, "sub1_tf_morlet.jld2"))
+            touch(joinpath(deriv_dir, "sub1_my-custom_erp.jld2"))
+            touch(joinpath(deriv_dir, "sub1_run2_epochs.jld2"))
+            touch(joinpath(deriv_dir, "grand_average_erps.jld2"))
+
+            output_dir = joinpath(tmpdir, "bids_out")
+            mkpath(output_dir)
+
+            raw_files = ["sub1.bdf", "sub1_run2.bdf"]
+            pmap = Dict("sub1" => "sub-01", "sub1_run2" => "sub-01")
+
+            EegFun._bids_copy_derivatives(output_dir, deriv_dir, raw_files, pmap, "posner", false)
+
+            sub1_files = sort(readdir(joinpath(output_dir, "derivatives", "EegFun", "sub-01", "eeg")))
+            @test sub1_files == [
+                "sub-01_task-posner_run-01_desc-myCustomErp_eeg.jld2",
+                "sub-01_task-posner_run-01_desc-tfMorlet_eeg.jld2",
+                "sub-01_task-posner_run-02_desc-epochs_eeg.jld2",
+            ]
+        end
     end
 
     @testset "Events TSV populates trial_type from trigger_info" begin
