@@ -156,6 +156,7 @@ const PARAMETERS = Dict{String,ConfigParameter}(
     "files.output.save_erp_data_raw" => _bool_param("Save ERP data original?", false),
     "files.output.save_erp_data_corrected" => _bool_param("Save ERP data cleaned?", false),
     "files.output.save_erp_data" => _bool_param("Save ERP data good?", true),
+    "files.output.save_report" => _bool_param("Generate HTML QC report after preprocessing?", true),
 
     # Preprocessing settings
     "preprocess.interactive_continuous" => _bool_param("Pause execution to interactively review continuous data", false),

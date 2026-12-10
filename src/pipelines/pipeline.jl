@@ -5,7 +5,7 @@
 ######################################
 
 """
-    preprocess(config::String; base_dir = nothing, log_level = :info, skip_existing = false, dry_run = false)
+    preprocess(config::AbstractString; base_dir = nothing, log_level = :info, skip_existing = false, dry_run = false, report = nothing)
 
 Run the EEG preprocessing pipeline defined by TOML file `config`.
 
@@ -14,6 +14,7 @@ Run the EEG preprocessing pipeline defined by TOML file `config`.
 - `log_level::Symbol = :info`: Logging verbosity (`:debug`, `:info`, `:warn`, `:error`).
 - `skip_existing::Bool = false`: Skip files whose final `_epochs.jld2` already exists.
 - `dry_run::Bool = false`: Validate configuration, paths, and input files without writing outputs or processing data.
+- `report::Union{Bool,Nothing} = nothing`: Override `files.output.save_report` (`true` to generate `pipeline_report.html` + CSV, `false` to skip, `nothing` to use the TOML setting).
 """
 function preprocess(
     config::AbstractString;
@@ -21,6 +22,7 @@ function preprocess(
     log_level::Symbol = :info,
     skip_existing::Bool = false,
     dry_run::Bool = false,
+    report::Union{Bool,Nothing} = nothing,
 )
     config_s = String(config)
     base_dir_s = isnothing(base_dir) ? abspath(dirname(abspath(config_s))) : String(base_dir)
@@ -36,6 +38,7 @@ function preprocess(
         setup = _pipeline_setup(config_s, base_dir_s, dry_run, output_directory_ref)
         output_directory = setup.output_directory
         raw_data_files = setup.raw_data_files
+        should_report = something(report, setup.files_cfg.output.save_report)
 
         if dry_run
             _pipeline_dry_run_summary(
@@ -48,6 +51,7 @@ function preprocess(
                 raw_data_files,
                 setup.preprocess_cfg,
                 setup.files_cfg,
+                should_report,
             )
             return nothing
         end
@@ -97,6 +101,14 @@ function preprocess(
         end
 
         _pipeline_final_summary(processed_files, skipped_files, failed_files, output_directory, all_epoch_counts)
+
+        if should_report && (processed_files > 0 || (skipped_files > 0 && !isfile(joinpath(output_directory, "pipeline_report.html"))))
+            try
+                pipeline_report(output_directory)
+            catch e
+                @minimal_warning "Failed to generate pipeline report: $(sprint(showerror, e))"
+            end
+        end
     finally
         close_global_logging()
         _pipeline_finalize_log(log_filename, output_directory_ref[])
@@ -319,6 +331,7 @@ function _pipeline_dry_run_summary(
     raw_data_files,
     preprocess_cfg::PreprocessConfig,
     files_cfg::FilesConfig,
+    should_report::Bool = files_cfg.output.save_report,
 )
     @info section("Dry Run Summary")
     @info "Configuration loaded and validated"
@@ -374,6 +387,7 @@ function _pipeline_dry_run_summary(
         ("ERPs (raw)", files_cfg.output.save_erp_data_raw),
         ("ERPs (corrected)", files_cfg.output.save_erp_data_corrected),
         ("ERPs (final)", files_cfg.output.save_erp_data),
+        ("QC report (HTML + CSV)", should_report),
     )
         @info "  [$(flag ? "x" : " ")] $label"
     end

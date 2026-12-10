@@ -248,6 +248,7 @@ Pipeline output directory and intermediate/final stage saving flags.
 - `save_erp_data_raw::Bool = false`: Save condition-averaged ERPs before artifact rejection
 - `save_erp_data_corrected::Bool = false`: Save condition-averaged ERPs after repair
 - `save_erp_data::Bool = true`: Save final clean `ErpData`
+- `save_report::Bool = true`: Generate `pipeline_report.html` and `pipeline_qc_summary.csv` after preprocessing
 """
 @kwdef struct OutputFilesConfig <: _AbstractPipelineConfig
     directory::String = "./preprocessed_files"
@@ -260,6 +261,7 @@ Pipeline output directory and intermediate/final stage saving flags.
     save_erp_data_raw::Bool = false
     save_erp_data_corrected::Bool = false
     save_erp_data::Bool = true
+    save_report::Bool = true
 end
 
 """

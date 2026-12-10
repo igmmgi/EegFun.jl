@@ -3056,7 +3056,7 @@ function _mount_empty_databrowser!(session::_DataBrowserSession)
     session.current_ica = nothing
     session.analysis_settings[] = AnalysisSettings()
 
-    Box(session.fig[1, 1], color = (:dodgerblue, 0.04), strokecolor = (:dodgerblue, 0.35), strokewidth = 2, cornerradius = 14)
+    Box(session.fig[1, 1], color = :transparent, strokecolor = :gray80, strokewidth = 1.5, cornerradius = 10)
 
     panel = GridLayout(session.fig[1, 1], halign = :center, valign = :center, tellwidth = false, tellheight = false)
     Label(panel[1, 1], "EegFun Data Browser", fontsize = 26, font = :bold, halign = :center)
@@ -3076,7 +3076,7 @@ function _mount_empty_databrowser!(session::_DataBrowserSession)
     colgap!(btn_row, 12)
 
     Label(panel[5, 1], session.layout_text, fontsize = 13, halign = :center, color = :gray35)
-    Label(panel[6, 1], session.status_text, fontsize = 13, halign = :center, color = :dodgerblue4)
+    Label(panel[6, 1], session.status_text, fontsize = 13, halign = :center, color = :gray40)
     rowgap!(panel, 12)
 
     on(btn_open.clicks) do _

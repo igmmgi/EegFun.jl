@@ -46,6 +46,7 @@ using EegFun
                 "files.output.save_erp_data_raw",
                 "files.output.save_erp_data_corrected",
                 "files.output.save_erp_data",
+                "files.output.save_report",
                 "preprocess.filter.highpass.apply",
                 "preprocess.filter.highpass.method",
                 "preprocess.filter.highpass.func",

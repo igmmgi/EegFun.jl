@@ -232,6 +232,8 @@ percentage_of_data = 20.0
             @test isfile(joinpath(out_dir, "example1_epochs.jld2"))
             @test isfile(joinpath(out_dir, "example1_erps.jld2"))
             @test isfile(joinpath(out_dir, "example1_artifact_info.jld2"))
+            @test isfile(joinpath(out_dir, "pipeline_report.html"))
+            @test isfile(joinpath(out_dir, "pipeline_qc_summary.csv"))
         end
     end
 
@@ -333,23 +335,35 @@ apply = false
             )
 
             redirect_stdio(stdout = devnull, stderr = devnull) do
-                EegFun.preprocess(pipeline_file; base_dir = temp_dir)
+                EegFun.preprocess(pipeline_file; base_dir = temp_dir, report = false)
             end
 
             out_dir = joinpath(temp_dir, "output")
             final_file = joinpath(out_dir, "example1_epochs.jld2")
+            report_file = joinpath(out_dir, "pipeline_report.html")
             @test isfile(final_file)
+            @test !isfile(report_file)
 
             mtime_before = mtime(final_file)
 
             # Small sleep to ensure mtime would differ if file were rewritten
             sleep(0.15)
 
+            # Re-running with skip_existing = true and default save_report = true generates the missing report
             redirect_stdio(stdout = devnull, stderr = devnull) do
                 EegFun.preprocess(pipeline_file; base_dir = temp_dir, skip_existing = true)
             end
 
             @test mtime(final_file) == mtime_before
+            @test isfile(report_file)
+
+            # Re-running again once the report exists skips regenerating it
+            report_mtime = mtime(report_file)
+            sleep(0.15)
+            redirect_stdio(stdout = devnull, stderr = devnull) do
+                EegFun.preprocess(pipeline_file; base_dir = temp_dir, skip_existing = true)
+            end
+            @test mtime(report_file) == report_mtime
         end
     end
 
