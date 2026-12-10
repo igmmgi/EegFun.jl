@@ -16,7 +16,7 @@ Relative paths in the TOML file are resolved relative to the config file's direc
 
 ## TOML Configuration
 
-A pipeline config must specify **input files**, **output settings**, and **preprocessing parameters**. You only need to include values that differ from the defaults; EegFun merges your config with `src/config/default.toml`.
+A pipeline config must specify **input files**, **output settings**, and **preprocessing parameters**. You only need to include values that differ from the defaults; EegFun fills in the remaining defaults automatically. You can generate a starter config with `EegFun.generate_config_template()`.
 
 ### Minimal Example
 
@@ -53,7 +53,7 @@ reference_channel = "avg"
 | `[preprocess.layout]` | Neighbor distance criterion for channel repair |
 
 > [!TIP]
-> See `src/config/default.toml` for all available options and their defaults. Copy it as a starting point and modify only the values you need to change.
+> Run `EegFun.generate_config_template(filename = "config.toml")` to write a fully commented template with all available options and their defaults.
 
 ### Epoch Condition File
 
@@ -93,11 +93,11 @@ max_interval = 1.5
 
 ### Phase 2: Continuous Processing (per file)
 
-- **Rereferencing**: standardises electrode voltages (e.g. average reference)
 - **Filtering**: high-pass to remove drift, optional low-pass
-- **Artifact detection**: marks extreme values and identifies bad channels via channel joint probability and z-score variance
-- **ICA**: optionally runs ICA on a separately filtered copy of the data, identifies artifact components (eye blinks, muscle, line noise), and removes them from the original
+- **EOG & artifact detection**: computes EOG channels, marks extreme values, and identifies bad channels via channel joint probability and z-score variance
 - **Channel repair**: interpolates bad scalp channels using neighbor weights
+- **Rereferencing**: standardises electrode voltages (e.g. average reference)
+- **ICA**: optionally runs ICA on a separately filtered copy of the data, identifies artifact components (eye blinks, muscle, line noise), and removes them from the original
 
 ### Phase 3: Epoching and Cleanup
 

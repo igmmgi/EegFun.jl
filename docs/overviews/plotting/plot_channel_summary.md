@@ -6,15 +6,12 @@
 
 | Metric | Description |
 |--------|-------------|
-| `mean` | Average amplitude |
-| `median` | Median amplitude |
-| `std` | Standard deviation |
-| `var` | Variance |
-| `zvar` | Z-scored variance |
 | `min` | Minimum value |
 | `max` | Maximum value |
-| `range` | Max - Min |
-| `kurtosis` | Distribution tail weight |
+| `std` | Standard deviation |
+| `range` | Max − Min |
+| `var` | Variance |
+| `zvar` | Z-scored variance |
 
 ## Plotting Options
 

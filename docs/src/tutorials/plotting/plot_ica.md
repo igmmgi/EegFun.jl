@@ -16,7 +16,7 @@
 | `component_selection` | `components()` | Components to display |
 | `dims` | auto | Grid dimensions as `(rows, cols)` |
 | `use_global_scale` | `false` | Share one color scale across all maps |
-| `colormap` | `:RdBu` | Colormap for scalp maps |
+| `colormap` | `:coolwarm` | Colormap for scalp maps |
 | `colorbar_plot` | `true` | Show colorbars |
 
 
@@ -42,7 +42,7 @@ using GLMakie
 #######################################################################
 
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 dat = EegFun.create_eegfun_data(dat, layout)
 

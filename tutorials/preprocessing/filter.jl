@@ -14,7 +14,7 @@ using GLMakie
 #######################################################################
 
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 dat = EegFun.create_eegfun_data(dat, layout)
 
@@ -25,7 +25,7 @@ dat = EegFun.create_eegfun_data(dat, layout)
 
 # Remove slow drifts with a 0.1 Hz high-pass (standard for ERPs)
 EegFun.highpass_filter!(dat, 0.1)
-# EegFun.highpass_filter!(dat, 0.1, filter_method="fir")
+# EegFun.highpass_filter!(dat, 0.1, filter_method = :fir)
 
 # Stronger high-pass for ICA preprocessing (1 Hz)
 dat_ica = copy(dat)
@@ -56,10 +56,10 @@ EegFun.lowpass_filter!(dat, 30.0, channel_selection = EegFun.channels([:Cz, :Pz,
 #######################################################################
 
 # Default: IIR (Butterworth) — fast, good for most uses
-EegFun.highpass_filter!(dat, 0.1, filter_method = "iir", order = 1)
+EegFun.highpass_filter!(dat, 0.1, filter_method = :iir, order = 1)
 
 # FIR (windowed sinc) — linear phase, better for time-domain analysis
-EegFun.highpass_filter!(dat, 0.1, filter_method = "fir")
+EegFun.highpass_filter!(dat, 0.1, filter_method = :fir)
 
 
 #######################################################################
@@ -74,7 +74,7 @@ filt_lp = EegFun.create_lowpass_filter(30.0, 2048.0)
 EegFun.plot_filter_response(filt_lp)
 
 # Compare IIR vs FIR
-filt_iir = EegFun.create_highpass_filter(0.1, 2048.0, filter_method = "iir")
-filt_fir = EegFun.create_highpass_filter(0.1, 2048.0, filter_method = "fir")
+filt_iir = EegFun.create_highpass_filter(0.1, 2048.0, filter_method = :iir)
+filt_fir = EegFun.create_highpass_filter(0.1, 2048.0, filter_method = :fir)
 EegFun.plot_filter_response(filt_iir)
 EegFun.plot_filter_response(filt_fir)

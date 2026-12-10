@@ -27,7 +27,7 @@ The electrode layout files included in EegFun.jl were obtained from the followin
 
 ```julia
 # Load a layout file
-layout = EegFun.read_layout("./resources/layouts/biosemi/biosemi72.csv")
+layout = EegFun.read_layout("biosemi72")
 
 # Convert to 2D Cartesian coordinates (preserving radial distances)
 EegFun.polar_to_cartesian_xy!(layout)

@@ -51,6 +51,7 @@ EegFun.plot_erp(erps,
 
 ```julia
 EegFun.plot_erp(erps,
+    layout = :grid,
     layout_kwargs = (; grid_dims = (3, 4), grid_skip_positions = [(2, 1), (2, 3)])  # Leave empty
 )
 ```

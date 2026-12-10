@@ -7,7 +7,7 @@ Spatial analysis, topographic plotting, and artifact repair in `EegFun.jl` all d
 A layout CSV contains electrode labels and their polar coordinates (incidence and azimuth angles, in degrees). EegFun ships with layouts for BioSemi and EasyCap caps:
 
 ```julia
-layout = EegFun.read_layout("resources/layouts/biosemi/biosemi64.csv")
+layout = EegFun.read_layout("biosemi64")
 
 # Check the electrode labels
 EegFun.channel_labels(layout)
@@ -131,7 +131,7 @@ A typical layout setup for analysis:
 
 ```julia
 # Read the layout
-layout = EegFun.read_layout("resources/layouts/biosemi/biosemi64.csv")
+layout = EegFun.read_layout("biosemi64")
 
 # Convert coordinates
 EegFun.polar_to_cartesian_xy!(layout)   # for topoplots

@@ -66,7 +66,7 @@ EegFun.extra_labels(eeg)
 
 # Check trigger information
 # EegFun creates a hash of the marker names for the numeric trigger column
-# triggers_info contains the mapping of trigger names to numeric values
+# trigger_info contains the mapping of trigger names to numeric values
 println("\nTrigger summary:")
 EegFun.trigger_count(eeg)
 

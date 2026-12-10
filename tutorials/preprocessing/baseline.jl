@@ -13,7 +13,7 @@ using GLMakie
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"));
 
 # read and prepare layout file
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"));
+layout = EegFun.read_layout("biosemi72");
 EegFun.polar_to_cartesian_xy!(layout)
 
 # create EegFun data structure (EegFun.ContinuousData)
@@ -42,7 +42,7 @@ epoch_cfg = [
     EegFun.EpochCondition(name = "ExampleEpoch1", trigger_sequences = [[1]]),
     EegFun.EpochCondition(name = "ExampleEpoch2", trigger_sequences = [[2]]),
 ]
-epochs = EegFun.extract_epochs(dat, epoch_cfg, (-0.2, 1.0))  # -200 to 1000 ms
+epochs = EegFun.extract_epochs(dat, epoch_cfg, (-0.25, 1.0))  # -250 to 1000 ms
 
 EegFun.plot_epochs(epochs, channel_selection = EegFun.channels([:Fp1]))
 

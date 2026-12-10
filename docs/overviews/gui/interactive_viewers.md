@@ -8,5 +8,5 @@ Interactive controls, time scrubbers, and keyboard-driven panels built into EegF
 | `plot_topography_3d(...; scrubber = true)` | Rotatable 3D scalp mesh with synchronized real-time playback scrubber |
 | `plot_channel_spectrum` | Live `X-Axis` (`Linear` / `Log10`) and `Y-Axis` (`Linear` / `Log10` / `dB`) dropdown menus |
 | `plot_trigger_timing` | Dual sliders for scrolling through recording time and resizing the visible window |
-| `plot_erp` / `plot_epochs` | Press `c` for live Baseline & Condition Control Panel, `l` to toggle legends, `s` for Save Figure dialog, `i` for help, or drag-select and right-click to launch topographic popups |
+| `plot_erp` / `plot_epochs` | Press `c` for live Baseline & Condition Control Panel, `l` to toggle legends, `Ctrl+S` for Save Figure dialog, `i` for help, or drag-select and right-click to launch topographic popups |
 

@@ -63,7 +63,7 @@ println("\n--- Testing plot_topography (single TF) ---")
 
 EegFun.plot_tf(tf_cond1, baseline_interval = (-0.5, -0.3), baseline_method = :db, channel_selection = EegFun.channels(:Fp1))
 
-# Alpha band (8-12 Hz) in the 200-400 ms window, with dB baseline
+# Alpha/beta band (8-20 Hz) in the 200-400 ms window, with percent baseline
 EegFun.plot_topography(
     tf_cond1,
     freq_range = (8.0, 20.0),
@@ -108,7 +108,7 @@ println(result_analytic)
 # ==============================================================================
 println("\n--- Plotting TF stats (heatmap) ---")
 
-EegFun.plot_tf_stats(result_analytic, channel_selection = EegFun.channels(:Cz), significance = :contour)
+EegFun.plot_tf_stats(result_analytic, channel_selection = EegFun.channels(:Cz), mask_style = :contour)
 
 # ==============================================================================
 # Plot TF topo stats (NEW — topography with significance)

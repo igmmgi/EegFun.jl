@@ -72,7 +72,7 @@ cjp = EegFun.channel_joint_probability(dat)
 > EegFun.mark_epoch_intervals!(dat, :is_vEOG, [-0.1, 0.3])
 >
 > # Compute channel metrics excluding blink intervals and extreme values
-> clean = EegFun.samples_or_not([:is_vEOG_interval, :is_extreme_value_100])
+> clean = EegFun.samples_or_not([:is_vEOG_window, :is_extreme_value_100])
 > summary_df = EegFun.channel_summary(dat, sample_selection = clean)
 > cjp = EegFun.channel_joint_probability(dat, sample_selection = clean)
 > ```

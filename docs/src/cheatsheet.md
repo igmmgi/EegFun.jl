@@ -40,7 +40,7 @@ Quick reference for common EEG processing tasks in EegFun.jl.
 | Remove linear drift (detrend) | `EegFun.detrend!(dat)` |
 | Create channel difference | `EegFun.channel_difference!(dat, channel_selection1=EegFun.channels([:C3]), channel_selection2=EegFun.channels([:C4]), channel_out=:laterality)` |
 | Average channels into ROI | `EegFun.channel_average!(dat, channel_selections=[EegFun.channels([:Fz, :Cz, :Pz])], output_labels=[:midline])` |
-| Delete channels | `EegFun.channel_delete!(dat, EegFun.channels([:M1, :M2]))` |
+| Delete channels | `EegFun.channel_delete!(dat, [:M1, :M2])` |
 | Mark extreme values | `EegFun.is_extreme_value!(dat, 100)` |
 | View trigger counts | `EegFun.trigger_count(dat)` |
 | Search trigger sequences | `EegFun.search_sequence(dat.data.trigger, [1, 2])` |
@@ -61,7 +61,7 @@ Quick reference for common EEG processing tasks in EegFun.jl.
 | I want to... | Function |
 | --- | --- |
 | Define epoch conditions | `cfg = [EegFun.EpochCondition(name="Cond1", trigger_sequences=[[1]])]` |
-| Dry-run epoch count | `EegFun.epochs_count(dat, cfg, (-0.2, 1.0))` |
+| Dry-run epoch count | `EegFun.epochs_count(dat, cfg)` |
 | Extract epochs | `EegFun.extract_epochs(dat, cfg, (-0.2, 1.0))` |
 | Print epoch count table | `EegFun.epochs_table(epochs)` |
 | Baseline correct epochs | `EegFun.baseline!(epochs, (-0.2, 0.0))` |
@@ -111,8 +111,8 @@ Quick reference for common EEG processing tasks in EegFun.jl.
 | --- | --- |
 | Morlet wavelet decomposition | `EegFun.tf_morlet(epochs, frequencies=4:1:30, cycles=3)` |
 | Inter-trial phase coherence (ITC) | `EegFun.tf_morlet(epochs, frequencies=4:1:30, output=:itc)` |
-| Multitaper decomposition | `EegFun.tf_multitaper(epochs, frequencies=4:1:30)` |
-| STFT decomposition | `EegFun.tf_stft(epochs, frequencies=4:1:30)` |
+| Multitaper decomposition | `EegFun.tf_multitaper(epochs, frequencies=4:1:30, cycles=5)` |
+| STFT decomposition | `EegFun.tf_stft(epochs, frequencies=4:1:30, window_length=0.5)` |
 | Baseline correct TF data | `EegFun.tf_baseline!(tf, (-0.2, 0.0); method=:db)` |
 | TF channel average | `EegFun.channel_average!(tf, channel_selections=[EegFun.channels([:Fz, :Cz])], output_labels=[:frontal])` |
 | TF channel difference | `EegFun.channel_difference!(tf, channel_selection1=EegFun.channels([:C3]), channel_selection2=EegFun.channels([:C4]))` |

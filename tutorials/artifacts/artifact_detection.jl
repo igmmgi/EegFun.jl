@@ -15,7 +15,7 @@ using GLMakie
 #######################################################################
 
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 dat = EegFun.create_eegfun_data(dat, layout)
 
@@ -158,10 +158,9 @@ EegFun.plot_artifact_detection(epochs[2], bad_epochs[2])
 
 bad_epochs = EegFun.detect_bad_epochs_automatic(epochs, z_criterion = 0, abs_criterion = 100)
 
-# Repair via neighbor interpolation
+# Repair via neighbor interpolation (or spherical spline)
 epochs_repaired = EegFun.repair_artifacts(epochs, bad_epochs, method = :neighbor_interpolation)
 # epochs_repaired = EegFun.repair_artifacts(epochs, bad_epochs, method = :spherical_spline)
-# epochs_repaired = EegFun.repair_artifacts(epochs, bad_epochs, method = :reject)
 
 # Visualise repair results
 EegFun.plot_artifact_repair(epochs[1], epochs_repaired[1], bad_epochs[1])

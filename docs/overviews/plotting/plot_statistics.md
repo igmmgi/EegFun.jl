@@ -14,6 +14,7 @@
 | `layout` | `:single` | Layout: `:single`, `:grid`, or `:topo` |
 | `channel_selection` | `EegFun.channels()` | Channel predicate (e.g., `EegFun.channels(:Cz)`) |
 | `plot_erp` | `true` | Show condition ERP waveforms |
+| `plot_se` | `false` | Show ± SE shading around ERP waveforms |
 | `plot_difference` | `false` | Show difference wave (A − B) |
 | `plot_tvalues` | `false` | Overlay t-statistic curve |
 | `plot_significance` | `false` | Add significance bars |

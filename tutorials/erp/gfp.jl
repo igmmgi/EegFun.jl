@@ -12,7 +12,7 @@ using GLMakie
 #######################################################################
 # LOAD ERP DATA
 #######################################################################
-dat = EegFun.read_data(EegFun.example_path("data/julia/erps/example1_erps_final.jld2"))
+dat = EegFun.read_data(EegFun.example_path("data/julia/erps/example1_erps.jld2"))
 
 #######################################################################
 # GLOBAL FIELD POWER (GFP)

@@ -15,8 +15,8 @@ grand_avgs = EegFun.grand_average(results)
 For larger cohorts, point `grand_average` at a directory and filename pattern to discover participant files and group conditions directly from disk:
 
 ```julia
-# Averages all JLD2 files in the folder that match the "erps_unrejected" pattern
-EegFun.grand_average("erps_unrejected", input_dir = "derivatives/erp_analysis/")
+# Averages all JLD2 files in the folder that match the "erps" pattern
+EegFun.grand_average("erps", input_dir = "derivatives/erp_analysis/")
 ```
 
 ## Internal Steps and Plotting
@@ -26,6 +26,6 @@ EegFun.grand_average("erps_unrejected", input_dir = "derivatives/erp_analysis/")
 Grand averages can be plotted with the same routines as single-participant ERPs:
 
 ```julia
-# Plot with standard error shading (if n > 1)
+# Plot grand average waveforms (use plot_erp_errorbar on individual participant ERPs for SE/CI shading)
 EegFun.plot_erp(ga_results, legend_labels = ["Standard", "Target"])
 ```

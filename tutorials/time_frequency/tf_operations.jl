@@ -15,7 +15,7 @@ using GLMakie
 
 # Load and preprocess
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 dat = EegFun.create_eegfun_data(dat, layout)
 EegFun.rereference!(dat, :avg)

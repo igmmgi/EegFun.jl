@@ -5,7 +5,7 @@ Independent Component Analysis (ICA) separates multi-channel EEG into statistica
 ## Decomposition and Artifact Removal Steps
 
 1. Preprocess continuous data before fitting ICA: apply a high-pass filter (≥1 Hz recommended to remove slow drifts), flag and exclude extreme amplitude excursions, remove or repair bad channels, and derive vEOG/hEOG channels to aid component identification.
-2. Run `run_ica()` on continuous or concatenated epoched data while excluding extreme artifact segments. EegFun provides `:infomax` (default; fast and tuned for super-Gaussian sources such as most artifacts) and `:infomax_extended` (models both super- and sub-Gaussian sources, slightly slower). Subsampling to 20–50% of samples can speed up decomposition on long recordings.
+2. Run `run_ica()` on continuous or concatenated epoched data while excluding extreme artifact segments. EegFun provides `:infomax` (default; fast and tuned for super-Gaussian sources such as most artifacts), `:infomax_extended` (models both super- and sub-Gaussian sources), `:picard` / `:picard_extended` (faster quasi-Newton convergence), and `:amica` (adaptive mixture ICA). Subsampling to 20–50% of samples can speed up decomposition on long recordings.
 3. Flag candidate artifact components automatically with `identify_components()`, or target individual artifact classes with `identify_eog_components()`, `identify_ecg_components()`, `identify_line_noise_components()`, and `identify_spatial_kurtosis_components()`.
 4. Inspect components visually using `plot_topography()` (scalp maps), `plot_ica_component_activation()` (time courses), `plot_ica_component_spectrum()` (power spectra), and `plot_databrowser()` (interactive overlay).
 5. Subtract confirmed artifact components with `EegFun.subtract_ica_components!`. Use `EegFun.add_ica_components!` to restore components when validating before/after reconstruction quality.
@@ -45,7 +45,7 @@ using GLMakie
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"));
 
 # read and prepare layout file
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"));
+layout = EegFun.read_layout("biosemi72");
 EegFun.polar_to_cartesian_xy!(layout)
 
 # create EegFun data structure (EegFun.ContinuousData)
@@ -118,7 +118,7 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 # # Extended ICA
 # ica_result = EegFun.run_ica(
 #     dat;
-#     sample_selection = EegFun.samples_not(:is_extreme_value_200),
+#     sample_selection = EegFun.samples_not(:is_extreme_value_250),
 #     percentage_of_data = 20,
 #     algorithm = :infomax_extended,
 # )
@@ -138,18 +138,14 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 # 
 # # identify components (default correlation method)
 # @time component_artifacts, component_metrics =
-#     EegFun.identify_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_200));
-# 
-# # identify components (Combined method: union of correlation and ICLabel)
-# component_artifacts_comb, component_metrics_comb =
-#     EegFun.identify_components(dat, ica_result, method = :combined, sample_selection = EegFun.samples_not(:is_extreme_value_200));
+#     EegFun.identify_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_250));
 # 
 # # or individually
 # eog_comps, eog_comps_metrics_df =
-#     EegFun.identify_eog_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_200));
+#     EegFun.identify_eog_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_250));
 # 
 # ecg_comps, ecg_comps_metrics_df =
-#     EegFun.identify_ecg_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_200));
+#     EegFun.identify_ecg_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_250));
 # 
 # line_noise_comps, line_noise_comps_metrics_df = EegFun.identify_line_noise_components(dat, ica_result);
 # 
@@ -186,7 +182,7 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 # epochs = EegFun.extract_epochs(dat, epoch_cfg, (-0.2, 1.0))  # -200 to 1000 ms
 # 
 # # ICA on epoched data
-# ica_result = EegFun.run_ica(epochs; sample_selection = EegFun.samples_not(:is_extreme_value_200))
+# ica_result = EegFun.run_ica(epochs; sample_selection = EegFun.samples_not(:is_extreme_value_250))
 # 
 # # ICA type plots
 # EegFun.plot_topography(ica_result, component_selection = EegFun.components(1:4));

@@ -14,5 +14,5 @@
 | `component_selection` | `components()` | Components to display |
 | `dims` | auto | Grid dimensions as `(rows, cols)` |
 | `use_global_scale` | `false` | Share one color scale across all maps |
-| `colormap` | `:RdBu` | Colormap for scalp maps |
+| `colormap` | `:coolwarm` | Colormap for scalp maps |
 | `colorbar_plot` | `true` | Show colorbars |

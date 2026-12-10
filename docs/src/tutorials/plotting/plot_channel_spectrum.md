@@ -15,9 +15,9 @@
 | --- | --- | --- |
 | `channel_selection` | `EegFun.channels()` | Channels to plot |
 | `xscale` | `:linear` | `:linear` or `:log10` |
-| `yscale` | `:linear` | `:linear` or `:log10` |
+| `yscale` | `:log10` | `:linear` or `:log10` |
 | `unit` | `:linear` | `:linear` (μV²/Hz) or `:dB` |
-| `max_freq` | `nothing` | Upper frequency limit to display |
+| `max_freq` | `200.0` | Upper frequency limit to display (Hz) |
 | `legend` | `true` | Show channel legend |
 
 
@@ -43,7 +43,7 @@ using GLMakie
 #######################################################################
 
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 dat = EegFun.create_eegfun_data(dat, layout)
 

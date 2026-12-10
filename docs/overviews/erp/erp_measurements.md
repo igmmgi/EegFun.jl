@@ -1,4 +1,4 @@
-Extract amplitude, latency, and area measures from participant ERPs into a tidy `DataFrame` and CSV (`participant`, `condition`, `channel`, `measurement`), then run inferential statistics with `AnovaFun`.
+Extract amplitude, latency, and area measures from participant ERPs into a `DataFrame` and CSV (wide format with one column per channel, or `:dv_channels` when `average_channels = true`), then run inferential statistics with `AnovaFun`.
 
 ## Extraction and Analysis Functions
 

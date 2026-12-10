@@ -102,7 +102,7 @@ Used for filtering rows of continuous data by metadata columns (e.g. artifact fl
 | Predicate | Selects |
 | --- | --- |
 | `samples()` | All samples |
-| `samples(:is_epoch_interval)` | Samples where the flag column is `true` |
+| `samples(:epoch_interval)` | Samples where the flag column is `true` |
 | `samples_not(:is_extreme)` | Samples where the flag is `false` |
 | `samples_and([:is_epoch, :is_clean])` | Samples where **all** flags are `true` |
 | `samples_or([:is_extreme, :is_muscle])` | Samples where **any** flag is `true` |

@@ -8,6 +8,6 @@
 | `baseline_interval` | Baseline correction window |
 | `channel_selection` | Channels to plot |
 | `condition_selection` | Conditions to include |
-| `layout` | `:overlay` (default) or `:grid` |
+| `layout` | `:single` (default), `:grid`, `:topo`, or `PlotLayout` |
 
 The examples below cover mean-amplitude overlays, peak-latency markers on selected channels, multi-channel grid layouts, and plotting directly from saved JLD2 files.

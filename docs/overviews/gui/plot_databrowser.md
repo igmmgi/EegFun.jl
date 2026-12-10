@@ -39,7 +39,8 @@ Trace appearance and selection highlights can be overridden via keyword argument
 ```julia
 EegFun.plot_databrowser(dat,
     channel_line_width = 2,
-    selection_color = (:red, 0.5)
+    selection_color = :red,
+    selection_alpha = 0.5,
 )
 ```
 

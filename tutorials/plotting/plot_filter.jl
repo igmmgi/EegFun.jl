@@ -5,7 +5,7 @@ using EegFun
 using GLMakie
 
 # Create lowpass IIR filter using create_filter
-filter_info = EegFun.create_lowpass_filter(30.0, 256.0; filter_method = "iir")
+filter_info = EegFun.create_lowpass_filter(30.0, 256.0; filter_method = :iir)
 
 # Plot filter response
 EegFun.plot_filter_response(filter_info)
@@ -22,13 +22,13 @@ EegFun.plot_filter_response(
 )
 
 # Create highpass IIR filter using create_filter
-filter_info = EegFun.create_highpass_filter(1.0, 256.0; filter_method = "iir")
+filter_info = EegFun.create_highpass_filter(1.0, 256.0; filter_method = :iir)
 EegFun.plot_filter_response(filter_info, plot_title = "High-pass Filter", color = :green)
 
 # Create FIR filter using create_filter
-filter_info = EegFun.create_lowpass_filter(40.0, 256.0; filter_method = "fir")
+filter_info = EegFun.create_lowpass_filter(40.0, 256.0; filter_method = :fir)
 EegFun.plot_filter_response(filter_info, plot_title = "FIR Lowpass Filter", color = :purple)
 
 # Test additional filter with separate plotting
-filter_info = EegFun.create_highpass_filter(0.5, 256.0; filter_method = "iir")
+filter_info = EegFun.create_highpass_filter(0.5, 256.0; filter_method = :iir)
 EegFun.plot_filter_response(filter_info, plot_title = "High-pass Filter with Plot")

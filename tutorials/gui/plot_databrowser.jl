@@ -35,7 +35,7 @@ EegFun.plot_databrowser(dat)
 
 # With 72-channel BioSemi layout (enables 2D/3D topographic popups & channel repair)
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 dat = EegFun.create_eegfun_data(dat, layout)
 EegFun.highpass_filter!(dat, 0.5)
@@ -46,10 +46,10 @@ EegFun.plot_databrowser(dat)
 #######################################################################
 
 # Toggle filters/rereference and drag-select regions in the GUI; settings are returned on close:
-_, _, analysis_settings = EegFun.plot_databrowser(dat)
+res = EegFun.plot_databrowser(dat)
 
 # Apply captured interactive settings programmatically:
-dat_new = EegFun.apply_analysis_settings(dat, analysis_settings)
+dat_new = EegFun.apply_analysis_settings(dat, res.analysis_settings)
 EegFun.plot_databrowser(dat_new)
 
 #######################################################################
@@ -72,7 +72,7 @@ dat.data[:, :sinewave] = 50.0 .* sin.(2π .* 10.0 .* dat.data[:, :time])
 EegFun.plot_databrowser(dat)
 
 # Custom line & selection styling
-EegFun.plot_databrowser(dat; channel_line_width = 2, selection_color = (:green, 0.1))
+EegFun.plot_databrowser(dat; channel_line_width = 2, selection_color = :green, selection_alpha = 0.1)
 
 #######################################################################
 # ICA OVERLAY & LIVE COMPONENT REMOVAL PREVIEW

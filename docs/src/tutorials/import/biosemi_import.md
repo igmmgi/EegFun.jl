@@ -54,7 +54,7 @@ raw_data.triggers
 
 # Load and prepare electrode layout
 # BioSemi systems typically use their standard cap configurations
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 
 layout.data # DataFrame with labels and positions

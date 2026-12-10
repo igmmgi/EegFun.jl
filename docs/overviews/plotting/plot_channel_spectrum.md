@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | `channel_selection` | `EegFun.channels()` | Channels to plot |
 | `xscale` | `:linear` | `:linear` or `:log10` |
-| `yscale` | `:linear` | `:linear` or `:log10` |
+| `yscale` | `:log10` | `:linear` or `:log10` |
 | `unit` | `:linear` | `:linear` (μV²/Hz) or `:dB` |
-| `max_freq` | `nothing` | Upper frequency limit to display |
+| `max_freq` | `200.0` | Upper frequency limit to display (Hz) |
 | `legend` | `true` | Show channel legend |

@@ -6,9 +6,9 @@ Prepare epoched data across participants for selected conditions and time interv
 
 ```julia
 participant_epochs = EegFun.prepare_decoding(
-    "epochs_final",
+    "epochs",
     condition_selection = EegFun.conditions([1, 2]),
-    sample_selection = EegFun.samples((-0.2, 1.5))
+    interval_selection = (-0.2, 1.5),
 )
 ```
 
@@ -33,13 +33,13 @@ EegFun.plot_decoding(grand_avg, stats)
 
 ## Multiple Comparison Correction
 
-| Method | Description |
-|--------|-------------|
-| `:none` | Uncorrected point-wise tests (liberal) |
-| `:bonferroni` | Divides `alpha` by the number of time points (very conservative for dense time series) |
-| `:cluster` | Cluster-based permutation testing over contiguous time intervals, controlling family-wise error rate |
+| Function / Option | Description |
+|-------------------|-------------|
+| `test_against_chance(..., correction_method = :none)` | Uncorrected point-wise tests (liberal) |
+| `test_against_chance(..., correction_method = :bonferroni)` | Divides `alpha` by the number of time points (very conservative for dense time series) |
+| `test_against_chance_cluster(...)` | Cluster-based permutation testing over contiguous time intervals, controlling family-wise error rate |
 
-Interpret only time intervals that survive multiple-comparison correction (cluster-based testing by default) and report corrected p-values alongside cluster extents.
+Interpret only time intervals that survive multiple-comparison correction (such as cluster-based permutation testing via `test_against_chance_cluster`) and report corrected p-values alongside cluster extents.
 
 ## Data and Cross-Validation Settings
 

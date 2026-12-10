@@ -19,7 +19,7 @@ EegFun.tf_stft(epochs, cycles = 7)
 Control the temporal grid spacing with `time_steps` (smaller steps produce smoother time courses at higher runtime):
 
 ```julia
-EegFun.tf_stft(epochs, time_steps = 0.005)  # 5 ms steps
+EegFun.tf_stft(epochs, window_length = 0.5, time_steps = 0.005)  # 5 ms steps
 ```
 
 ## Frequency Spacing, Baseline, and Edge Trimming

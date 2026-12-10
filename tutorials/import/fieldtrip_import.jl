@@ -10,7 +10,7 @@ using EegFun
 using GLMakie
 
 # Load layout (FieldTrip doesn't store layout with data)
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 
 # Load continuous data

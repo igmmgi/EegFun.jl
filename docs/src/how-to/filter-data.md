@@ -55,7 +55,7 @@ for ICA preprocessing. Low-pass at 30-40 Hz removes most muscle noise.
 phase distortion. The defaults are safe for most EEG work.
 
 **IIR vs FIR**: IIR (default) is fast and suitable for most use cases. FIR filters
-have linear phase but require many more taps; use `filter_method="fir"` if you
+have linear phase but require many more taps; use `filter_method=:fir` if you
 need guaranteed zero phase distortion beyond what `filtfilt` provides.
 
 **Zero-phase filtering**: `filtfilt` (default) applies the filter forwards and
@@ -63,8 +63,8 @@ backwards, eliminating phase distortion but effectively doubling the filter orde
 
 ```julia
 # Customise filter parameters
-EegFun.highpass_filter!(dat, 0.1; order=2, filter_method="iir")
-EegFun.lowpass_filter!(dat, 30.0; order=4, filter_method="fir")
+EegFun.highpass_filter!(dat, 0.1; order=2, filter_method=:iir)
+EegFun.lowpass_filter!(dat, 30.0; order=4, filter_method=:fir)
 ```
 
 ## Verifying Filter Response

@@ -78,7 +78,7 @@ Raw, unsegmented EEG recordings.
 | `file` | `String` | Source filename |
 | `data` | `DataFrame` | Continuous data (time × channels) |
 | `layout` | `Layout` | Electrode positions and neighbors |
-| `sample_rate` | `Int64` | Sampling frequency in Hz |
+| `sample_rate` | `Float64` | Sampling frequency in Hz |
 | `analysis_info` | `AnalysisInfo` | Preprocessing metadata |
 
 ## EpochData
@@ -92,7 +92,7 @@ Trial-segmented data for event-related analysis.
 | `condition_name` | `String` | Human-readable condition name |
 | `data` | `Vector{DataFrame}` | One DataFrame per epoch |
 | `layout` | `Layout` | Electrode positions |
-| `sample_rate` | `Int64` | Sampling frequency in Hz |
+| `sample_rate` | `Float64` | Sampling frequency in Hz |
 | `analysis_info` | `AnalysisInfo` | Preprocessing metadata |
 
 ## ErpData
@@ -106,7 +106,7 @@ Averaged event-related potentials.
 | `condition_name` | `String` | Human-readable condition name |
 | `data` | `DataFrame` | Averaged ERP (time × channels) |
 | `layout` | `Layout` | Electrode positions |
-| `sample_rate` | `Int64` | Sampling frequency in Hz |
+| `sample_rate` | `Float64` | Sampling frequency in Hz |
 | `analysis_info` | `AnalysisInfo` | Preprocessing metadata |
 | `n_epochs` | `Int64` | Number of epochs averaged |
 
@@ -122,9 +122,9 @@ Time-frequency decomposition results.
 | `data_power` | `DataFrame` | Power values (time × freq × channels) |
 | `data_phase` | `DataFrame` | Phase values in radians |
 | `layout` | `Layout` | Electrode positions |
-| `sample_rate` | `Int64` | Original sampling frequency |
+| `sample_rate` | `Float64` | Original sampling frequency |
 | `method` | `Symbol` | Analysis method (`:wavelet`, `:multitaper`, etc.) |
-| `baseline` | `BaselineInfo` | Baseline correction info (if applied) |
+| `baseline` | `Union{BaselineInfo,Nothing}` | Baseline correction info (if applied) |
 | `analysis_info` | `AnalysisInfo` | Preprocessing metadata |
 
 ## SpectrumData
@@ -138,7 +138,7 @@ Power spectral density (frequency domain only).
 | `condition_name` | `String` | Human-readable condition name |
 | `data` | `DataFrame` | PSD values (freq × channels) |
 | `layout` | `Layout` | Electrode positions |
-| `sample_rate` | `Int64` | Original sampling frequency |
+| `sample_rate` | `Float64` | Original sampling frequency |
 | `method` | `Symbol` | Analysis method (`:welch`, etc.) |
 | `analysis_info` | `AnalysisInfo` | Preprocessing metadata |
 
@@ -148,16 +148,16 @@ Electrode spatial information and neighbor relationships.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `data` | `DataFrame` | Positions with columns: `label`, `x`, `y`, `z` |
-| `neighbors` | `Union{Nothing, OrderedDict{Symbol,Neighbors}}` | Neighbor info per electrode |
-| `criterion` | `Union{Nothing, Float64}` | Distance criterion used to compute neighbors (mm) |
+| `data` | `DataFrame` | Positions with columns: `label`, `inc`, `azi` (plus optional `x2`/`y2`, `x3`/`y3`/`z3`) |
+| `neighbors` | `Union{Nothing, Dict{Symbol,Neighbors}}` | Neighbor info per electrode |
+| `criterion` | `Union{Nothing, Float64}` | Distance criterion used to compute neighbors (normalized units) |
 | `criterion_type` | `Union{Nothing, Symbol}` | Type of criterion (e.g. `:xy`, `:xyz`) |
 
 ## Data Flow
 
 ```
-Raw EEG File (.bdf, .vhdr, .set, .mat)
-    ↓ read_raw_data()
+Raw EEG File (.bdf, .vhdr, .edf, .fif)
+    ↓ read_raw_data() → create_eegfun_data()   (or read_eeglab / read_fieldtrip / read_xdf)
 ContinuousData
     ↓ extract_epochs()
 EpochData

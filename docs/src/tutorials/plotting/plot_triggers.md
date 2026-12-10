@@ -37,7 +37,7 @@ dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"));
 count = EegFun.trigger_count(dat)
 
 # read and prepare layout file
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"));
+layout = EegFun.read_layout("biosemi72");
 
 # create EegFun data structure (EegFun.ContinuousData)
 dat = EegFun.create_eegfun_data(dat, layout);

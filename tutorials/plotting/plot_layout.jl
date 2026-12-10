@@ -11,7 +11,7 @@ using GLMakie
 const DEMO_OUTPUT = "./tutorials/output/"
 mkpath(DEMO_OUTPUT)
 
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"));
+layout = EegFun.read_layout("biosemi72");
 EegFun.polar_to_cartesian_xy!(layout, preserve_radial_distance = true);
 
 # basic plot

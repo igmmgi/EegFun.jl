@@ -79,7 +79,7 @@ file_path = joinpath(data_dir, "example1.bdf")
 dat = EegFun.read_raw_data(file_path)
 
 # 3. Attach an electrode layout
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 dat = EegFun.create_eegfun_data(dat, layout)
 
@@ -91,7 +91,7 @@ EegFun.plot_databrowser(dat)
 > When you are ready to load your own data, simply replace `file_path` with the string path to your own file on disk (e.g., `EegFun.read_raw_data("C:/EEG/participant1.bdf")`).
 
 > [!TIP]
-> Functions ending with `!` (e.g. `filter!`) mutate their input in-place. Functions without `!` return a new copy. Functions starting with `_` are internal helpers and not part of the public API.
+> Functions ending with `!` (e.g. `highpass_filter!`) mutate their input in-place. Functions without `!` return a new copy. Functions starting with `_` are internal helpers and not part of the public API.
 
 ## EegFun Philosophy
 

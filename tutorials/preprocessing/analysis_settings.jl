@@ -14,7 +14,7 @@ using GLMakie
 #######################################################################
 
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 dat = EegFun.create_eegfun_data(dat, layout)
 
@@ -39,7 +39,7 @@ dat.analysis_info  # now shows hp_filter = 0.1, reference = :avg
 #######################################################################
 
 # AnalysisSettings stores a recipe for preprocessing
-settings = EegFun.AnalysisSettings(1.0, 30.0, :avg, Symbol[], :none, Tuple{Float64,Float64}[], Int[])
+settings = EegFun.AnalysisSettings(hp_filter = 1.0, lp_filter = 30.0, reference = :avg)
 
 # Apply settings to fresh data (non-mutating — returns a processed copy)
 dat_fresh = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))

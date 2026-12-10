@@ -6,10 +6,10 @@
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `channel` | First channel | Channel to plot |
+| `channel_selection` | `EegFun.channels()` | Channel predicate (e.g., `EegFun.channels(:Cz)`) |
 | `baseline_interval` | `nothing` | Pre-stimulus interval for on-the-fly baseline correction |
 | `baseline_method` | `:db` | `:db`, `:percent`, `:relchange`, `:absolute`, `:relative`, or `:zscore` |
-| `colormap` | `:viridis` | Colormap for the heatmap |
+| `colormap` | `:coolwarm` | Colormap for the heatmap |
 | `colorrange` | auto | Explicit `(min, max)` color range |
 | `yscale` | `:linear` | Frequency axis scale (`:linear` or `:log10`) |
 | `colorbar_plot` | `true` | Show colorbar |
@@ -36,7 +36,7 @@ using GLMakie
 #######################################################################
 
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)
 dat = EegFun.create_eegfun_data(dat, layout)
 
@@ -44,7 +44,7 @@ EegFun.highpass_filter!(dat, 0.5)
 EegFun.lowpass_filter!(dat, 100.0)
 
 epoch_cfg = EegFun.EpochCondition(name = "ExampleEpoch1", trigger_sequences = [[1]])
-epochs = EegFun.extract_epochs(dat, epoch_cfg, (-0.5, 1.0))  # -200 to 1000 ms
+epochs = EegFun.extract_epochs(dat, epoch_cfg, (-0.5, 1.0))  # -500 to 1000 ms
 
 EegFun.baseline!(epochs, (-0.2, 0.0))
 

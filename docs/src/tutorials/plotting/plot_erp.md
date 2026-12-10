@@ -53,6 +53,7 @@ EegFun.plot_erp(erps,
 
 ```julia
 EegFun.plot_erp(erps,
+    layout = :grid,
     layout_kwargs = (; grid_dims = (3, 4), grid_skip_positions = [(2, 1), (2, 3)])  # Leave empty
 )
 ```
@@ -133,7 +134,7 @@ using GLMakie
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"));
 
 # read and prepare layout file
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"));
+layout = EegFun.read_layout("biosemi72");
 EegFun.polar_to_cartesian_xy!(layout)
 
 # create EegFun data structure (EegFun.ContinuousData)
@@ -239,12 +240,12 @@ EegFun.plot_topography!(
     point_plot = false,
     label_plot = false,
     colorbar_plot = true,
+    colorbar_position = (1, 1),
     colorbar_kwargs = (;
         width = Relative(0.03),
         height = Relative(0.2),
         tellheight = false,
         tellwidth = false,
-        position = (1, 1),
         halign = 0.25,
         valign = 0,
         flipaxis = true,

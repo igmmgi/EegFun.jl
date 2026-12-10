@@ -66,7 +66,7 @@ mkpath(DEMO_OUTPUT)
 raw_data = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
 
 # Load electrode layout and configure all coordinate systems
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 EegFun.polar_to_cartesian_xy!(layout)   # For 2D topography plots
 EegFun.polar_to_cartesian_xyz!(layout)  # For 3D interpolation (spherical spline)
 EegFun.get_neighbors_xy!(layout, 0.35) # Calculate neighbors (normalized units for this layout)
@@ -338,7 +338,7 @@ EegFun.subtract_ica_components!(dat, ica_result, component_selection = EegFun.co
 if !isnothing(continuous_repair_info)
     @info EegFun.section("Channel Repair")
     EegFun.repair_channels!(dat, continuous_repair_info; method = :neighbor_interpolation)
-    # EegFun.repair_channels!(dat, continuous_repair_info; method = :spline_interpolation)
+    # EegFun.repair_channels!(dat, continuous_repair_info; method = :spherical_spline)
     @info continuous_repair_info
 end
 
@@ -483,7 +483,7 @@ epochs_final = EegFun.reject_epochs(epochs, rejection_info_step2)
 # SAVE GOOD EPOCH DATA
 #######################################################################
 
-# EegFun.save_data(joinpath(DEMO_OUTPUT, "epochs_final.jld2"), epochs_final)
+# EegFun.save_data(joinpath(DEMO_OUTPUT, "epochs.jld2"), epochs_final)
 
 
 #######################################################################
@@ -491,7 +491,7 @@ epochs_final = EegFun.reject_epochs(epochs, rejection_info_step2)
 #######################################################################
 
 erps_final = EegFun.average_epochs(epochs_final)
-# EegFun.save_data(joinpath(DEMO_OUTPUT, "erps_final.jld2"), erps_final)
+# EegFun.save_data(joinpath(DEMO_OUTPUT, "erps.jld2"), erps_final)
 
 
 #######################################################################

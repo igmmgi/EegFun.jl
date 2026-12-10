@@ -14,7 +14,7 @@ using GLMakie
 #######################################################################
 
 # Load a layout file (CSV with polar coordinates)
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 layout  # show summary
 
 # Convert polar to Cartesian coordinates for 2D plotting

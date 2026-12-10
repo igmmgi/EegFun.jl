@@ -22,10 +22,10 @@ The goal is to make data **cleaner** without making it **artificial**.
 ### 1. Load Data and Configure Layout
 
 ```julia
+EegFun.polar_to_cartesian_xy!(layout)
+EegFun.polar_to_cartesian_xyz!(layout)
+EegFun.get_neighbors_xy!(layout, 0.4)
 dat = EegFun.create_eegfun_data(raw_data, layout)
-EegFun.polar_to_cartesian_xy!(layout)   
-EegFun.polar_to_cartesian_xyz!(layout)  
-EegFun.get_neighbors_xy!(layout, 0.4)  
 ```
 
 #### Why?
@@ -137,7 +137,7 @@ These channels help identify:
 1. Bad channels that correlate with eye movements
 2. ICA components that capture eye artifacts
 
-#### When to Customize?a
+#### When to Customize?
 
 If your montage doesn't have dedicated EOG electrodes, use:
 
@@ -170,7 +170,7 @@ If disk space is limited or you're confident in your pipeline.
 
 ```julia
 # Extreme artifacts (exclude from ICA)
-EegFun.is_extreme_value!(dat, 250.0, channel_out = :is_extreme_value_100)
+EegFun.is_extreme_value!(dat, 250.0, channel_out = :is_extreme_value_250)
 
 # Moderate artifacts (for epoch rejection)
 EegFun.is_extreme_value!(dat, 75.0, channel_out = :is_artifact_value_75)

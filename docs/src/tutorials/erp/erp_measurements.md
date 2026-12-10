@@ -1,6 +1,6 @@
 # ERP Measurements
 
-Extract amplitude, latency, and area measures from participant ERPs into a tidy `DataFrame` and CSV (`participant`, `condition`, `channel`, `measurement`), then run inferential statistics with `AnovaFun`.
+Extract amplitude, latency, and area measures from participant ERPs into a `DataFrame` and CSV (wide format with one column per channel, or `:dv_channels` when `average_channels = true`), then run inferential statistics with `AnovaFun`.
 
 ## Extraction and Analysis Functions
 
@@ -49,7 +49,7 @@ using AnovaFun
 # measurements, and saves results to a CSV file.
 
 input_dir = EegFun.example_path("data/julia/erps")
-file_pattern = "erps_final"
+file_pattern = "erps"
 
 # Mean amplitude in the P300 window
 mean_amp = EegFun.erp_measurements(
@@ -64,7 +64,7 @@ mean_amp = EegFun.erp_measurements(
 
 # Result is an ErpMeasurementsResult containing a DataFrame
 # It's also saved as a CSV to the output directory
-mean_amp.data  # DataFrame with: participant, condition, channel, measurement
+mean_amp.data  # Wide-format DataFrame: participant, condition, Pz, Cz, Fz, ...
 
 
 #######################################################################
@@ -96,7 +96,7 @@ mean_amp.data  # DataFrame with: participant, condition, channel, measurement
 #######################################################################
 
 # GUI for exploring measurements interactively before batch extraction
-dat = EegFun.read_data(EegFun.example_path("data/julia/erps/example1_erps_final.jld2"))
+dat = EegFun.read_data(EegFun.example_path("data/julia/erps/example1_erps.jld2"))
 EegFun.plot_erp_measurement_gui(dat)     # all conditions
 # EegFun.plot_erp_measurement_gui(dat[1]) # first condition only
 

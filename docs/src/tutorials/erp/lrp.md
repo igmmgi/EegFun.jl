@@ -46,7 +46,7 @@ mkpath(DEMO_OUTPUT)
 #######################################################################
 
 # Load a participant's ERPs
-erps = EegFun.read_data(EegFun.example_path("data/julia/erps/example1_erps_final.jld2"))
+erps = EegFun.read_data(EegFun.example_path("data/julia/erps/example1_erps.jld2"))
 
 #######################################################################
 # LATERALISED READINESS POTENTIAL (IN-MEMORY)
@@ -72,7 +72,7 @@ lrp_results = EegFun.lrp(erps, pairs)
 #######################################################################
 
 # Batch calculate LRPs for a list of condition pairs across all participant files
-EegFun.lrp("erps_final", [(1, 2)], input_dir = EegFun.example_path("data/julia/erps/"), output_dir = DEMO_OUTPUT)
+EegFun.lrp("erps", [(1, 2)], input_dir = EegFun.example_path("data/julia/erps/"), output_dir = DEMO_OUTPUT)
 ```
 
 :::

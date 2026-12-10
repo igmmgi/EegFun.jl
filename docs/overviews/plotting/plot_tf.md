@@ -4,10 +4,10 @@
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `channel` | First channel | Channel to plot |
+| `channel_selection` | `EegFun.channels()` | Channel predicate (e.g., `EegFun.channels(:Cz)`) |
 | `baseline_interval` | `nothing` | Pre-stimulus interval for on-the-fly baseline correction |
 | `baseline_method` | `:db` | `:db`, `:percent`, `:relchange`, `:absolute`, `:relative`, or `:zscore` |
-| `colormap` | `:viridis` | Colormap for the heatmap |
+| `colormap` | `:coolwarm` | Colormap for the heatmap |
 | `colorrange` | auto | Explicit `(min, max)` color range |
 | `yscale` | `:linear` | Frequency axis scale (`:linear` or `:log10`) |
 | `colorbar_plot` | `true` | Show colorbar |

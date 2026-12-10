@@ -27,7 +27,7 @@ At the heart of epoch selection is the `EpochCondition` structure. It allows you
 ```julia
 @kwdef struct EpochCondition
     name::String
-    trigger_sequences::Vector{Vector{Union{Int,Symbol,UnitRange{Int}}}}
+    trigger_sequences::Vector{Vector{Any}}
     reference_index::Int = 1
     timing_pairs::Union{Nothing,Vector{Tuple{Int,Int}}} = nothing
     min_interval::Union{Nothing,Float64} = nothing

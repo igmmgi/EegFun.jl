@@ -21,7 +21,7 @@ stat_data = EegFun.prepare_stats(
     channel_selection = EegFun.channels(1:72),       # Select all 72 channels
     interval_selection = EegFun.times(),  # Full time interval
     baseline_interval = EegFun.times((-0.2, 0.0)),   # Baseline: -200 to 0 ms
-    analysis_interval = EegFun.times((0.0, 1.0)),    # Analysis interval: 100-1000 ms
+    analysis_interval = EegFun.times((0.0, 1.0)),    # Analysis interval: 0-1000 ms
 )
 
 # ----------------------------------------------------------------------------
@@ -124,13 +124,19 @@ EegFun.plot_erp_stats(
 # Requires MixedModels and StatsModels to be loaded:
 using MixedModels, StatsModels
 
-all_epochs = EegFun.read_all_data(joinpath(EegFun.example_path("data/julia/epochs"), "epochs"))
+# Load your own multi-participant epoch files with:
+# all_epochs = EegFun.read_all_data("/path/to/preprocessed/epochs")
+# Here we generate synthetic multi-participant epochs for a self-contained demo:
+all_epochs = [
+    EegFun.create_synthetic_epochs(p, c, "Cond$c", 20; n_timepoints = 101, channels = [:Fz, :Cz, :Pz], sample_rate = 100) for p = 1:6
+    for c = 1:2
+]
 lmm_result = EegFun.fit_mass_lmm(
     all_epochs,
     @formula(y ~ 1 + condition + (1 | participant));
     condition_selection = EegFun.conditions([1, 2]),
-    n_permutations = 1000,
+    n_permutations = 100,
     correction_method = :cluster,
 )
 lmm_cond_stats = EegFun.extract_predictor_stats(lmm_result, 2)
-EegFun.plot_erp_stats(lmm_cond_stats, channel_selection = EegFun.channels(:PO8))
+EegFun.plot_erp_stats(lmm_cond_stats, channel_selection = EegFun.channels(:Pz))

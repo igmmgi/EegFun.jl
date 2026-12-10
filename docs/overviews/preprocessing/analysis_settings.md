@@ -8,11 +8,12 @@ An `AnalysisSettings` object records the preprocessing recipe:
 | --- | --- |
 | `hp_filter` | High-pass filter cutoff frequency |
 | `lp_filter` | Low-pass filter cutoff frequency |
-| `reference` | Re-referencing scheme (e.g., `:avg`, `:Cz`) |
+| `reference` | Re-referencing scheme (e.g., `:avg`, `:Cz`, `:custom`) |
+| `reference_channels` | Specific channel symbols when using a custom reference |
 | `repaired_channels` | Channels scheduled for interpolation |
 | `repair_method` | Spatial interpolation method |
 | `removed_ica_components` | ICA component indices to subtract |
-| `selected_regions` | Region-of-interest (ROI) definitions |
+| `selected_regions` | Selected time intervals in seconds (`Vector{Tuple{Float64,Float64}}`) |
 
 ## Applying Settings and Provenance Tracking
 

@@ -22,7 +22,7 @@ loaded_epochs = EegFun.read_data("epochs.jld2")
 Batch-load a cohort across participants and organise by condition for group-level analyses such as grand averaging:
 
 ```julia
-all_erps = EegFun.read_all_data("./derivatives/erps/erps_final")
+all_erps = EegFun.read_all_data("./derivatives/erps/erps")
 grouped = EegFun.group_by_condition(all_erps)
 ```
 
@@ -41,4 +41,4 @@ EegFun.plot_databrowser("continuous_data.jld2")
 EegFun.plot_databrowser("continuous_data.jld2", "ica.jld2")
 ```
 
-Keeping consistent file-naming patterns per processing stage (e.g., `erps_final`) allows `read_all_data` and batch analysis functions to discover participant files automatically, while avoiding holding all raw continuous recordings in memory at once.
+Keeping consistent file-naming patterns per processing stage (e.g., `erps`) allows `read_all_data` and batch analysis functions to discover participant files automatically, while avoiding holding all raw continuous recordings in memory at once.

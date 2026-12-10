@@ -505,15 +505,16 @@ raw_data_files = "\\.bdf"
 
 [files.output]
 directory = "./preprocessed_files"
-save_continuous_data_raw = true
-save_continuous_data_corrected = true
-save_epoch_data_uncorrected = true
-save_epoch_data_unrejected = true
-save_epoch_data_final = true
-save_erp_data_uncorrected = true
-save_erp_data_unrejected = true
-save_erp_data_final = true
+save_continuous_data_raw = false
+save_continuous_data_corrected = false
 save_ica_data = true
+save_epoch_data_raw = false
+save_epoch_data_corrected = false
+save_epoch_data = true
+save_erp_data_raw = false
+save_erp_data_corrected = false
+save_erp_data = true
+save_report = true
 
 # Preprocessing
 
@@ -586,38 +587,38 @@ neighbor_criterion = 0.35
 Apply a low-pass filter to the saved ERP files (e.g., 30 Hz for clean plotting):
 
 ```julia
-EegFun.lowpass_filter("erps_final", 30)
+EegFun.lowpass_filter("erps", 30)
 ```
 
 The interactive filter GUI lets you preview the effect of different filter settings before applying them in batch:
 
 ```julia
-EegFun.plot_erp_filter_gui("example1_erps_final.jld2")
+EegFun.plot_erp_filter_gui("example1_erps.jld2")
 ```
 
 ![Filter GUI](../../public/demos/experiments/visual-attention/filter_gui.png)
 
-This creates a new directory `filtered_erps_final_lp_30hz/` with filtered copies of each participant's ERPs.
+This creates a new directory `filtered_erps_lp_30hz/` with filtered copies of each participant's ERPs.
 
 > [!TIP]
-> Batch functions like `lowpass_filter`, `condition_average`, `condition_difference`, and `grand_average` automatically create an output directory named after the operation and its parameters (e.g., `filtered_erps_final_lp_30hz/`, `averages_erps_final_1-3_2-4/`). To save to a different location/folder name, pass the `output_dir` keyword argument.
+> Batch functions like `lowpass_filter`, `condition_average`, `condition_difference`, and `grand_average` automatically create an output directory named after the operation and its parameters (e.g., `filtered_erps_lp_30hz/`, `averages_erps_1-3_2-4/`). To save to a different location/folder name, pass the `output_dir` keyword argument.
 
 ### 2.3 Grand Average
 
 Compute the grand average across all participants:
 
 ```julia
-EegFun.grand_average("erps_final")
+EegFun.grand_average("erps")
 
 
 # Plotting the grandaverage across parietal/occipital electrodes
-EegFun.plot_erp("grand_average_erps_final.jld2", channel_selection = EegFun.channels([:PO7, :PO8]))
+EegFun.plot_erp("grand_average_erps.jld2", channel_selection = EegFun.channels([:PO7, :PO8]))
 
 # but we want to baseline the data
-EegFun.plot_erp("grand_average_erps_final.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0))
+EegFun.plot_erp("grand_average_erps.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0))
 
 # and lets make separate plot for each channel
-EegFun.plot_erp("grand_average_erps_final.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0), layout = :grid, layout_kwargs = (; grid_dims = (1,2)))
+EegFun.plot_erp("grand_average_erps.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0), layout = :grid, layout_kwargs = (; grid_dims = (1,2)))
 ```
 
 ![Grand average ERP waveforms at PO7 and PO8](../../public/demos/experiments/visual-attention/erp_plot1.png)
@@ -631,16 +632,16 @@ Sometimes we want to average ERP conditions. For example, we might just want to 
 ```julia
 # Average conditions: [1,3] = Valid (left+right), [2,4] = Invalid (left+right)
 # We will do this here on the individual participant ERP files, then create a grand average.
-EegFun.condition_average("erps_final", [[1, 3], [2, 4]])
+EegFun.condition_average("erps", [[1, 3], [2, 4]])
 
 # Plotting the grandaverage across parietal/occipital electrodes
-EegFun.grand_average("erps_final")
+EegFun.grand_average("erps")
 
 # and lets make plot averaging across channels
-EegFun.plot_erp("grand_average_erps_final.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0), average_channels = true) 
+EegFun.plot_erp("grand_average_erps.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0), average_channels = true) 
 
 # topography plot for P1 
-EegFun.plot_topography("grand_average_erps_final.jld2", baseline_interval = (-0.2, 0), interval_selection = (0.1, 0.1), dims = (1,2), colorrange = (-3, 3), 
+EegFun.plot_topography("grand_average_erps.jld2", baseline_interval = (-0.2, 0), interval_selection = (0.1, 0.1), dims = (1,2), colorrange = (-3, 3), 
 label_plot = false) 
 ```
 
@@ -654,10 +655,10 @@ the **Invalid − Valid** difference wave:
 
 ```julia
 # For a basic plot, we can just do this on the averaged data; condition 1 = Valid, condition 2 = Invalid
-EegFun.condition_difference("erps_final", [(1, 2)])
+EegFun.condition_difference("erps", [(1, 2)])
 
 # And plot (we now have a single difference wave)
-fig = EegFun.plot_erp("grand_average_erps_final.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0), average_channels = true) 
+fig = EegFun.plot_erp("grand_average_erps.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0), average_channels = true) 
 ```
 
 ### 2.6 Plot Customisation
@@ -665,7 +666,7 @@ fig = EegFun.plot_erp("grand_average_erps_final.jld2", channel_selection = EegFu
 Several options are available for plot customisation. As an example, we can change line colour, style, legend labels, and highlight components with the following:
 
 ```julia
-fig = EegFun.plot_erp("grand_average_erps_final.jld2",
+fig = EegFun.plot_erp("grand_average_erps.jld2",
     channel_selection = EegFun.channels([:PO7, :PO8]),
     baseline_interval = (-0.2, 0),
     average_channels = true,
@@ -706,12 +707,12 @@ Before extracting measurements in batch, use the interactive GUI to explore wher
 
 ```julia
 # Load a single participant's ERPs
-erps = EegFun.read_data("example1_erps_final.jld2")
+erps = EegFun.read_data("example1_erps.jld2")
 # Open the measurement GUI
 EegFun.plot_erp_measurement_gui(erps)
 
 # or directly with a file name
-EegFun.plot_erp_measurement_gui("grand_average_erps_final.jld2")
+EegFun.plot_erp_measurement_gui("grand_average_erps.jld2")
 ```
 
 ![ERP measurement GUI](../../public/demos/experiments/visual-attention/erp_measurment_gui.png)
@@ -727,7 +728,7 @@ Extract mean amplitude in the P1 window at posterior-occipital sites across all 
 
 ```julia
 mean_amp = EegFun.erp_measurements(
-    "erps_final",
+    "erps",
     "mean_amplitude",
     channel_selection = EegFun.channels([:PO7, :PO8]),
     analysis_interval = (0.08, 0.12),
@@ -736,7 +737,7 @@ mean_amp = EegFun.erp_measurements(
 )
 
 # Result is an ErpMeasurementsResult containing a DataFrame
-# Columns: participant, condition, PO7, PO8, O1, O2
+# Columns include: participant, condition, dv_channels (averaged across PO7 and PO8)
 mean_amp.data
 ```
 
@@ -767,7 +768,7 @@ Cluster-based permutation tests address the multiple comparisons problem across 
 
 # Prepare data for statistical testing
 stat_data = EegFun.prepare_stats(
-    "erps_final",
+    "erps",
     :paired;
     condition_selection = EegFun.conditions([1, 2]),   # Valid left vs. Invalid left
     channel_selection = EegFun.channels(1:72),
@@ -796,8 +797,8 @@ EegFun.plot_erp_stats(
     ylim = (-6, 6),
     legend_labels = ["Valid", "Invalid"],
     xticks = -0.2:0.2:0.6,
-    time_unit = :ms, 
-    legend_kwargs = (; framevisible = false)
+    time_unit = :ms,
+    legend_framevisible = false,
 )
 
 # Topographies with significance
@@ -954,36 +955,39 @@ EegFun.preprocess("pipeline.toml")
 EegFun.pipeline_report("./preprocessed_files")
 
 # 2.2 Batch Filter ERPs
-EegFun.lowpass_filter("erps_final", 30.0)
+EegFun.lowpass_filter("erps", 30.0)
 
 # 2.3 Grand Average
-EegFun.grand_average("erps_final")
+EegFun.grand_average("erps")
 
 # 2.4 Create Condition Averages
-EegFun.condition_average("erps_final", [[1, 3], [2, 4]],
-    input_dir = "filtered_erps_final_lp_30.0hz"
+EegFun.condition_average("erps", [[1, 3], [2, 4]],
+    input_dir = "filtered_erps_lp_30.0hz"
 )
 
 # 2.5 Create Difference Waves
-EegFun.condition_difference("erps_final", [(2, 1)],
-    input_dir = "filtered_erps_final_lp_30.0hz/averages_erps_final_1-3_2-4"
+EegFun.condition_difference("erps", [(2, 1)],
+    input_dir = "filtered_erps_lp_30.0hz/averages_erps_1-3_2-4"
 )
 
-# 2.6 Grand Average (Condition-Averaged)
-EegFun.grand_average("erps_final",
-    input_dir = "filtered_erps_final_lp_30.0hz/averages_erps_final_1-3_2-4"
+# 2.6 Grand Average (Condition-Averaged and Difference Waves)
+EegFun.grand_average("erps",
+    input_dir = "filtered_erps_lp_30.0hz/averages_erps_1-3_2-4"
+)
+EegFun.grand_average("erps",
+    input_dir = "filtered_erps_lp_30.0hz/averages_erps_1-3_2-4/differences_erps_2-1"
 )
 
 # 2.7 Group Plots
 ga = EegFun.read_data(
-    "filtered_erps_final_lp_30.0hz/averages_erps_final_1-3_2-4/grand_average_erps_final/grand_average_erps_final.jld2"
+    "filtered_erps_lp_30.0hz/averages_erps_1-3_2-4/grand_average_erps/grand_average_erps.jld2"
 )
 EegFun.plot_erp(ga, channel_selection = EegFun.channels([:PO7, :PO8, :O1, :O2]))
 EegFun.plot_topography(ga, interval_selection = EegFun.times(0.1))    # P1
 EegFun.plot_topography(ga, interval_selection = EegFun.times(0.17))   # N1
 
 ga_diff = EegFun.read_data(
-    "filtered_erps_final_lp_30.0hz/averages_erps_final_1-3_2-4/differences_erps_final_2-1/grand_average_erps_final/grand_average_erps_final.jld2"
+    "filtered_erps_lp_30.0hz/averages_erps_1-3_2-4/differences_erps_2-1/grand_average_erps/grand_average_erps.jld2"
 )
 EegFun.plot_erp(ga_diff, channel_selection = EegFun.channels([:PO7, :PO8, :O1, :O2]))
 ```
@@ -996,14 +1000,14 @@ EegFun.plot_erp(ga_diff, channel_selection = EegFun.channels([:PO7, :PO8, :O1, :
 using EegFun, AnovaFun
 
 # 3.1 ERP Measurement GUI
-erps = EegFun.read_data("example1_erps_final.jld2")
+erps = EegFun.read_data("example1_erps.jld2")
 EegFun.plot_erp_measurement_gui(erps)
 
 # 3.2 Extract ERP Measurements
 mean_amp = EegFun.erp_measurements(
-    "erps_final",
+    "erps",
     "mean_amplitude",
-    input_dir = "output_data",
+    input_dir = "./preprocessed_files",
     condition_selection = EegFun.conditions([1, 2, 3, 4]),
     channel_selection = EegFun.channels([:PO7, :PO8, :O1, :O2]),
     analysis_interval = (0.15, 0.2),
@@ -1021,7 +1025,7 @@ result.p   # p-value
 
 # 3.4 Permutation-Based Statistics
 stat_data = EegFun.prepare_stats(
-    "erps_final",
+    "erps",
     :paired;
     condition_selection = EegFun.conditions([1, 2]),
     channel_selection = EegFun.channels(1:72),
@@ -1050,7 +1054,7 @@ EegFun.plot_erp_stats(
     legend_labels = ["Valid", "Invalid"],
     xticks = -0.2:0.2:0.6,
     time_unit = :ms,
-    legend_kwargs = (; framevisible = false)
+    legend_framevisible = false,
 )
 
 # Topographies with significance

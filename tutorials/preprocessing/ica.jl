@@ -11,7 +11,7 @@ using GLMakie
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"));
 
 # read and prepare layout file
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"));
+layout = EegFun.read_layout("biosemi72");
 EegFun.polar_to_cartesian_xy!(layout)
 
 # create EegFun data structure (EegFun.ContinuousData)
@@ -84,7 +84,7 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 # # Extended ICA
 # ica_result = EegFun.run_ica(
 #     dat;
-#     sample_selection = EegFun.samples_not(:is_extreme_value_200),
+#     sample_selection = EegFun.samples_not(:is_extreme_value_250),
 #     percentage_of_data = 20,
 #     algorithm = :infomax_extended,
 # )
@@ -104,18 +104,14 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 # 
 # # identify components (default correlation method)
 # @time component_artifacts, component_metrics =
-#     EegFun.identify_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_200));
-# 
-# # identify components (Combined method: union of correlation and ICLabel)
-# component_artifacts_comb, component_metrics_comb =
-#     EegFun.identify_components(dat, ica_result, method = :combined, sample_selection = EegFun.samples_not(:is_extreme_value_200));
+#     EegFun.identify_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_250));
 # 
 # # or individually
 # eog_comps, eog_comps_metrics_df =
-#     EegFun.identify_eog_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_200));
+#     EegFun.identify_eog_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_250));
 # 
 # ecg_comps, ecg_comps_metrics_df =
-#     EegFun.identify_ecg_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_200));
+#     EegFun.identify_ecg_components(dat, ica_result, sample_selection = EegFun.samples_not(:is_extreme_value_250));
 # 
 # line_noise_comps, line_noise_comps_metrics_df = EegFun.identify_line_noise_components(dat, ica_result);
 # 
@@ -152,7 +148,7 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 # epochs = EegFun.extract_epochs(dat, epoch_cfg, (-0.2, 1.0))  # -200 to 1000 ms
 # 
 # # ICA on epoched data
-# ica_result = EegFun.run_ica(epochs; sample_selection = EegFun.samples_not(:is_extreme_value_200))
+# ica_result = EegFun.run_ica(epochs; sample_selection = EegFun.samples_not(:is_extreme_value_250))
 # 
 # # ICA type plots
 # EegFun.plot_topography(ica_result, component_selection = EegFun.components(1:4));

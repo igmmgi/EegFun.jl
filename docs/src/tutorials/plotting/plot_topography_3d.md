@@ -32,7 +32,7 @@ using GLMakie
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"));
 
 # read and prepare layout file
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"));
+layout = EegFun.read_layout("biosemi72");
 # Note: plot_topography_3d uses the spherical coordinates (inc, azi) from the layout,
 # rather than the 2D projected (x2, y2) coordinates. 
 
@@ -53,7 +53,7 @@ EegFun.plot_topography_3d(dat, sample_selection = x -> x.time .>= 5.973 .&& x.ti
 # Various stylistic combinations (sharing aesthetics with plot_topography)
 EegFun.plot_topography_3d(dat, colorbar_plot = false)
 EegFun.plot_topography_3d(dat, colormap = :inferno)
-EegFun.plot_topography_3d(dat, colormap = :redblue)
+EegFun.plot_topography_3d(dat, colormap = :RdBu)
 EegFun.plot_topography_3d(dat, plot_title = "3D Custom Title", plot_title_fontsize = 30)
 EegFun.plot_topography_3d(dat, label_plot = false, point_plot = false)
 
@@ -95,13 +95,7 @@ erps = EegFun.average_epochs(epochs)
 EegFun.plot_topography_3d(erps[1], sample_selection = x -> x.time .>= 0.4 .&& x.time .<= 0.6, colorrange = (-2, 2))
 EegFun.plot_topography_3d(erps[1], interval_selection = (0.4, 0.6), colorrange = (-2, 2))
 
-EegFun.plot_topography_3d(
-    erps[2],
-    interval_selection = (0.4, 0.6),
-    colorrange = (-2, 2),
-    colorbar_plot = true,
-    colorbar_kwargs = (; position = (1, 2)), # Note: GLMakie LScene placement
-)
+EegFun.plot_topography_3d(erps[2], interval_selection = (0.4, 0.6), colorrange = (-2, 2), colorbar_plot = true, colorbar_position = (1, 2))
 ```
 
 :::

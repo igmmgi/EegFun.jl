@@ -39,7 +39,7 @@ using GLMakie
 dat = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"));
 
 # read and prepare layout file
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"));
+layout = EegFun.read_layout("biosemi72");
 EegFun.polar_to_cartesian_xy!(layout)
 
 # create EegFun data structure (EegFun.ContinuousData)
@@ -74,12 +74,12 @@ EegFun.plot_topography(
 EegFun.plot_topography(dat, colorbar_plot = false, head_radius = 1.25)
 EegFun.plot_topography(dat, gridscale = 250)
 EegFun.plot_topography(dat, colormap = :inferno)
-EegFun.plot_topography(dat, colormap = :redblue)
+EegFun.plot_topography(dat, colormap = :RdBu)
 EegFun.plot_topography(dat, plot_title = "Custom Title", plot_title_fontsize = 30)
 EegFun.plot_topography(dat, sample_selection = x -> x.time .>= 0.4 .&& x.time .<= 0.6)
 EegFun.plot_topography(dat, sample_selection = x -> x.time .>= 0.4 .&& x.time .<= 0.6, method = :spherical_spline)
 EegFun.plot_topography(dat, channel_selection = EegFun.channels([:Fp1, :Fp2, :Cz]))
-EegFun.plot_topography(dat, colorbar_kwargs = (; size = 20, position = (2, 1), vertical = false))
+EegFun.plot_topography(dat, colorbar_position = (2, 1), colorbar_kwargs = (; size = 20, vertical = false))
 
 #################################
 # Epoched DataFrameEeg
@@ -94,7 +94,7 @@ epochs = EegFun.extract_epochs(dat, epoch_cfg, (-2, 4))
 # Separate plots
 EegFun.plot_topography(epochs[1], 1) # Condition 1, Epoch 1
 EegFun.plot_topography(epochs[2], 1) # Condition 2, Epoch 1
-EegFun.plot_topography(epochs, colorrange = (-0.1, 0.1)) # NOTE: Consider adding aspect ratio and global scale controls in the future
+EegFun.plot_topography(epochs, colorrange = (-0.1, 0.1))
 EegFun.plot_topography(epochs, sample_selection = x -> x.time .>= 0.4 .&& x.time .<= 0.6)
 
 
@@ -114,7 +114,8 @@ EegFun.plot_topography(
     interval_selection = (0.4, 0.6),
     colorrange = (-2, 2),
     colorbar_plot = true,
-    colorbar_kwargs = (; position = (2, 1), vertical = false),
+    colorbar_position = (2, 1),
+    colorbar_kwargs = (; vertical = false),
 )
 
 EegFun.plot_topography(erps)

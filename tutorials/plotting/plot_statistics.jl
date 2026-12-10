@@ -14,7 +14,7 @@ using GLMakie
 #######################################################################
 
 input_dir = EegFun.example_path("data/julia/erps")
-file_pattern = "erps_final"
+file_pattern = "erps"
 
 prepared = EegFun.prepare_stats(
     file_pattern,
@@ -144,13 +144,13 @@ EegFun.plot_erp_stats(result, channel_selection = EegFun.channels(:PO7), plot_se
 result_perm = EegFun.permutation_test(prepared, n_permutations = 1000)
 
 #######################################################################
-# 12. PERMUTATION RESULTS — ERPs + significance
+# 13. PERMUTATION RESULTS — ERPs + significance
 #######################################################################
 
 EegFun.plot_erp_stats(result_perm, channel_selection = EegFun.channels(:Cz), plot_significance = true)
 
 #######################################################################
-# 13. PERMUTATION RESULTS — t-values + critical t
+# 14. PERMUTATION RESULTS — t-values + critical t
 #######################################################################
 
 EegFun.plot_erp_stats(result_perm, channel_selection = EegFun.channels(:Cz), plot_erp = false, plot_tvalues = true, plot_critical_t = true)

@@ -4,7 +4,7 @@ Electrode layouts map channel names to scalp coordinates required for topographi
 
 ## Coordinate Representations
 
-Layout CSV files store raw polar coordinates (theta/radius pairs), which EegFun converts on demand into Cartesian coordinates:
+Layout CSV files store raw polar coordinates (`inc` and `azi` angles in degrees), which EegFun converts on demand into Cartesian coordinates:
 
 - 2D Cartesian (`x`, `y`) via `polar_to_cartesian_xy!`: used for scalp topoplots and 2D neighbor graphs.
 - 3D Cartesian (`x`, `y`, `z`) via `polar_to_cartesian_xyz!`: used for spherical spline interpolation and 3D neighbor graphs.
@@ -37,7 +37,7 @@ using GLMakie
 #######################################################################
 
 # Load a layout file (CSV with polar coordinates)
-layout = EegFun.read_layout(EegFun.example_path("layouts/biosemi/biosemi72.csv"))
+layout = EegFun.read_layout("biosemi72")
 layout  # show summary
 
 # Convert polar to Cartesian coordinates for 2D plotting
