@@ -226,16 +226,18 @@ function plot_erp_image(
     end
 
     if plot_layout.type == :topo
-        scale_pos = get(plot_kwargs, :layout_topo_scale_pos, get(plot_layout.metadata, :topo_scale_pos, (0.8, -0.8)))
-        scale_halign = 0.0 <= scale_pos[1] <= 1.0 ? scale_pos[1] : clamp((scale_pos[1] + 1) / 2, 0.0, 1.0)
-        scale_valign = 0.0 <= scale_pos[2] <= 1.0 ? scale_pos[2] : clamp((scale_pos[2] + 1) / 2, 0.0, 1.0)
-        scale_ax = Axis(
-            fig[1, 1],
-            width = Relative(plot_layout.metadata[:topo_plot_width]),
-            height = Relative(plot_layout.metadata[:topo_plot_height]),
-            halign = scale_halign,
-            valign = scale_valign,
-        )
+        plot_w = plot_layout.metadata[:topo_plot_width]
+        plot_h = plot_layout.metadata[:topo_plot_height]
+        scale_pos = get(plot_kwargs, :layout_topo_scale_pos, get(plot_layout.metadata, :topo_scale_pos, (1.0, 0.0)))
+        is_topo_coords = scale_pos[1] < 0.0 || scale_pos[2] < 0.0
+        scale_halign = is_topo_coords ? clamp((scale_pos[1] + 1) / 2, 0.0, 1.0) : clamp(scale_pos[1], 0.0, 1.0)
+        scale_valign = is_topo_coords ? clamp((scale_pos[2] + 1) / 2, 0.0, 1.0) : clamp(scale_pos[2], 0.0, 1.0)
+
+        vp = fig.scene.viewport
+        init_w = max(40.0, Float64(vp[].widths[1]) * plot_w)
+        init_h = max(30.0, Float64(vp[].widths[2]) * plot_h)
+        scale_gl = GridLayout(fig[1, 1]; halign = scale_halign, valign = scale_valign, tellwidth = false, tellheight = false, colgap = 10)
+        scale_ax = Axis(scale_gl[1, 1]; width = init_w, height = init_h)
         push!(axes, scale_ax)
         scale_ax.title = ""
         xlims!(scale_ax, t_limits)
@@ -261,17 +263,18 @@ function plot_erp_image(
         scale_ax.rightspinevisible = true
         _set_origin_lines!(scale_ax; add_xy_origin = get(plot_kwargs, :add_xy_origin, true))
 
-        if colorbar_enabled && !isempty(heatmaps)
-            Colorbar(
-                fig[1, 1],
-                heatmaps[1];
-                label = plot_kwargs[:colorbar_label],
-                halign = scale_pos[1] + 0.015,
-                valign = scale_pos[2],
-                tellheight = false,
-                tellwidth = false,
-                colorbar_kwargs...,
-            )
+        cb = if colorbar_enabled && !isempty(heatmaps)
+            Colorbar(scale_gl[1, 2], heatmaps[1]; label = plot_kwargs[:colorbar_label], width = 14, height = init_h, colorbar_kwargs...)
+        else
+            nothing
+        end
+
+        on(vp) do rect
+            new_w = max(40.0, Float64(rect.widths[1]) * plot_w)
+            new_h = max(30.0, Float64(rect.widths[2]) * plot_h)
+            scale_ax.width[] != new_w && (scale_ax.width[] = new_w)
+            scale_ax.height[] != new_h && (scale_ax.height[] = new_h)
+            !isnothing(cb) && cb.height[] != new_h && (cb.height[] = new_h)
         end
     end
 

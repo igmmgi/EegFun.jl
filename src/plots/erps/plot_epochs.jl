@@ -187,9 +187,10 @@ function plot_epochs(
             if plot_layout.type == :topo && get(plot_layout.metadata, :topo_show_scale, false)
                 plot_w = get(plot_layout.metadata, :topo_plot_width, 0.1)
                 plot_h = get(plot_layout.metadata, :topo_plot_height, 0.1)
-                scale_pos = get(plot_layout.metadata, :topo_scale_pos, (0.8, -0.8))
-                scale_hx = 0.0 <= scale_pos[1] <= 1.0 ? scale_pos[1] : clamp((scale_pos[1] + 1) / 2, 0.0, 1.0)
-                scale_vy = 0.0 <= scale_pos[2] <= 1.0 ? scale_pos[2] : clamp((scale_pos[2] + 1) / 2, 0.0, 1.0)
+                scale_pos = get(plot_layout.metadata, :topo_scale_pos, (1.0, 0.0))
+                is_topo_coords = scale_pos[1] < 0.0 || scale_pos[2] < 0.0
+                scale_hx = is_topo_coords ? clamp((scale_pos[1] + 1) / 2, 0.0, 1.0) : clamp(scale_pos[1], 0.0, 1.0)
+                scale_vy = is_topo_coords ? clamp((scale_pos[2] + 1) / 2, 0.0, 1.0) : clamp(scale_pos[2], 0.0, 1.0)
                 scale_ax = Axis(fig[1, 1], width = Relative(plot_w), height = Relative(plot_h), halign = scale_hx, valign = scale_vy)
                 push!(axes, scale_ax)
                 t_col = dat_subset[1].data[1][!, :time]

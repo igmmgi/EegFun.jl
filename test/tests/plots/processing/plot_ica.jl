@@ -13,6 +13,13 @@ using EegFun
     @testset "plot_ica_component_activation" begin
         result = EegFun.plot_ica_component_activation(dat, ica_res; display_plot = false)
         @test result.fig isa Figure
+
+        res_ov = EegFun.plot_ica_component_activation(dat, ica_res; additional_channels = :Ch1, display_plot = false)
+        @test res_ov.fig isa Figure
+        # Overlay axes are added on top of the component + topo axes
+        base_axes = count(x -> x isa Axis, result.fig.content)
+        ov_axes = count(x -> x isa Axis, res_ov.fig.content)
+        @test ov_axes == base_axes + length(res_ov.axes)
     end
 
     @testset "plot_ica_component_spectrum" begin

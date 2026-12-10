@@ -202,13 +202,21 @@ function plot_topography(ica::InfoIca; component_selection = components(), kwarg
 end
 
 """
-    plot_ica_component_activation(dat::ContinuousData, ica::InfoIca; artifacts = nothing, kwargs...) -> NamedTuple
+    plot_ica_component_activation(dat::ContinuousData, ica::InfoIca; artifacts = nothing, additional_channels = Symbol[], kwargs...) -> NamedTuple
 
 Interactive viewer for ICA component time-course activations and scalp topographies.
+Pass `additional_channels` (a `Symbol` or vector of `Symbol`s, e.g. `:vEOG`) to overlay
+reference channels on each component trace.
 
 $(_generate_kwargs_doc(PLOT_TOPOGRAPHY_KWARGS))
 """
-function plot_ica_component_activation(dat::ContinuousData, ica::InfoIca; artifacts::Union{Nothing,ArtifactComponents} = nothing, kwargs...)
+function plot_ica_component_activation(
+    dat::ContinuousData,
+    ica::InfoIca;
+    artifacts::Union{Nothing,ArtifactComponents} = nothing,
+    additional_channels::Union{Symbol,AbstractVector{Symbol}} = Symbol[],
+    kwargs...,
+)
     _set_window_title(_generate_window_title(dat))
 
     merged_kwargs = Dict{Symbol,Any}(:colorbar_label => "a.u.", pairs(kwargs)...)
@@ -245,6 +253,12 @@ function plot_ica_component_activation(dat::ContinuousData, ica::InfoIca; artifa
     _add_navigation_controls!(fig, state)
     _add_navigation_sliders!(fig, state)
     _add_channel_menu!(fig, state)
+    overlay_chs = additional_channels isa Symbol ? [additional_channels] : collect(Symbol, additional_channels)
+    if !isempty(overlay_chs)
+        avail_cols = Symbol.(names(dat.data))
+        valid_chs = filter(ch -> ch in avail_cols, overlay_chs)
+        !isempty(valid_chs) && _update_channel_overlays!(state, valid_chs)
+    end
     !isnothing(artifacts) && _add_artifact_category_checkboxes!(fig, state, artifacts)
     _setup_keyboard_interactions!(fig, state)
 

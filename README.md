@@ -72,15 +72,13 @@ Pkg.add(url="https://github.com/igmmgi/EegFun.jl")
 ```julia
 using EegFun
 using GLMakie
-# raw data file and channel coordinates
-dat = EegFun.read_raw_data("my_raw_file.bdf");
-layout_file = EegFun.read_layout("my_layout.csv");
-EegFun.polar_to_cartesian_xy!(layout_file)
 
-# Julia EegFun type
-dat = EegFun.create_eegfun_data(dat, layout_file);
+raw = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
+layout = EegFun.read_layout("biosemi72")
+EegFun.polar_to_cartesian_xy!(layout)
 
-EegFun.plot_databrowser(dat);
+dat = EegFun.create_eegfun_data(raw, layout)
+EegFun.plot_databrowser(dat)
 ```
 
 </details>
@@ -95,39 +93,32 @@ EegFun.plot_databrowser(dat);
 ```julia
 using EegFun
 using GLMakie
-# raw data file and channel coordinates
-dat = EegFun.read_raw_data("my_raw_file.bdf");
 
-layout_file = EegFun.read_layout("my_layout.csv");
-EegFun.polar_to_cartesian_xy!(layout_file)
+raw = EegFun.read_raw_data(EegFun.example_path("data/bdf/example1.bdf"))
+layout = EegFun.read_layout("biosemi72")
+EegFun.polar_to_cartesian_xy!(layout)
 
-dat = EegFun.create_eegfun_data(dat, layout_file);
-
-# rereference data and apply 1Hz high-pass filter for ICA
+dat = EegFun.create_eegfun_data(raw, layout)
 EegFun.rereference!(dat, :avg)
-EegFun.highpass_filter!(dat, 1)
+EegFun.highpass_filter!(dat, 1.0)
 
-# calculate EOG channels
 EegFun.channel_difference!(
-    dat,
+    dat;
     channel_selection1 = EegFun.channels([:Fp1, :Fp2]),
     channel_selection2 = EegFun.channels([:IO1, :IO2]),
     channel_out = :vEOG,
-); # vertical EOG = mean(Fp1, Fp2) - mean(IO1, I02)
+)
 EegFun.channel_difference!(
-    dat,
+    dat;
     channel_selection1 = EegFun.channels([:F9]),
     channel_selection2 = EegFun.channels([:F10]),
     channel_out = :hEOG,
-); # horizontal EOG = F9 - F10
+)
 
-# detect some extreme values
-EegFun.is_extreme_value!(dat, 200);
-
-# ICA on continuous data without extreme values
+EegFun.is_extreme_value!(dat, 200)
 ica_result = EegFun.run_ica(dat; sample_selection = EegFun.samples_not(:is_extreme_value_200))
 
-EegFun.plot_ica_component_activation(dat, ica_result)
+EegFun.plot_ica_component_activation(dat, ica_result; additional_channels = :vEOG)
 ```
 
 </details>
@@ -136,47 +127,25 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 
 ### Plot Gallery
 
-| **Epochs (Grid Layout)** | **ERP (Topo Layout)** |
+| **ERP (Topo Layout)** | **ERP Statistics (Cluster Permutation)** |
 | :---: | :---: |
-| ![Epochs Grid Layout](images/readme/epochs_grid_layout.png) | ![ERP Topo Layout](images/readme/erp_topo_layout.png) |
+| ![ERP Topo Layout](images/readme/erp_topo_layout.png) | ![ERP Statistics](images/readme/erp_stats.png) |
+| **Epochs (Grid Layout)** | **ERP Image (Topo Layout)** |
+| ![Epochs Grid Layout](images/readme/epochs_grid_layout.png) | ![ERP Image Topo Layout](images/readme/erp_image_topo_layout.png) |
 | **ICA Component Topographies** | **ICA Component Spectra** |
 | ![ICA Component Topographies](images/readme/ica_components_topography.png) | ![ICA Component Spectra](images/readme/ica_components_spectrum.png) |
-| **ERP Measurement GUI** | **ERP Filter GUI** |
-| ![ERP Measurement GUI](images/readme/erp_measurement_gui.png) | ![ERP Filter GUI](images/readme/erp_filter.png) |
 | **Time-Frequency Analysis** | **Triggers** |
 | ![Time-Frequency Analysis](images/readme/tf.png) | ![Triggers](images/readme/triggers.png) |
-| **Plot GUI** | **Artifact Detection** |
-| ![Plot GUI](images/readme/plot_gui.png) | ![Artifact Detection](images/readme/artifact_detection.png) |
+| **ERP Measurement GUI** | **ERP Filter GUI** |
+| ![ERP Measurement GUI](images/readme/erp_measurement_gui.png) | ![ERP Filter GUI](images/readme/erp_filter.png) |
+| **Artifact Detection** | **Plot GUI** |
+| ![Artifact Detection](images/readme/artifact_detection.png) | ![Plot GUI](images/readme/plot_gui.png) |
 
 <details>
 <summary>More Plot Examples</summary>
 
-<details>
-<summary>Artifact Detection</summary>
+#### MVPA Decoding
 
-![Artifact Detection](images/readme/artifact_detection.png)
-
-</details>
-
-<details>
-<summary>ERP Image (Topo Layout)</summary>
-
-![ERP Image Topo Layout](images/readme/erp_image_topo_layout.png)
-
-</details>
-
-<details>
-<summary>Epoch Plots (Grid Layout)</summary>
-
-![Epochs Grid Layout](images/readme/epochs_grid_layout.png)
-
-</details>
-
-<details>
-<summary>ERP (Topo Layout)</summary>
-
-![ERP Topo Layout](images/readme/erp_topo_layout.png)
-
-</details>
+![MVPA Decoding](images/readme/decoding.png)
 
 </details>

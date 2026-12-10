@@ -28,9 +28,18 @@ using EegFun
         result = EegFun.plot_erp_image(dat; layout = :topo, display_plot = false)
         @test result.fig isa Figure
         @test length(result.axes) >= 3
+        Makie.update_state_before_display!(result.fig)
         scale_ax = result.axes[end]
-        @test 0.0 <= scale_ax.halign[] <= 1.0
-        @test 0.0 <= scale_ax.valign[] <= 1.0
+        cbs = filter(x -> x isa Colorbar, result.fig.content)
+        @test length(cbs) == 1
+        sb = scale_ax.layoutobservables.computedbbox[]
+        cb = cbs[1].layoutobservables.computedbbox[]
+        vp = result.fig.scene.viewport[]
+        @test sb.origin[1] >= 0 && sb.origin[1] + sb.widths[1] <= vp.widths[1]
+        @test sb.origin[2] >= 0 && sb.origin[2] + sb.widths[2] <= vp.widths[2]
+        @test cb.origin[1] > sb.origin[1] + sb.widths[1]
+        @test cb.origin[2] ≈ sb.origin[2] atol = 1.0
+        @test cb.widths[2] ≈ sb.widths[2] atol = 1.0
     end
 
     @testset "boxcar average" begin
