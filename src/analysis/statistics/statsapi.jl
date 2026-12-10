@@ -1,5 +1,7 @@
 # StatsAPI.jl interface implementations for EegFun statistical result types.
 
+import StatsAPI: coef, stderror, nobs, pvalue, confint
+
 ######################################
 ########### User Functions ###########
 ######################################
@@ -10,7 +12,7 @@
 Returns the fixed-effect coefficients (`beta`) for the fitted linear mixed models as a 3D array
 of dimensions `[channels × time × coefficients]`.
 """
-StatsAPI.coef(res::LmmStatsResult) = res.beta
+coef(res::LmmStatsResult) = res.beta
 
 """
     StatsAPI.stderror(res::LmmStatsResult)
@@ -18,14 +20,14 @@ StatsAPI.coef(res::LmmStatsResult) = res.beta
 Returns the standard errors (`se`) for the fitted linear mixed models as a 3D array
 of dimensions `[channels × time × coefficients]`.
 """
-StatsAPI.stderror(res::LmmStatsResult) = res.se
+stderror(res::LmmStatsResult) = res.se
 
 """
     StatsAPI.nobs(res::LmmStatsResult)
 
 Returns the number of observations (epochs) used in the mass-univariate fit.
 """
-StatsAPI.nobs(res::LmmStatsResult) = res.inference.n_obs
+nobs(res::LmmStatsResult) = res.inference.n_obs
 
 """
     StatsAPI.pvalue(res::LmmStatsResult; corrected::Bool = !isnothing(res.p_corrected))
@@ -38,7 +40,7 @@ permutation p-values (method in `res.inference.correction`; `NaN` for untested c
 Otherwise, or with `corrected = false`, returns the uncorrected parametric p-values (`res.p_parametric`,
 evaluated against a t-distribution with Between-Within degrees of freedom).
 """
-function StatsAPI.pvalue(res::LmmStatsResult; corrected::Bool = !isnothing(res.p_corrected))
+function pvalue(res::LmmStatsResult; corrected::Bool = !isnothing(res.p_corrected))
     if corrected
         isnothing(res.p_corrected) &&
             @minimal_error "No permutation-corrected p-values: run fit_mass_lmm with n_permutations > 0, or use corrected = false."
@@ -56,7 +58,7 @@ of `(lower, upper)` bound 3D arrays of dimensions `[channels × time × coeffici
 Uses the per-coefficient Between-Within t-distribution degrees of freedom stored in
 `res.inference.df_parametric` when finite, or the asymptotic Normal quantile otherwise.
 """
-function StatsAPI.confint(res::LmmStatsResult; level::Real = 0.95)
+function confint(res::LmmStatsResult; level::Real = 0.95)
     0 < level < 1 || @minimal_error "Confidence level must be in (0, 1), got $level."
     tail_prob = 1 - (1 - Float64(level)) / 2
     n_ch, n_tp, n_coef = size(res.beta)
@@ -85,7 +87,7 @@ Returns the mean effect (`condition 1 - condition 2`, or `condition 1` for singl
 aligned with `res.stat_matrix.t` (`[electrodes × time]` for ERP stats, `[electrodes × frequencies × time]`
 for time-frequency stats).
 """
-function StatsAPI.coef(res::StatsResult)
+function coef(res::StatsResult)
     n_cond = length(res.data)
     (n_cond == 1 || n_cond == 2) || @minimal_error("Unsupported number of conditions ($n_cond) in StatsResult.")
     df1 = res.data[1].data
@@ -114,7 +116,7 @@ function StatsAPI.coef(res::StatsResult)
     return out
 end
 
-function StatsAPI.coef(res::TFStatsResult)
+function coef(res::TFStatsResult)
     n_cond = length(res.data)
     (n_cond == 1 || n_cond == 2) || @minimal_error("Unsupported number of conditions ($n_cond) in TFStatsResult.")
     n_elec = length(res.electrodes)
@@ -153,7 +155,7 @@ end
 
 Returns the standard error of the mean difference over the analysis interval for ERP stats.
 """
-StatsAPI.stderror(res::StatsResult) =
+stderror(res::StatsResult) =
     res isa TFStatsResult ? @minimal_error("Standard error matrix is not stored on TFStatsResult.") :
     hasfield(typeof(res), :se) ? res.se :
     hasfield(typeof(res), :se_diff) ? res.se_diff : @minimal_error("Standard error not stored for this test type.")
@@ -165,7 +167,7 @@ Returns the p-values for the statistical test if available.
 Note: For cluster-based permutation tests, point-wise p-values are mathematically undefined,
 so this will return `nothing`. You should inspect `res.clusters` or `res.masks` directly.
 """
-function StatsAPI.pvalue(res::StatsResult)
+function pvalue(res::StatsResult)
     if isnothing(res.stat_matrix.p)
         @minimal_warning "Cluster-based permutation tests do not produce true point-wise p-values (FWER is controlled at the cluster level). Use `res.masks` or `res.clusters` to determine significance."
     end
