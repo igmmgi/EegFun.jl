@@ -17,8 +17,8 @@ using OrderedCollections
 
         @test cm isa DataFrame
         @test :row in propertynames(cm)
-        @test size(cm, 1) == 100  # 4 channels
-        @test size(cm, 2) == 101  # 4 channels + row column
+        @test size(cm, 1) == 100
+        @test size(cm, 2) == 101  # 100 channels + row column
 
         for i = 1:100
             channel_name = cm[i, :row]
@@ -42,7 +42,7 @@ using OrderedCollections
         @test jp isa DataFrame
         @test :channel in propertynames(jp)
         @test :jp in propertynames(jp)
-        @test size(jp, 1) == 100  # 4 channels
+        @test size(jp, 1) == 100
 
         # Test jp values are finite (can be negative due to normalization)
         for i = 1:100
@@ -192,11 +192,7 @@ using OrderedCollections
         @test size(cm, 1) == 2
         @test size(cm, 2) == 2  # 1 channel + :row
 
-        # Note: extra_ch needs to be added after the original channels in the data
-        # to be considered an "extra" channel (comes after channel columns in layout)
         dat.data[!, :extra_ch] = randn(nrow(dat.data))
-        # Update layout to include extra_ch as an extra channel
-        # For this test, we'll just verify the function works with include_extra=true
         cm = EegFun.correlation_matrix_dual_selection(
             dat,
             channel_selection1 = EegFun.channels([:Ch1, :Ch2]),
@@ -204,8 +200,19 @@ using OrderedCollections
             include_extra_selection1 = false,
             include_extra_selection2 = false,
         )
-        @test size(cm, 1) == 2  # Ch1 and Ch2
+        @test size(cm, 1) == 2
         @test size(cm, 2) == 2  # Ch3 + :row
+
+        cm_extra = EegFun.correlation_matrix_dual_selection(
+            dat,
+            channel_selection1 = EegFun.channels([:Ch1, :extra_ch]),
+            channel_selection2 = EegFun.channels([:Ch3, :extra_ch]),
+            include_extra_selection1 = true,
+            include_extra_selection2 = true,
+        )
+        @test size(cm_extra, 1) == 2
+        @test :extra_ch in propertynames(cm_extra)
+        @test :extra_ch in cm_extra.row
 
         @test_throws Exception EegFun.correlation_matrix_dual_selection(
             dat,
@@ -262,9 +269,9 @@ using OrderedCollections
         @test !(:z_Ch1 in propertynames(cm2_exclude))
         @test !(:z_Ch2 in propertynames(cm2_exclude))
         EegFun.add_zscore_columns!(cm2_exclude, [:row])
-        @test :z_Ch1 in propertynames(cm2_exclude)  # Ch1 should get z-score (String column)
-        @test :z_Ch2 in propertynames(cm2_exclude)  # Ch2 should get z-score (String column)
-        @test !(:z_row in propertynames(cm2_exclude))  # row should be excluded (Symbol column)
+        @test :z_Ch1 in propertynames(cm2_exclude)
+        @test :z_Ch2 in propertynames(cm2_exclude)
+        @test !(:z_row in propertynames(cm2_exclude))
 
         cm3 = DataFrame(row = [:Ch1, :Ch2], Ch1 = [1.0, 1.0], Ch2 = [1.0, 1.0])
         EegFun.add_zscore_columns!(cm3)

@@ -136,7 +136,8 @@ using Random
         @test EegFun.n_epochs(ep1) == 3  # three [1,2,3] sequences present
         @test ep1.sample_rate == dat.sample_rate
         @test ep1.layout !== dat.layout
-        @test all(abs.(ep1.data[1].time) .<= maximum(abs.(ep1.data[1].time)))
+        @test minimum(ep1.data[1].time) >= win[1] - 1e-9
+        @test maximum(ep1.data[1].time) <= win[2] + 1e-9
         @test 0.0 in ep1.data[1].time
         # condition and condition_name are now in struct, not DataFrame
         @test hasproperty(ep1, :condition)
@@ -256,7 +257,12 @@ using Random
         @test erp.n_epochs == 3
         # Check that averaged channel values at t=0 equal mean of contributing epochs
         zero_rows = findall(erp.data.time .== 0.0)
-        @test !isempty(zero_rows)
+        @test length(zero_rows) == 1
+        z_idx = zero_rows[1]
+        for ch in EegFun.channel_labels(eps)
+            expected_mean = sum(df[z_idx, ch] for df in eps.data) / length(eps.data)
+            @test erp.data[z_idx, ch] ≈ expected_mean
+        end
 
         ec_other = EegFun.EpochCondition(name = "seq123b", trigger_sequences = [[1, 2, 3]], reference_index = 2)
         eps2 = EegFun.extract_epochs(dat, 11, ec_other, win)
@@ -531,7 +537,10 @@ using Random
         # The reference index 999 exists, but when we try to mark a window around it,
         # some samples will be out of bounds. This tests the bounds check in _mark_windows_at_indices!
         # We expect Info log for successful marking (with some samples skipped)
-        @test_logs match_mode = :any EegFun.mark_epoch_intervals!(dat, [ec_oob], [-0.1, 0.1], channel_out = :test_oob)
+        EegFun.mark_epoch_intervals!(dat, [ec_oob], [-0.1, 0.1], channel_out = :test_oob)
+        @test hasproperty(dat.data, :test_oob)
+        @test dat.data.test_oob[999] == true
+        @test dat.data.test_oob[1] == false
 
         # before constraint filtering - sequence exists but constraint fails
         dat2 = EegFun._create_test_continuous_data(n_channels = 2, n = 500, fs = 100)
@@ -742,8 +751,9 @@ using Random
             @test rejection_info.info.n == length(epoch_data.data)
             # n_artifacts now counts total artifacts (all channel/epoch combinations), rejected contains unique rejections
             unique_rejected = length(unique([r.epoch for r in rejection_info.rejected]))
-            @test rejection_info.n_artifacts >= unique_rejected  # n_artifacts should be >= unique epochs (can be more due to multiple channels)
-            @test length(rejection_info.rejected) >= 0
+            @test rejection_info.n_artifacts >= unique_rejected
+            @test unique_rejected >= length(bad_indices)
+            @test unique_rejected <= length(epoch_data.data)
         end
 
         @testset "Error handling" begin

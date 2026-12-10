@@ -12,7 +12,7 @@ Options for [`generate_pipeline_template`](@ref) (`num_steps`, `subsections_per_
 # Fields
 - `num_steps::Int = 5`: Number of numbered preprocessing step sections to scaffold
 - `subsections_per_step::Int = 2`: Number of subsections generated inside each step
-- `include_usage_example::Bool = true`: Append single-file and batch execution usage examples
+- `include_usage_example::Bool = true`: Append a commented usage example at the end of the generated script
 - `include_setup::Bool = true`: Include config validation and directory/logging setup boilerplate
 - `include_summary::Bool = true`: Include final artifact/summary reporting boilerplate
 """
@@ -68,13 +68,12 @@ function _write_pipeline_template(io::IO, function_name::String, options::Pipeli
         function $function_name(config::String; base_dir::Union{String,Nothing} = nothing, log_level::Symbol = :info)
             isnothing(base_dir) && (base_dir = abspath(dirname(abspath(config))))
 
-            global_log = EegFun.setup_global_logging("$function_name.log"; log_level = log_level)
+            EegFun.setup_global_logging("$function_name.log"; log_level = log_level)
 
             output_directory = ""
             raw_data_files = String[]
             processed_files = 0
             failed_files = String[]
-            all_epoch_counts = EegFun.DataFrames.DataFrame[]
         """,
     )
 

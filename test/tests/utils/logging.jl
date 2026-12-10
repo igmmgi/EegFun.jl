@@ -97,13 +97,14 @@ using EegFun
     end
 
     @testset "Error handling" begin
-        EegFun.close_logging()  # Should not throw error
-        EegFun.close_global_logging()  # Should not throw error
+        @test_nowarn EegFun.close_logging()
+        @test_nowarn EegFun.close_global_logging()
 
         log_file = joinpath(test_dir, "multiple_setup.log")
-        EegFun.setup_logging(log_file)
-        EegFun.setup_logging(log_file)  # Should not throw error
-        EegFun.close_logging()
+        @test_nowarn EegFun.setup_logging(log_file)
+        @test_nowarn EegFun.setup_logging(log_file)
+        @test isfile(log_file)
+        @test_nowarn EegFun.close_logging()
     end
 
     @testset "Duration formatting edge cases" begin

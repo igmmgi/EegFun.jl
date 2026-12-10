@@ -257,12 +257,6 @@ end
 _find_batch_files(rx::Regex, dir::String, @nospecialize(participant_selection = participants())) =
     _find_batch_files(rx.pattern, dir, participant_selection)
 
-_find_batch_files(pattern::String, dir::String, ids::Int) = _find_batch_files(pattern, dir, x -> x .== ids)
-
-_find_batch_files(pattern::String, dir::String, ids::Vector{Int}) = _find_batch_files(pattern, dir, x -> [id in ids for id in x])
-
-_find_batch_files(pattern::String, dir::String, ::Nothing) = _find_batch_files(pattern, dir, x -> trues(length(x)))
-
 function _eegfun_jld2_typemap(f, path::AbstractString, params)
     path == "EegFun.LmmStatsResult" && return JLD2.Upgrade(LmmStatsResult)
     path == "EegFun.AnalysisInfo" && return JLD2.Upgrade(AnalysisInfo)
@@ -389,7 +383,7 @@ function _validate_condition_groups(groups::AbstractVector)
             @minimal_warning "Group $group_idx contains duplicate conditions: $duplicates. Only unique conditions will be used."
             @info "  Group $group_idx: $(group) → $(unique_group) (removed duplicates)"
         end
-        if groups isa Vector{Vector{Int}} || groups isa Vector{<:Vector}
+        if groups isa Vector{<:Vector}
             groups[group_idx] = unique_group
         end
         overlap = [c for c in unique_group if c in all_conditions]

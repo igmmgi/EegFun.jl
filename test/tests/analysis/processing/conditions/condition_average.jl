@@ -86,11 +86,10 @@ end
 
         avg = EegFun.condition_average(erps, [[1, 2]])
 
-        for ch in [:Fz, :Cz, :Pz]
-            if hasproperty(erps[1].data, ch) && hasproperty(erps[2].data, ch) && hasproperty(avg[1].data, ch)
-                expected = (erps[1].data[!, ch] .+ erps[2].data[!, ch]) ./ 2
-                @test all(abs.(avg[1].data[!, ch] .- expected) .< 1e-10)
-            end
+        for ch in [:Ch1, :Ch2, :Ch3]
+            @test hasproperty(avg[1].data, ch)
+            expected = (erps[1].data[!, ch] .+ erps[2].data[!, ch]) ./ 2
+            @test all(abs.(avg[1].data[!, ch] .- expected) .< 1e-10)
         end
     end
 

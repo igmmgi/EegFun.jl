@@ -64,8 +64,7 @@ function condition_combine(
                 @minimal_error("Cannot combine EpochData with different channel labels")
         end
         nonempty_conds = EpochData[ed for ed in condition_data if !isempty(ed.data)]
-        length(nonempty_conds) > 1 &&
-            (_have_same_structure(nonempty_conds) || @minimal_error("Cannot combine EpochData with inconsistent structure"))
+        length(nonempty_conds) > 1 && _have_same_structure(nonempty_conds)
 
         total_eps = sum(length(ed.data) for ed in condition_data)
         src_dfs = Vector{DataFrame}(undef, total_eps)

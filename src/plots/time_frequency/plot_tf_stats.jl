@@ -44,7 +44,7 @@ Works with both `TFClusterPermutationResult` (from `permutation_test`) and
   - `:contour` - black contour lines around significant regions
   - `:hide` - hide non-significant regions
   - `:none` - no significance overlay
-- `colormap`: Colormap (default: `:RdBu`)
+- `colormap`: Colormap (default: `nothing`, using the package theme `:coolwarm`)
 - `colorrange`: Color range tuple or `nothing` for auto (auto-symmetric for t-values)
 - `xscale::Symbol`: Time (x) axis scale (`:linear` or `:log10`, default: `:linear`)
 - `yscale::Symbol`: Frequency (y) axis scale (`:linear` or `:log10`, default: `:linear`)

@@ -81,7 +81,7 @@ _default_grand_average_output_dir(input_dir::String, pattern::String) = joinpath
 
 function _create_grand_average(erps::AbstractVector{<:ErpData}, cond_num::Int)
     isempty(erps) && @minimal_error("Cannot create grand average from empty ERP list")
-    _have_same_structure(erps) || @minimal_error("ERPs have inconsistent structure")
+    _have_same_structure(erps)
 
     first_erp = erps[1]
     meta_set = Set{Symbol}(meta_labels(first_erp))
@@ -113,7 +113,7 @@ end
 
 function _create_grand_average(tfs::AbstractVector{<:TimeFreqData}, cond_num::Int)
     isempty(tfs) && @minimal_error("Cannot create grand average from empty TF list")
-    _have_same_structure(tfs) || @minimal_error("TF data for condition $cond_num have inconsistent structure")
+    _have_same_structure(tfs)
 
     ref_tf = tfs[1]
     electrodes = channel_labels(ref_tf)

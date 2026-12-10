@@ -9,7 +9,7 @@
 
 Interactive Electrodermal Activity (EDA) simulator illustrating eccrine sweat gland biophysics
 (Edelberg's poral valve model), the parallel skin conductance network (\$G_{\\text{total}} = \\sum G_i = 1 / R_{\\text{total}}\$),
-conductance (\\mu S) vs. resistance (k\\Omega) non-linearity, and standard event-related
+conductance (μS) vs. resistance (kΩ) non-linearity, and standard event-related
 Skin Conductance Response (ER-SCR) morphology and measures (Latency, Rise Time, Amplitude, and 50% Half-Recovery Time).
 
 ```julia

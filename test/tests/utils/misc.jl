@@ -63,12 +63,13 @@ using EegFun
 
 
     @testset "Data manipulation" begin
-        x = 1:10
-        y = 2 .* x .+ 0.5 .+ randn(10) * 0.1  # Linear trend with noise
-        y_detrended = EegFun.detrend(x, y)
+        x = collect(1.0:10.0)
+        y_linear = 2.0 .* x .+ 0.5
+        y_detrended = EegFun.detrend(x, y_linear)
 
-        @test length(y_detrended) == length(y)
+        @test length(y_detrended) == length(y_linear)
         @test isa(y_detrended, Vector{Float64})
+        @test maximum(abs, y_detrended) < 1e-12
     end
 
     @testset "String parsing" begin

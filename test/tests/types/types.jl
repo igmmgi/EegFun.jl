@@ -127,14 +127,6 @@ using EegFun
         @test epoch_data isa EegFun.EegData
     end
 
-    @testset "Tuple intervals" begin
-        interval = (0.1, 0.5)
-        @test interval[1] == 0.1
-        @test interval[2] == 0.5
-
-        @test_throws MethodError interval[1] = 0.2
-    end
-
     @testset "EpochCondition" begin
         condition = EegFun.EpochCondition(name = "test_condition", trigger_sequences = [[1, 2, 3]])
         @test condition.name == "test_condition"
@@ -172,14 +164,6 @@ using EegFun
         @test cond_int.trigger_sequences isa Vector{Vector{Any}}
         @test isempty(cond_int.trigger_sequences)
         @test_nowarn show(IOBuffer(), cond_int)
-    end
-
-    @testset "Index tuples" begin
-        interval = (10, 50)
-        @test interval[1] == 10
-        @test interval[2] == 50
-
-        @test_throws MethodError interval[1] = 20
     end
 
     @testset "IcaPrms" begin

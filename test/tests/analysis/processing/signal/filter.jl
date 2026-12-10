@@ -239,8 +239,9 @@ using EegFun
         EegFun._filt_fir_zerophase!(dst_1tap, [2.0], [1.0, 2.0, 3.0, 4.0, 5.0])
         @test dst_1tap == [2.0, 4.0, 6.0, 8.0, 10.0]
         dst_short = zeros(3)
-        EegFun._filt_fir_zerophase!(dst_short, [0.25, 0.5, 0.25, 0.0, 0.0][1:5], [4.0, 4.0, 4.0])
-        @test length(dst_short) == 3
+        EegFun._filt_fir_zerophase!(dst_short, [0.25, 0.5, 0.25, 0.0, 0.0], [4.0, 4.0, 4.0])
+        @test all(isfinite, dst_short)
+        @test dst_short ≈ [4.0, 4.0, 4.0]
         fi_fir_char = EegFun.create_lowpass_filter(30.0, 256.0; filter_method = :fir)
         EegFun.print_filter_characteristics(fi_fir_char; filter_func = :filt_zerophase)
         @test_throws Exception EegFun.lowpass_filter(dat_zp, 30.0; filter_func = :invalid_func)

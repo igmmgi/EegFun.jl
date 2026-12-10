@@ -485,11 +485,16 @@ end
 function _display_demo_figure(fig)
     isnothing(fig) && return nothing
     backend = Makie.current_backend()
-    (backend === missing || isnothing(backend) || string(backend) == "CairoMakie") && return nothing
+    if backend === missing || isnothing(backend) || string(backend) == "CairoMakie"
+        _set_window_title("Makie")
+        return nothing
+    end
     try
         display(fig)
     catch e
         @debug "Could not display demo figure" exception = e
+    finally
+        _set_window_title("Makie")
     end
     return nothing
 end

@@ -75,8 +75,7 @@ function jackknife_average(erps::AbstractVector{<:ErpData}; condition_selection 
         length(cond_erps) < 2 && @minimal_error(
             "Need at least 2 participants per condition for jackknife averaging (condition $cond_num has $(length(cond_erps)))"
         )
-        _have_same_structure(cond_erps) ||
-            @minimal_error("ERPs in condition $cond_num have inconsistent structure (sample rate, number of samples, or channel labels)")
+        _have_same_structure(cond_erps)
         append!(jackknife_results, _create_jackknife_averages(cond_erps; pseudovalues = pseudovalues))
     end
 
@@ -147,7 +146,7 @@ function jackknife_average(
                 continue
             end
             erps = ErpData[entry[3] for entry in entries]
-            _have_same_structure(erps) || @minimal_error("ERPs for condition $cond_num have inconsistent structure")
+            _have_same_structure(erps)
             for ((participant_id, file, _), jk_erp) in zip(entries, _create_jackknife_averages(erps; pseudovalues = pseudovalues))
                 push!(get!(() -> ErpData[], jackknife_by_file, (participant_id, file)), jk_erp)
             end

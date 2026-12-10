@@ -59,7 +59,7 @@ using EegFun
     @test all(dat.data[1].diff .== (dat.data[1].Ch1 .- dat.data[1].Ch2))
     @test all(dat.data[2].diff .== (dat.data[2].Ch1 .- dat.data[2].Ch2))
 
-    # ErpData (SingleDataFrameEeg): append
+    # EpochData with custom channel_out
     dat = EegFun._create_test_epoch_data(n = 500)
     EegFun.channel_difference!(
         dat;

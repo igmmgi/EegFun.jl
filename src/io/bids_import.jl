@@ -30,7 +30,7 @@ function list_bids_runs(dataset_dir::AbstractString; datatype::AbstractString = 
 
     sub_dirs =
         sort!(filter(d -> startswith(d, "sub-") && isdir(joinpath(dataset_dir_s, d)), readdir(dataset_dir_s)); by = _natural_sort_key)
-    dt_escaped = _bids_regex_escape(datatype_s)
+    dt_escaped = _regex_escape(datatype_s)
     entity_rx = Regex("^sub-([^_]+)(?:_ses-([^_]+))?_task-([^_]+)(?:_.*?_run-(\\d+)|_run-(\\d+))?(?:_.*)?_$(dt_escaped)\$")
 
     for sub_dir in sub_dirs
@@ -105,8 +105,8 @@ function read_bids(
     !isdir(eeg_dir) && @minimal_error "BIDS directory not found: $eeg_dir"
 
     files = sort!(readdir(eeg_dir); by = _natural_sort_key)
-    dt_escaped = _bids_regex_escape(datatype_s)
-    base_escaped = _bids_regex_escape(base_prefix)
+    dt_escaped = _regex_escape(datatype_s)
+    base_escaped = _regex_escape(base_prefix)
     run_rx =
         run > 0 ? Regex("^$(base_escaped)(?:_.*)?_run-0*$(run)(?:_.*)?_$(dt_escaped)\$") :
         Regex("^$(base_escaped)(?:_(?!run-)[^_]+)*_$(dt_escaped)\$")
@@ -129,7 +129,7 @@ function read_bids(
     layout = nothing
     electrodes_file = joinpath(eeg_dir, "$(sub_prefix)$(ses_prefix)_electrodes.tsv")
     if !isfile(electrodes_file)
-        sub_ses_rx = Regex("^$(_bids_regex_escape("$(sub_prefix)$(ses_prefix)"))(?:_[^_]+)*_electrodes\\.tsv\$")
+        sub_ses_rx = Regex("^$(_regex_escape("$(sub_prefix)$(ses_prefix)"))(?:_[^_]+)*_electrodes\\.tsv\$")
         elec_idx = findfirst(f -> occursin(sub_ses_rx, f), files)
         !isnothing(elec_idx) && (electrodes_file = joinpath(eeg_dir, files[elec_idx]))
     end
@@ -165,8 +165,6 @@ end
 ######################################
 ######### Internal Functions #########
 ######################################
-
-_bids_regex_escape(s::AbstractString) = replace(s, r"([.^$*+?()\[\]{}|\\])" => s"\\\1")
 
 function _bids_parse_coord(v)::Float64
     (ismissing(v) || v === nothing) && return 0.0

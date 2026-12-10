@@ -1,6 +1,7 @@
 # Tests for Global Field Power (GFP) and global dissimilarity plotting.
 
 using Test
+using DataFrames
 using CairoMakie
 using EegFun
 
@@ -58,6 +59,23 @@ using EegFun
 
         res_pct = EegFun.plot_gfp(gfp_df; normalize = true, display_plot = false)
         @test res_pct.axes[1].ylabel[] == "GFP (%)"
+    end
+
+    @testset "pre-computed GFP, custom styling, and error handling" begin
+        gfp_dissim = EegFun.gfp_and_dissimilarity(dat; normalize = true)
+        res_dissim = EegFun.plot_gfp(gfp_dissim; show_dissimilarity = true, display_plot = false)
+        @test res_dissim.fig isa Figure
+        @test length(res_dissim.axes) == 2
+
+        gfp_vec = EegFun.gfp.([dat, dat2]; normalize = true)
+        res_vec = EegFun.plot_gfp(gfp_vec; display_plot = false)
+        @test res_vec.fig isa Figure
+
+        res_styled = EegFun.plot_gfp(dat; display_plot = false, color = :blue, linewidth = 3, xlim = (-0.1, 0.5), plot_title = "Test GFP")
+        @test res_styled.fig isa Figure
+        @test res_styled.axes[1].title[] == "Test GFP"
+
+        @test_throws Exception EegFun.plot_gfp(DataFrame(x = [1, 2, 3]); display_plot = false)
     end
 
 end

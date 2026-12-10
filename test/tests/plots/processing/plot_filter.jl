@@ -16,6 +16,13 @@ using EegFun
         @test EegFun.plot_filter_response(fi_fir; filter_func = :filtfilt, display_plot = false).fig isa Figure
         @test EegFun.plot_filter_response(fi_fir; filter_func = :filt_zerophase, display_plot = false).fig isa Figure
         @test EegFun.plot_filter_response(fi_fir; filter_func = :filt, display_plot = false).fig isa Figure
+
+        for xs in (:log, :log10)
+            res_log = EegFun.plot_filter_response(fi_fir; xscale = xs, display_plot = false)
+            line_plot = first(filter(p -> p isa Makie.Lines, res_log.axes[1].scene.plots))
+            xs_plotted = [pt[1] for pt in line_plot[1][]]
+            @test all(>(0.0), xs_plotted)
+        end
     end
 
     @testset "plot_erp_filter_gui" begin

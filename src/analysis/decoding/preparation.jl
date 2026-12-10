@@ -1,4 +1,4 @@
-# Trial balancing, temporal resampling, and pseudotrial preparation for MVPA decoding.
+# Multi-participant condition grouping and dataset preparation for MVPA decoding.
 
 ######################################
 ########### User Functions ###########
@@ -53,14 +53,11 @@ function prepare_decoding(
         @minimal_error("Duplicate participant IDs found within a condition. Each participant must appear once per selected condition.")
     end
 
-    for (c, cond_eps) in enumerate(selected_conditions)
-        _have_same_structure(cond_eps) || @minimal_error("Condition $(selected_cond_nums[c]): Epochs have inconsistent structure")
+    for cond_eps in selected_conditions
+        _have_same_structure(cond_eps)
     end
     for c = 2:length(selected_conditions)
-        _have_same_structure(selected_conditions[1][1], selected_conditions[c][1]) || @minimal_error(
-            "Condition $(selected_cond_nums[1]) vs $(selected_cond_nums[c]): " *
-            "Epochs have inconsistent structure (different channels, sample rates, or time vectors)"
-        )
+        _have_same_structure(selected_conditions[1][1], selected_conditions[c][1])
     end
 
     selected_conditions = [

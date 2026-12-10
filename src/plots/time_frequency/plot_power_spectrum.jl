@@ -76,7 +76,7 @@ Plot power spectrum for specified channels from EEG data with interactive contro
 - `overlap::Real`: Overlap between windows for Welch's method (default: 0.5)
 - `max_freq::Real`: Maximum frequency to display in Hz (default: 200.0)
 - `xscale::Symbol`: Initial scale for x-axis, one of :linear or :log10 (default: :linear)
-- `yscale::Symbol`: Initial scale for y-axis, one of :linear or :log10 (default: :linear)
+- `yscale::Symbol`: Initial scale for y-axis, one of :linear or :log10 (default: :log10)
 - `unit::Symbol`: Power unit, one of :linear (μV²/Hz) or :dB (decibels) (default: :linear)
 - `window_function::Function`: Window function to use for spectral estimation (default: DSP.hanning)
 - `show_freq_bands::Bool`: Whether to show frequency band indicators (default: true)
@@ -198,9 +198,9 @@ Plot power spectrum of ICA component(s) with interactive controls for axis scali
 - `sample_selection::Function`: Function that returns boolean vector for sample filtering (default: samples() - all samples)
 - `window_size::Int`: Size of the FFT window for spectral estimation (default: 1024).
 - `overlap::Real`: Overlap between windows for Welch's method (default: 0.5).
-- `max_freq::Real`: Maximum frequency to display in Hz (default: 100.0).
+- `max_freq::Real`: Maximum frequency to display in Hz (default: 200.0).
 - `xscale::Symbol`: Initial scale for x-axis, one of :linear or :log10 (default: :linear).
-- `yscale::Symbol`: Initial scale for y-axis, one of :linear or :log10 (default: :linear).
+- `yscale::Symbol`: Initial scale for y-axis, one of :linear or :log10 (default: :log10).
 - `unit::Symbol`: Power unit, one of :linear (μV²/Hz) or :dB (decibels) (default: :linear).
 - `window_function::Function`: Window function to use for spectral estimation (default: DSP.hanning).
 - `show_freq_bands::Bool`: Whether to show frequency band indicators (default: true).

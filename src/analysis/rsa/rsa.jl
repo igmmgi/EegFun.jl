@@ -82,11 +82,6 @@ function rsa(
     n_conditions = length(condition_names)
     n_timepoints = length(times)
 
-    if any(==(0), n_trials_per_condition)
-        empty_conditions = condition_names[n_trials_per_condition .== 0]
-        @minimal_error("One or more conditions have zero trials: $(join(empty_conditions, ", "))")
-    end
-
     if average_trials
         rdms = _compute_rdms_from_data(data_arrays, n_timepoints, n_conditions, selected_channels, dissimilarity_measure)
     else
@@ -109,11 +104,6 @@ function rsa(
                 for j = (i+1):n_conditions
                     cd_j = data_arrays[j]
                     n_tj = size(cd_j, 3)
-                    if n_ti == 0 || n_tj == 0
-                        rdms[t, i, j] = NaN
-                        rdms[t, j, i] = NaN
-                        continue
-                    end
                     pair_sum = 0.0
                     for ti = 1:n_ti
                         @inbounds @simd for ch = 1:n_ch
@@ -662,8 +652,7 @@ function _prepare_and_validate_rsa(epochs::AbstractVector{<:EpochData}, channel_
     isempty(epochs) && @minimal_error("Cannot perform RSA with empty epochs vector")
     length(epochs) < 2 && @minimal_error("Need at least 2 conditions for RSA, got $(length(epochs))")
     any(ep -> n_epochs(ep) == 0, epochs) && @minimal_error("Cannot perform RSA on condition with 0 epochs")
-    _have_same_structure(epochs) ||
-        @minimal_error("Conditions have inconsistent structure (sample rate, samples, channels, or time vectors)")
+    _have_same_structure(epochs)
 
     first_ep = epochs[1]
     selected_channels = get_selected_channels(first_ep, channel_selection; include_meta = false, include_extra = false)

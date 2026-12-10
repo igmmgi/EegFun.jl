@@ -48,8 +48,7 @@ function decode_libsvm(
     n_folds < 2 && @minimal_error("Need at least 2 folds for cross-validation, got $n_folds")
     cost <= 0 && @minimal_error("SVM cost parameter must be positive, got $cost")
     any(ep -> n_epochs(ep) == 0, epochs) && @minimal_error("Cannot decode condition with 0 epochs")
-    _have_same_structure(epochs) ||
-        @minimal_error("Conditions have inconsistent structure (sample rate, samples, channels, times, or frequencies)")
+    _have_same_structure(epochs)
 
     first_ep = epochs[1]
     selected_channels = get_selected_channels(first_ep, channel_selection; include_meta = false, include_extra = false)
@@ -606,7 +605,7 @@ function _decode_core(
     completed = show_progress ? Threads.Atomic{Int}(0) : nothing
     if show_progress
         progress = Progress(total_steps, desc = progress_desc, showspeed = true)
-        EegFun._track_progress_async(progress, completed::Threads.Atomic{Int}, total_steps)
+        _track_progress_async(progress, completed::Threads.Atomic{Int}, total_steps)
     end
 
     should_stop = Threads.Atomic{Bool}(false)

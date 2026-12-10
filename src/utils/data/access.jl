@@ -399,21 +399,19 @@ _structure_label(dat::EegData) = hasfield(typeof(dat), :condition) ? "$(dat.file
 function _have_same_structure(dat1::EegData, dat2::EegData)::Bool
     desc1 = _structure_label(dat1)
     desc2 = _structure_label(dat2)
-    sample_rate(dat1) != sample_rate(dat2) && (@minimal_error("Sample rates do not match: $desc1 vs. $desc2"); return false)
-    n_samples(dat1) != n_samples(dat2) && (@minimal_error("Number of samples do not match: $desc1 vs. $desc2"); return false)
-    channel_labels(dat1) != channel_labels(dat2) && (@minimal_error("Channel labels do not match: $desc1 vs. $desc2"); return false)
+    sample_rate(dat1) != sample_rate(dat2) && @minimal_error("Sample rates do not match: $desc1 vs. $desc2")
+    n_samples(dat1) != n_samples(dat2) && @minimal_error("Number of samples do not match: $desc1 vs. $desc2")
+    channel_labels(dat1) != channel_labels(dat2) && @minimal_error("Channel labels do not match: $desc1 vs. $desc2")
     time1 = time_vector(dat1)
     time2 = time_vector(dat2)
     if (isempty(time1) != isempty(time2)) || (!isempty(time1) && (length(time1) != length(time2) || !isapprox(time1, time2)))
         @minimal_error("Time vectors do not match: $desc1 vs. $desc2")
-        return false
     end
     if dat1 isa Union{TimeFreqData,TimeFreqEpochData,SpectrumData} && dat2 isa Union{TimeFreqData,TimeFreqEpochData,SpectrumData}
         freq1 = frequency_vector(dat1)
         freq2 = frequency_vector(dat2)
         if (isempty(freq1) != isempty(freq2)) || (!isempty(freq1) && (length(freq1) != length(freq2) || !isapprox(freq1, freq2)))
             @minimal_error("Frequency vectors do not match: $desc1 vs. $desc2")
-            return false
         end
     end
     return true
@@ -423,7 +421,7 @@ function _have_same_structure(dats::AbstractVector{<:EegData})::Bool
     length(dats) <= 1 && return true
     template = first(dats)
     for i = 2:length(dats)
-        !_have_same_structure(template, dats[i]) && return false
+        _have_same_structure(template, dats[i])
     end
     return true
 end

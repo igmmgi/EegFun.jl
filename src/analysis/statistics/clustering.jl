@@ -41,7 +41,7 @@ function _build_connectivity_matrix(electrodes::Vector{Symbol}, layout::Layout, 
     end
 end
 
-# === SPATIAL NEIGHBOR PRE-FILTERING (2D & 3D) ===
+# Spatial neighbor pre-filtering (2D & 3D)
 function _prefilter_mask_by_neighbors!(mask::BitArray{N}, spatial_connectivity::SparseMatrixCSC{Bool}, min_num_neighbors::Int) where {N}
     min_num_neighbors <= 0 && return nothing
 
@@ -81,7 +81,7 @@ function _prefilter_mask_by_neighbors(mask::BitArray{N}, spatial_connectivity::S
     return filtered_mask
 end
 
-# === OBSERVED CLUSTER FINDING & N-D BFS ===
+# Observed cluster finding & N-D BFS
 @inline _step_dim(ci::CartesianIndex{N}, d::Int, val::Int) where {N} = CartesianIndex(Base.setindex(ci.I, val, d))
 
 @inline _cluster_axis_flags(::Val{2}, cluster_type::Symbol) =
@@ -270,7 +270,7 @@ function _find_clusters_tf(
     return pos, neg
 end
 
-# === CLUSTER STATISTICS (MAXSUM) ===
+# Cluster statistics (maxsum)
 @inline _cluster_points(c::Cluster) = c.members
 @inline _cluster_points(c::TFCluster) = c.pixels
 
@@ -309,7 +309,7 @@ function _compute_cluster_statistics(
     return return_clusters ? (updated_clusters, cluster_stats) : cluster_stats
 end
 
-# === PERMUTATION CLUSTER STATISTIC (N-D) ===
+# Permutation cluster statistic (N-D)
 @inline function _enqueue_nd!(
     ci::CartesianIndex{N},
     cid::Int,
@@ -420,7 +420,7 @@ _max_cluster_stat(
 ) where {N} =
     _max_cluster_stat(mask, t_matrix, spatial_connectivity, cluster_type, labels_buf, reinterpret(CartesianIndex{N}, queue_buf); kwargs...)
 
-# === THRESHOLD-FREE CLUSTER ENHANCEMENT (TFCE) ===
+# Threshold-free cluster enhancement (TFCE)
 function _accumulate_tfce_polarity!(
     tfce_map::Matrix{Float64},
     t_map::AbstractMatrix{<:AbstractFloat},
@@ -558,15 +558,13 @@ function _compute_tfce!(
 end
 
 """
-    _compute_tfce(t_map, electrodes, time_points, spatial_connectivity, cluster_type; E = 0.5, H = 2.0, dh = 0.1)
+    _compute_tfce(t_map, spatial_connectivity, cluster_type; E = 0.5, H = 2.0, dh = 0.1)
 
 Compute the Threshold-Free Cluster Enhancement (TFCE) map for a 2D statistic matrix (`electrodes × time`).
 Non-finite entries (`NaN`, `Inf`) are ignored and receive a TFCE score of `0.0`.
 """
 function _compute_tfce(
     t_map::AbstractMatrix{<:AbstractFloat},
-    electrodes::Vector{Symbol},
-    time_points::Vector{Float64},
     spatial_connectivity::SparseMatrixCSC{Bool},
     cluster_type::Symbol;
     E::Real = 0.5,

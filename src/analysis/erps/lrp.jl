@@ -25,7 +25,7 @@ Calculate the lateralized readiness potential (LRP) from ERP data using the doub
 """
 function lrp(erp_left::ErpData, erp_right::ErpData; channel_selection = channels())::ErpData
     @info "Calculating lateralized readiness potential (LRP)"
-    _have_same_structure(erp_left, erp_right) || @minimal_error("Left and right ERPs have inconsistent structure")
+    _have_same_structure(erp_left, erp_right)
 
     pairs = _get_channel_pairs_from_selection(erp_left, erp_right, channel_selection)
     isempty(pairs) && @minimal_error(

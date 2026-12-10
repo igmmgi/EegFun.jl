@@ -78,19 +78,19 @@ using EegFun
         @test contains(output, "julia_version")
         @test contains(output, "EegFun_version")
 
-        test_file = "test_config.toml"
-        EegFun.print_config(config, test_file)
-        @test isfile(test_file)
+        mktempdir() do tmpdir
+            test_file = joinpath(tmpdir, "test_config.toml")
+            EegFun.print_config(config, test_file)
+            @test isfile(test_file)
 
-        file_content = read(test_file, String)
-        @test contains(file_content, "test")
-        @test contains(file_content, "value = 1")
-        @test contains(file_content, "array = [1, 2, 3]")
-        @test contains(file_content, "nested")
-        @test contains(file_content, "key = \"value\"")
-        @test contains(file_content, "metadata")
-
-        rm(test_file)
+            file_content = read(test_file, String)
+            @test contains(file_content, "test")
+            @test contains(file_content, "value = 1")
+            @test contains(file_content, "array = [1, 2, 3]")
+            @test contains(file_content, "nested")
+            @test contains(file_content, "key = \"value\"")
+            @test contains(file_content, "metadata")
+        end
 
         empty_config = Dict{String,Any}()
         io = IOBuffer()

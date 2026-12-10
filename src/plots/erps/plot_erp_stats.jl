@@ -99,12 +99,14 @@ function plot_erp_stats(
         "Permutation Test ($(result.test_info.cluster_info.threshold_method))"
     end
 
-    plot_kwargs[:ylabel] = if plot_tvalues && (plot_erp || plot_difference)
-        "Amplitude (μV) / t-statistic"
-    elseif plot_tvalues
-        "t-statistic"
-    else
-        "Amplitude (μV)"
+    if !haskey(kwargs, :ylabel)
+        plot_kwargs[:ylabel] = if plot_tvalues && (plot_erp || plot_difference)
+            "Amplitude (μV) / t-statistic"
+        elseif plot_tvalues
+            "t-statistic"
+        else
+            "Amplitude (μV)"
+        end
     end
 
     if layout == :single && isnothing(plot_kwargs[:plot_title])
@@ -160,12 +162,6 @@ function plot_erp_stats(
         _apply_axis_properties!(ax; plot_kwargs...)
     end
     _apply_layout_axis_properties!(axes, plot_layout; plot_kwargs...)
-
-    if plot_layout.type in (:grid, :topo) && plot_kwargs[:show_title]
-        for (ax, channel) in zip(axes, layout_channels)
-            ax.title = string(channel)
-        end
-    end
 
     length(axes) > 1 && linkaxes!(axes...)
 

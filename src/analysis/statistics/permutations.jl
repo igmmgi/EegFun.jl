@@ -628,9 +628,6 @@ _run_permutations_tf(
     cluster_type::Symbol,
     tail::Symbol,
     min_num_neighbors::Int,
-    ::Vector{Symbol},
-    ::Vector{Float64},
-    ::Vector{Float64},
     show_progress::Bool = true;
     permutation_t_matrices::Union{Nothing,Array{Float64,4}} = nothing,
 ) = _run_permutations_nd(

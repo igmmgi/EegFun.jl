@@ -173,8 +173,8 @@ const PARAMETERS = Dict{String,ConfigParameter}(
     ),
     "preprocess.eog.hEOG_channels" =>
         _channel_groups_param("Channels used in the calculation of horizontal eye movements (hEOG).", [["F9"], ["F10"], ["hEOG"]]),
-    "preprocess.eog.vEOG_criterion" => _number_param("Distance criterion for vertical EOG channel definition.", 50, 0),
-    "preprocess.eog.hEOG_criterion" => _number_param("Distance criterion for horizontal EOG channel definition.", 30, 0),
+    "preprocess.eog.vEOG_criterion" => _number_param("Amplitude threshold (μV) for vertical EOG artifact detection.", 50, 0),
+    "preprocess.eog.hEOG_criterion" => _number_param("Amplitude threshold (μV) for horizontal EOG artifact detection.", 30, 0),
     "preprocess.eeg.extreme_value_abs_criterion" => _number_param("Value (μV) for defining data section as an extreme value.", 500),
     "preprocess.eeg.artifact_value_abs_criterion" =>
         _number_param("Value (μV) for defining data section (or epoch) as an artifact value.", 100),
@@ -264,7 +264,7 @@ function _convert_param_value(::ConfigParameter{T}, value, new_path::String) whe
         end
     elseif T == Symbol && value isa AbstractString
         return Symbol(value)
-    elseif (T <: Vector || T == Vector{Real}) && value isa Vector
+    elseif T <: Vector && value isa Vector
         try
             inner_type = T == Vector{Real} ? Float64 : eltype(T)
             return inner_type.(value)

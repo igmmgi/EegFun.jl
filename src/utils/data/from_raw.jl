@@ -441,8 +441,9 @@ function _create_eegfun_dataframe(dat::BrainVisionDataFormat.BrainVisionData)::D
     n_samples, n_ch = size(dat.data)
     inv_sr = 1.0 / dat.header.Fs
     time = Float64[(i - 1) * inv_sr for i = 1:n_samples]
+    length(dat.header.label) >= n_ch ||
+        @minimal_error "Number of channel labels ($(length(dat.header.label))) is less than number of channels ($n_ch)"
     ch_labels = Symbol.(dat.header.label[1:n_ch])
-    length(ch_labels) == n_ch || @minimal_error "Number of channel labels ($(length(ch_labels))) does not match number of channels ($n_ch)"
     hdr_units = dat.header.unit
     scales = Float64[i <= length(hdr_units) ? _unit_to_microvolt_scale(hdr_units[i]) : 1.0 for i = 1:n_ch]
 

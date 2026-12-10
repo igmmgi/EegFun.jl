@@ -87,7 +87,7 @@ function tf_baseline!(tf_data::TimeFreqEpochData, baseline_interval::Interval = 
         for ep_idx in ep_range
             df = tf_data.data_power[ep_idx]
             if regular_ref && nrow(df) == n_grid && df.time[1] == times_vec[1] && df.time[end] == times_vec[end]
-                for col in _ensure_f64_channel_cols!(df, ch_labels)
+                for col in _ensure_f64_cols!(df, ch_labels)
                     _tf_baseline_grid!(reshape(col, n_freqs, n_times), base_range, eff_method, bm_buf, cnt_buf, work_buf)
                 end
             else
@@ -207,22 +207,6 @@ function _validate_and_resolve_tf_baseline_times(times::Vector{Float64}, baselin
     return minmax(i1, i2)
 end
 
-function _ensure_f64_channel_cols!(df::DataFrame, ch_labels::Vector{Symbol})::Vector{Vector{Float64}}
-    n_ch = length(ch_labels)
-    cols = Vector{Vector{Float64}}(undef, n_ch)
-    for (ci, ch) in enumerate(ch_labels)
-        col = df[!, ch]
-        if col isa Vector{Float64}
-            cols[ci] = col
-        else
-            col_f64 = Float64.(col)
-            df[!, ch] = col_f64
-            cols[ci] = col_f64
-        end
-    end
-    return cols
-end
-
 function _tf_baseline_df!(
     df::DataFrame,
     ch_labels::Vector{Symbol},
@@ -237,7 +221,7 @@ function _tf_baseline_df!(
     b1, b2 = _validate_and_resolve_tf_baseline_times(times, baseline_interval)
     base_range = b1:b2
     is_regular = (nrow(df) == n_freqs * n_times) && (n_freqs > 0 && n_times > 0) && (df.time[1] == df.time[min(n_freqs, end)])
-    cols = _ensure_f64_channel_cols!(df, ch_labels)
+    cols = _ensure_f64_cols!(df, ch_labels)
 
     if is_regular
         if parallel_channels && n_channels > 1

@@ -9,14 +9,60 @@ using EegFun
     layout_path = joinpath(pkgdir(EegFun), "resources", "layouts", "biosemi", "biosemi64.csv")
     test_layout = EegFun.read_layout(layout_path)
 
-    @testset "Layout Reading" begin
-        @test nrow(test_layout.data) == 64  # Should have 64 channels
-        @test all(col -> col in propertynames(test_layout.data), [:label, :inc, :azi])  # Should have required columns
-        @test all(test_layout.data.label .!== missing)  # No missing labels
-        @test all(test_layout.data.inc .!== missing)    # No missing inclinations
-        @test all(test_layout.data.azi .!== missing)    # No missing azimuths
+    @testset "read_layout" begin
+        @test nrow(test_layout.data) == 64
+        @test all(col -> col in propertynames(test_layout.data), [:label, :inc, :azi])
+        @test all(test_layout.data.label .!== missing)
+        @test all(test_layout.data.inc .!== missing)
+        @test all(test_layout.data.azi .!== missing)
+
+        # Bare name (with and without .csv) and relative bundled subpath
+        @test EegFun.read_layout("biosemi64.csv").data == test_layout.data
+        @test EegFun.read_layout("biosemi64").data == test_layout.data
+        @test EegFun.read_layout("biosemi/biosemi64").data == test_layout.data
+        @test EegFun.read_layout("biosemi/biosemi64.csv").data == test_layout.data
+
+        # Ambiguous bundled filename warns and disambiguated subpath succeeds cleanly
+        ambig = @test_logs (:warn, r"Multiple bundled layouts match") match_mode = :any EegFun.read_layout("CACS-64_REF.csv")
+        @test nrow(ambig.data) > 0
+        cacs_paths = EegFun.list_layouts("CACS-64_REF.csv")
+        @test length(cacs_paths) > 1
+        disambig = @test_logs (:info, r"Reading layout") EegFun.read_layout(cacs_paths[1])
+        @test disambig.data == ambig.data
 
         @test_throws Exception EegFun.read_layout("nonexistent_file.csv")
+        @test_throws Exception EegFun.read_layout("")
+    end
+
+    @testset "list_layouts and standard 10-20/10-10/10-05 templates" begin
+        all_lays = EegFun.list_layouts()
+        @test !isempty(all_lays)
+        @test all(p -> endswith(p, ".csv") && !occursin('\\', p), all_lays)
+        @test issorted(all_lays)
+
+        std_lays = EegFun.list_layouts("standard")
+        @test "standard/standard_1020.csv" in std_lays
+        @test "standard/standard_1010.csv" in std_lays
+        @test "standard/standard_1005.csv" in std_lays
+
+        l20 = EegFun.read_layout("standard_1020")
+        l10 = EegFun.read_layout("standard_1010")
+        l05 = EegFun.read_layout("standard_1005")
+        @test nrow(l20.data) == 21
+        @test nrow(l10.data) == 76
+        @test nrow(l05.data) == 304
+        @test issubset(Set(l20.data.label), Set(l10.data.label))
+        @test issubset(Set(l10.data.label), Set(l05.data.label))
+
+        EegFun.polar_to_cartesian_xy!(l20)
+        EegFun.polar_to_cartesian_xyz!(l20)
+        @test all(isfinite, l20.data.x2) && all(isfinite, l20.data.z3)
+        cz = findfirst(==(:Cz), l20.data.label)
+        fp1 = findfirst(==(:Fp1), l20.data.label)
+        fp2 = findfirst(==(:Fp2), l20.data.label)
+        @test l20.data.x2[cz] ≈ 0.0 && l20.data.y2[cz] ≈ 0.0
+        @test l20.data.x2[fp1] ≈ -l20.data.x2[fp2]
+        @test l20.data.y2[fp1] ≈ l20.data.y2[fp2]
     end
 
     @testset "Polar to Cartesian Conversion" begin
@@ -25,81 +71,37 @@ using EegFun
 
         @test all(col -> col in propertynames(layout_2d.data), [:x2, :y2])
         @test nrow(layout_2d.data) == 64
+        @test all(isfinite, layout_2d.data.x2) && all(isfinite, layout_2d.data.y2)
 
-        # Test specific coordinate calculations for known positions
-        # With preserve_radial_distance=true (default)
+        # Known positions with preserve_radial_distance=true (default)
         # Fp1 (inc=-92, azi=-72)
         fp1_idx = findfirst(test_layout.data.label .== :Fp1)
-        @test isapprox(layout_2d.data[fp1_idx, :x2], -0.316, atol = 0.01)  # Fp1 x
-        @test isapprox(layout_2d.data[fp1_idx, :y2], 0.972, atol = 0.01)   # Fp1 y
+        @test isapprox(layout_2d.data[fp1_idx, :x2], -0.316, atol = 0.01)
+        @test isapprox(layout_2d.data[fp1_idx, :y2], 0.972, atol = 0.01)
 
-        # Cz (inc=0, azi=0) - at vertex, preserves radial distance means stays at origin
+        # Cz (inc=0, azi=0) stays at origin
         cz_idx = findfirst(test_layout.data.label .== :Cz)
-        @test isapprox(layout_2d.data[cz_idx, :x2], 0.0, atol = 0.01)     # Cz x
-        @test isapprox(layout_2d.data[cz_idx, :y2], 0.0, atol = 0.01)   # Cz y
+        @test isapprox(layout_2d.data[cz_idx, :x2], 0.0, atol = 0.01)
+        @test isapprox(layout_2d.data[cz_idx, :y2], 0.0, atol = 0.01)
 
         layout_3d = copy(test_layout)
         EegFun.polar_to_cartesian_xyz!(layout_3d)
 
         @test all(col -> col in propertynames(layout_3d.data), [:x3, :y3, :z3])
         @test nrow(layout_3d.data) == 64
+        @test all(isfinite, layout_3d.data.x3) && all(isfinite, layout_3d.data.y3) && all(isfinite, layout_3d.data.z3)
 
-        # Test specific coordinate calculations for known positions
-        # Fp1 (inc=-92, azi=-72) - normalized coordinates
-        @test isapprox(layout_3d.data[fp1_idx, :x3], -0.309, atol = 0.01)  # Fp1 x
-        @test isapprox(layout_3d.data[fp1_idx, :y3], 0.951, atol = 0.01)   # Fp1 y
-        @test isapprox(layout_3d.data[fp1_idx, :z3], -0.324, atol = 0.01)  # Fp1 z
+        # Fp1 (inc=-92, azi=-72) - normalized 3D coordinates
+        @test isapprox(layout_3d.data[fp1_idx, :x3], -0.309, atol = 0.01)
+        @test isapprox(layout_3d.data[fp1_idx, :y3], 0.951, atol = 0.01)
+        @test isapprox(layout_3d.data[fp1_idx, :z3], -0.324, atol = 0.01)
 
-        # Cz (inc=0, azi=0) - normalized coordinates
-        @test isapprox(layout_3d.data[cz_idx, :x3], 0.0, atol = 0.01)     # Cz x
-        @test isapprox(layout_3d.data[cz_idx, :y3], 0.0, atol = 0.01)     # Cz y
-        @test isapprox(layout_3d.data[cz_idx, :z3], 0.712, atol = 0.01)   # Cz z
-    end
+        # Cz (inc=0, azi=0) - normalized 3D coordinates
+        @test isapprox(layout_3d.data[cz_idx, :x3], 0.0, atol = 0.01)
+        @test isapprox(layout_3d.data[cz_idx, :y3], 0.0, atol = 0.01)
+        @test isapprox(layout_3d.data[cz_idx, :z3], 0.712, atol = 0.01)
 
-    @testset "Distance Calculations" begin
-        @test isapprox(EegFun._distance_xy(0, 0, 3, 4), 5.0)
-        @test isapprox(EegFun._squared_distance_xy(0, 0, 3, 4), 25.0)
-
-        @test isapprox(EegFun._distance_xyz(0, 0, 0, 1, 2, 2), 3.0)
-        @test isapprox(EegFun._squared_distance_xyz(0, 0, 0, 1, 2, 2), 9.0)
-
-        @test isapprox(EegFun._distance_xy(-1, -1, 1, 1), 2.8284271247461903)
-        @test isapprox(EegFun._distance_xyz(-1, -1, -1, 1, 1, 1), 3.4641016151377544)
-
-        @test isapprox(EegFun._distance_xy(1, 1, 1, 1), 0.0)
-        @test isapprox(EegFun._distance_xyz(1, 1, 1, 1, 1, 1), 0.0)
-    end
-
-    @testset "Electrode Neighbors" begin
-        layout_xy = copy(test_layout)
-        EegFun.polar_to_cartesian_xy!(layout_xy)
-        EegFun.get_neighbors_xy!(layout_xy, 50.0)
-
-        @test !isnothing(layout_xy.neighbors)
-        @test haskey(layout_xy.neighbors, :Fp1)
-        @test haskey(layout_xy.neighbors, :Cz)
-
-        @test :AF7 in layout_xy.neighbors[:Fp1].channels
-        @test :AF3 in layout_xy.neighbors[:Fp1].channels
-
-        @test length(layout_xy.neighbors[:Fp1].weights) == length(layout_xy.neighbors[:Fp1].channels)
-        @test isapprox(sum(layout_xy.neighbors[:Fp1].weights), 1.0, atol = 1e-10)
-
-        layout_xyz = copy(test_layout)
-        EegFun.polar_to_cartesian_xyz!(layout_xyz)
-        EegFun.get_neighbors_xyz!(layout_xyz, 50.0)
-
-        @test !isnothing(layout_xyz.neighbors)
-        @test haskey(layout_xyz.neighbors, :Fp1)
-        @test haskey(layout_xyz.neighbors, :Cz)
-
-        @test length(layout_xyz.neighbors[:Fp1].weights) == length(layout_xyz.neighbors[:Fp1].channels)
-        @test isapprox(sum(layout_xyz.neighbors[:Fp1].weights), 1.0, atol = 1e-10)
-
-        @test_throws Exception EegFun.get_neighbors_xy!(test_layout, -1.0) # Negative distance
-    end
-
-    @testset "Error Handling" begin
+        # Missing or non-numeric polar columns throw EegFunError
         invalid_layout = EegFun.Layout(DataFrame(label = [:Fp1, :Fp2]), nothing, nothing, nothing)
         @test_throws EegFun.EegFunError EegFun.polar_to_cartesian_xy!(invalid_layout)
         @test_throws EegFun.EegFunError EegFun.polar_to_cartesian_xyz!(invalid_layout)
@@ -114,131 +116,51 @@ using EegFun
         @test_throws EegFun.EegFunError EegFun.polar_to_cartesian_xyz!(invalid_types)
     end
 
-    @testset "Layout Functions" begin
-        @testset "read_layout" begin
-            layout_file = joinpath(pkgdir(EegFun), "resources", "layouts", "biosemi", "biosemi64.csv")
-            layout = EegFun.read_layout(layout_file)
-            @test size(layout.data, 1) > 0
-            @test :label in propertynames(layout.data)
-            @test :inc in propertynames(layout.data)
-            @test :azi in propertynames(layout.data)
+    @testset "Distance Calculations" begin
+        @test isapprox(EegFun._distance_xy(0, 0, 3, 4), 5.0)
+        @test isapprox(EegFun._squared_distance_xy(0, 0, 3, 4), 25.0)
 
-            # Bare name (with and without .csv) and relative bundled subpath
-            @test EegFun.read_layout("biosemi64.csv").data == layout.data
-            @test EegFun.read_layout("biosemi64").data == layout.data
-            @test EegFun.read_layout("biosemi/biosemi64").data == layout.data
-            @test EegFun.read_layout("biosemi/biosemi64.csv").data == layout.data
+        @test isapprox(EegFun._distance_xyz(0, 0, 0, 1, 2, 2), 3.0)
+        @test isapprox(EegFun._squared_distance_xyz(0, 0, 0, 1, 2, 2), 9.0)
 
-            # Ambiguous bundled filename warns and disambiguated subpath succeeds cleanly
-            ambig = @test_logs (:warn, r"Multiple bundled layouts match") match_mode = :any EegFun.read_layout("CACS-64_REF.csv")
-            @test nrow(ambig.data) > 0
-            cacs_paths = EegFun.list_layouts("CACS-64_REF.csv")
-            @test length(cacs_paths) > 1
-            disambig = @test_logs (:info, r"Reading layout") EegFun.read_layout(cacs_paths[1])
-            @test disambig.data == ambig.data
+        @test isapprox(EegFun._distance_xy(-1, -1, 1, 1), 2.8284271247461903)
+        @test isapprox(EegFun._distance_xyz(-1, -1, -1, 1, 1, 1), 3.4641016151377544)
 
-            @test_throws Exception EegFun.read_layout("nonexistent.csv")
-            @test_throws Exception EegFun.read_layout("")
-        end
+        @test isapprox(EegFun._distance_xy(1, 1, 1, 1), 0.0)
+        @test isapprox(EegFun._distance_xyz(1, 1, 1, 1, 1, 1), 0.0)
+        @test isapprox(EegFun._squared_distance_xy(0, 0, 0, 0), 0.0)
+        @test isapprox(EegFun._squared_distance_xyz(0, 0, 0, 0, 0, 0), 0.0)
+    end
 
-        @testset "list_layouts and standard 10-20/10-10/10-05 templates" begin
-            all_lays = EegFun.list_layouts()
-            @test !isempty(all_lays)
-            @test all(p -> endswith(p, ".csv") && !occursin('\\', p), all_lays)
-            @test issorted(all_lays)
+    @testset "Electrode Neighbors" begin
+        layout_xy = copy(test_layout)
+        EegFun.polar_to_cartesian_xy!(layout_xy)
+        EegFun.get_neighbors_xy!(layout_xy, 50.0)
 
-            std_lays = EegFun.list_layouts("standard")
-            @test "standard/standard_1020.csv" in std_lays
-            @test "standard/standard_1010.csv" in std_lays
-            @test "standard/standard_1005.csv" in std_lays
+        @test !isnothing(layout_xy.neighbors)
+        @test length(layout_xy.neighbors) == nrow(layout_xy.data)
+        @test haskey(layout_xy.neighbors, :Fp1)
+        @test haskey(layout_xy.neighbors, :Cz)
 
-            l20 = EegFun.read_layout("standard_1020")
-            l10 = EegFun.read_layout("standard_1010")
-            l05 = EegFun.read_layout("standard_1005")
-            @test nrow(l20.data) == 21
-            @test nrow(l10.data) == 76
-            @test nrow(l05.data) == 304
-            @test issubset(Set(l20.data.label), Set(l10.data.label))
-            @test issubset(Set(l10.data.label), Set(l05.data.label))
+        @test :AF7 in layout_xy.neighbors[:Fp1].channels
+        @test :AF3 in layout_xy.neighbors[:Fp1].channels
 
-            EegFun.polar_to_cartesian_xy!(l20)
-            EegFun.polar_to_cartesian_xyz!(l20)
-            @test all(isfinite, l20.data.x2) && all(isfinite, l20.data.z3)
-            cz = findfirst(==(:Cz), l20.data.label)
-            fp1 = findfirst(==(:Fp1), l20.data.label)
-            fp2 = findfirst(==(:Fp2), l20.data.label)
-            @test l20.data.x2[cz] ≈ 0.0 && l20.data.y2[cz] ≈ 0.0
-            @test l20.data.x2[fp1] ≈ -l20.data.x2[fp2]
-            @test l20.data.y2[fp1] ≈ l20.data.y2[fp2]
-        end
+        @test length(layout_xy.neighbors[:Fp1].weights) == length(layout_xy.neighbors[:Fp1].channels)
+        @test isapprox(sum(layout_xy.neighbors[:Fp1].weights), 1.0, atol = 1e-10)
+        @test_throws Exception EegFun.get_neighbors_xy!(layout_xy, -1.0)
 
-        @testset "polar_to_cartesian" begin
-            layout = EegFun.Layout(
-                DataFrame(label = [:Fp1, :Fp2, :F3, :F4], inc = [90.0, 90.0, 45.0, 45.0], azi = [0.0, 180.0, 45.0, 135.0]),
-                nothing,
-                nothing,
-                nothing,
-            )
+        layout_xyz = copy(test_layout)
+        EegFun.polar_to_cartesian_xyz!(layout_xyz)
+        EegFun.get_neighbors_xyz!(layout_xyz, 50.0)
 
-            EegFun.polar_to_cartesian_xy!(layout)
-            @test :x2 in propertynames(layout.data)
-            @test :y2 in propertynames(layout.data)
-            @test all(isfinite.(layout.data.x2))
-            @test all(isfinite.(layout.data.y2))
+        @test !isnothing(layout_xyz.neighbors)
+        @test length(layout_xyz.neighbors) == nrow(layout_xyz.data)
+        @test haskey(layout_xyz.neighbors, :Fp1)
+        @test haskey(layout_xyz.neighbors, :Cz)
 
-            EegFun.polar_to_cartesian_xyz!(layout)
-            @test :x3 in propertynames(layout.data)
-            @test :y3 in propertynames(layout.data)
-            @test :z3 in propertynames(layout.data)
-            @test all(isfinite.(layout.data.x3))
-            @test all(isfinite.(layout.data.y3))
-            @test all(isfinite.(layout.data.z3))
-
-            invalid_layout = EegFun.Layout(DataFrame(label = [:Fp1, :Fp2]), nothing, nothing, nothing)
-            @test_throws EegFun.EegFunError EegFun.polar_to_cartesian_xy!(invalid_layout)
-            @test_throws EegFun.EegFunError EegFun.polar_to_cartesian_xyz!(invalid_layout)
-
-            invalid_layout =
-                EegFun.Layout(DataFrame(label = [:Fp1, :Fp2], inc = ["90", "90"], azi = ["0", "180"]), nothing, nothing, nothing)
-            @test_throws EegFun.EegFunError EegFun.polar_to_cartesian_xy!(invalid_layout)
-            @test_throws EegFun.EegFunError EegFun.polar_to_cartesian_xyz!(invalid_layout)
-        end
-
-        @testset "distance_calculations" begin
-            @test EegFun._distance_xy(0, 0, 3, 4) ≈ 5.0
-            @test EegFun._squared_distance_xy(0, 0, 3, 4) ≈ 25.0
-
-            @test EegFun._distance_xyz(0, 0, 0, 1, 2, 2) ≈ 3.0
-            @test EegFun._squared_distance_xyz(0, 0, 0, 1, 2, 2) ≈ 9.0
-
-            @test EegFun._distance_xy(0, 0, 0, 0) ≈ 0.0
-            @test EegFun._distance_xyz(0, 0, 0, 0, 0, 0) ≈ 0.0
-            @test EegFun._squared_distance_xy(0, 0, 0, 0) ≈ 0.0
-            @test EegFun._squared_distance_xyz(0, 0, 0, 0, 0, 0) ≈ 0.0
-        end
-
-        @testset "electrode_neighbors" begin
-            layout = EegFun.Layout(
-                DataFrame(label = [:Fp1, :Fp2, :F3, :F4], inc = [90.0, 90.0, 45.0, 45.0], azi = [0.0, 180.0, 45.0, 135.0]),
-                nothing,
-                nothing,
-                nothing,
-            )
-            EegFun.polar_to_cartesian_xy!(layout)
-
-            EegFun.get_neighbors_xy!(layout, 100.0)
-            @test !isnothing(layout.neighbors)
-            @test length(layout.neighbors) == size(layout.data, 1)
-
-            @test_throws Exception EegFun.get_neighbors_xy!(layout, -1.0)
-
-            EegFun.polar_to_cartesian_xyz!(layout)
-            EegFun.get_neighbors_xyz!(layout, 100.0)
-            @test !isnothing(layout.neighbors)
-            @test length(layout.neighbors) == size(layout.data, 1)
-
-            @test_throws Exception EegFun.get_neighbors_xyz!(layout, -1.0)
-        end
+        @test length(layout_xyz.neighbors[:Fp1].weights) == length(layout_xyz.neighbors[:Fp1].channels)
+        @test isapprox(sum(layout_xyz.neighbors[:Fp1].weights), 1.0, atol = 1e-10)
+        @test_throws Exception EegFun.get_neighbors_xyz!(layout_xyz, -1.0)
     end
 
     @testset "Channel Renaming" begin

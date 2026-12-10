@@ -184,9 +184,6 @@ function permutation_test(
         cluster_type,
         tail,
         min_num_neighbors,
-        electrodes,
-        frequencies,
-        time_points,
         show_progress;
         permutation_t_matrices = permutation_t_matrices,
     )

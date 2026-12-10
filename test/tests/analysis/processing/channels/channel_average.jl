@@ -46,7 +46,7 @@ using Statistics
     @test :output_label ∈ propertynames(dat.data)
 
     # Duplicate labels in layout (should accumulate)
-    # First add B_C, then add again to verify rows accumulate
+    # First add Ch2_Ch3, then add again to verify rows accumulate
     dat = EegFun._create_test_continuous_data(n = 500)
     EegFun.channel_average!(dat, channel_selections = [EegFun.channels([:Ch2, :Ch3])])
     n1 = sum(dat.layout.data.label .== :Ch2_Ch3)
@@ -64,19 +64,23 @@ using Statistics
     dat = EegFun._create_test_epoch_data(n = 500)
     dat = EegFun.channel_average(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])]; reduce = true)
 
-    # Expect meta columns (leading) + A_B only
+    # Expect meta columns (leading) + Ch1_Ch2 only
     cols = propertynames(dat.data[1])
     @test cols[end] == :Ch1_Ch2
     @test :Ch1 ∉ cols && :Ch2 ∉ cols && :Ch3 ∉ cols
 
-    # ErpData reduce path
-    dat = EegFun._create_test_epoch_data(n = 500)
-    dat = EegFun.channel_average(dat, channel_selections = [EegFun.channels([:Ch1, :Ch2])]; reduce = true)
-    # condition and condition_name are in struct, not DataFrame
+    # EpochData reduce preserves metadata columns and struct fields
     @test all(propertynames(dat.data[1]) .== [:time, :sample, :epoch, :Ch1_Ch2])
     @test all(propertynames(dat.data[end]) .== [:time, :sample, :epoch, :Ch1_Ch2])
     @test hasproperty(dat, :condition)
     @test hasproperty(dat, :condition_name)
+
+    # ErpData reduce path
+    erp = EegFun._create_test_erp_data(n_channels = 3)
+    erp_avg = EegFun.channel_average(erp, channel_selections = [EegFun.channels([:Ch1, :Ch2])]; reduce = true)
+    @test :Ch1_Ch2 ∈ propertynames(erp_avg.data)
+    @test :Ch1 ∉ propertynames(erp_avg.data) && :Ch2 ∉ propertynames(erp_avg.data) && :Ch3 ∉ propertynames(erp_avg.data)
+    @test all(erp_avg.data.Ch1_Ch2 .== (erp.data.Ch1 .+ erp.data.Ch2) ./ 2)
 
     dat = EegFun._create_test_epoch_data(n = 500)
     EegFun.channel_average!(dat)  # Should use default channels() from second function

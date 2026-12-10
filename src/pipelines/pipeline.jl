@@ -1,4 +1,4 @@
-# Automated end-to-end EEG preprocessing pipeline (`preprocess` and `batch_process`).
+# Automated end-to-end EEG preprocessing pipeline (`preprocess`).
 
 ######################################
 ########### User Functions ###########

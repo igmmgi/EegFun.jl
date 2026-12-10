@@ -714,21 +714,6 @@ end
     end
 
     @testset "Nonparametric thresholding - tails and matrix thresholds" begin
-        Random.seed!(81)
-        perm_t = randn(2, 3, 50)
-
-        thresh_pos_r, thresh_neg_r = EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :right)
-        @test size(thresh_pos_r) == (2, 3)
-        @test all(!isnan, thresh_pos_r)
-        @test all(isnan, thresh_neg_r)
-
-        thresh_pos_l, thresh_neg_l = EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :left)
-        @test size(thresh_neg_l) == (2, 3)
-        @test all(!isnan, thresh_neg_l)
-        @test all(isnan, thresh_pos_l)
-
-        @test_throws EegFun.EegFunError EegFun._compute_nonparametric_threshold_individual(perm_t, 0.05, :invalid)
-
         t_matrix = [3.0 -3.0; -4.0 4.0]
         pos_mat = fill(2.0, 2, 2)
         neg_mat = fill(2.0, 2, 2)

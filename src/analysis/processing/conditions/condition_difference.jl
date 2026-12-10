@@ -92,7 +92,7 @@ function _subtract_df(df1::DataFrame, df2::DataFrame, cond_chs::Set{Symbol})::Da
 end
 
 function _create_difference_wave(dat1::T, dat2::T, cond1::Int, cond2::Int, diff_cond::Int) where {T<:ConditionAverageData}
-    _have_same_structure(dat1, dat2) || @minimal_error("Data have inconsistent structure")
+    _have_same_structure(dat1, dat2)
 
     frames1 = _data_frames(dat1)
     frames2 = _data_frames(dat2)

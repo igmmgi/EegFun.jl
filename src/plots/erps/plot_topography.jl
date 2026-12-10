@@ -637,7 +637,7 @@ function _draw_smooth_circle_mask!(ax::Axis, x_bounds::Tuple, y_bounds::Tuple)
     return nothing
 end
 
-# TOPOGRAPHY INTERPOLATION & OPERATOR CACHING
+# Topography interpolation & operator caching
 function _topo_plot_radius(layout::Layout)
     x2 = layout.data.x2
     y2 = layout.data.y2

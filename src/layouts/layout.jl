@@ -297,7 +297,6 @@ get_selected_channels(layout::Layout, ::Colon) = get_selected_channels(layout, c
 get_selected_channels(layout::Layout, channel_selection) = get_selected_channels(layout, _to_channel_func(channel_selection))
 
 function get_selected_channels(layout::Layout, channel_selection::Function)
-    channel_selection === Colon() && (channel_selection = channels())
     all_channels = layout.data.label
     selected = all_channels[channel_selection(all_channels)]
 

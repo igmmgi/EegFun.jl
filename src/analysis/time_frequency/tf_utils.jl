@@ -207,7 +207,7 @@ function _tf_time_grid(dat::EpochData, time_steps::Real)
     return time_indices, times_out
 end
 
-# SHARED DECOMPOSITION SCAFFOLDING (tf_morlet / tf_stft / tf_multitaper)
+# Shared decomposition scaffolding (tf_morlet / tf_stft / tf_multitaper)
 function _tf_prepare(dat::EpochData, pad, use_gpu::Bool, channel_selection, interval_selection::Interval, frequencies)
     _validate_tf_pad(pad)
     gpu_active = _tf_gpu_active(use_gpu)

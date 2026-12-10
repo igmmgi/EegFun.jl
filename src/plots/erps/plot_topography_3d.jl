@@ -200,7 +200,7 @@ function plot_topography_3d(
 
     _apply_3d_camera!(ax, pop!(plot_kwargs, :camera_azimuth, nothing), pop!(plot_kwargs, :camera_elevation, nothing))
 
-    if get(plot_kwargs, :interactive, true)
+    if interactive
         _setup_topo_keyboard_handlers!(fig, ax; zoom_step = get(plot_kwargs, :zoom_step, 0.2))
     end
 

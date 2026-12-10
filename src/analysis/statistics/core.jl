@@ -157,7 +157,7 @@ function _select_stats_conditions(items::AbstractVector, design::Union{Symbol,No
         length(cond1) >= 2 || @minimal_error "One-sample design requires at least 2 participants, got $(length(cond1))"
         vps1 = _condition_participant_ids(cond1)
         (!allunique(vps1) && length(unique(vps1)) > 1) && @minimal_error "Duplicate participant IDs found within condition"
-        _have_same_structure(cond1) || @minimal_error("Condition 1: $label have inconsistent structure")
+        _have_same_structure(cond1)
         return eff_design, cond1, nothing, selected_cond_nums
     end
 
@@ -187,9 +187,9 @@ function _select_stats_conditions(items::AbstractVector, design::Union{Symbol,No
         (length(vps1) >= 2 && length(vps2) >= 2) || @minimal_error "Independent design requires at least 2 participants per group"
     end
 
-    _have_same_structure(cond1) || @minimal_error("Condition 1: $label have inconsistent structure")
-    _have_same_structure(cond2) || @minimal_error("Condition 2: $label have inconsistent structure")
-    _have_same_structure(cond1[1], cond2[1]) || @minimal_error("Condition 1 vs. 2: $label have inconsistent structure")
+    _have_same_structure(cond1)
+    _have_same_structure(cond2)
+    _have_same_structure(cond1[1], cond2[1])
 
     return eff_design, cond1, cond2, selected_cond_nums
 end

@@ -210,7 +210,8 @@ function realign(
 
         @info "Pass 2/2: Realigning to disk..."
         process_fn =
-            (input_path, output_path) -> _process_realign_file(input_path, output_path, triggers, global_interval, global_n_samples)
+            (input_path, output_path) ->
+                _process_realign_file(input_path, output_path, realignment_triggers, global_interval, global_n_samples)
         results = _run_batch_operation(process_fn, files, input_dir, output_dir; operation_name = "Realigning epochs")
         _log_batch_summary(results, output_dir)
     end
@@ -428,7 +429,8 @@ function _process_realign_file(
             _build_cropped_epochs(epochs_data.data, kept_indices, shifted_times, global_interval, epochs_data.sample_rate, global_n_samples)
         realigned_epochs = epochs_data
     else
-        realigned_epochs = realign!(epochs_data, triggers; global_interval = global_interval, global_n_samples = global_n_samples)
+        realigned_epochs =
+            realign!(epochs_data, realignment_triggers; global_interval = global_interval, global_n_samples = global_n_samples)
     end
 
     jldsave(output_path; data = realigned_epochs, format_version = EEGFUN_FORMAT_VERSION)

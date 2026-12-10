@@ -30,6 +30,27 @@ using EegFun
 
         res_str = EegFun.plot_erp_stats(res; channel_selection = ["Ch1", "Ch2"], channel_plot_order = ["Ch2", "Ch1"], display_plot = false)
         @test res_str.fig isa Figure
+
+        res_custom = EegFun.plot_erp_stats(
+            res;
+            layout = :grid,
+            channel_selection = EegFun.channels([:Ch1, :Ch2]),
+            ylabel = "Custom Y",
+            plot_title = "Custom Title",
+            display_plot = false,
+        )
+        @test res_custom.axes[1].ylabel[] == "Custom Y"
+        @test res_custom.axes[1].title[] == "Custom Title"
+
+        res_inner = EegFun.plot_erp_stats(
+            res;
+            layout = :grid,
+            channel_selection = EegFun.channels([:Ch1, :Ch2]),
+            plot_title_position = (0.5, 0.9),
+            display_plot = false,
+        )
+        @test res_inner.axes[1].title[] == ""
+        @test any(p -> p isa Makie.Text, res_inner.axes[1].scene.plots)
     end
 
     @testset "PermutationResult critical_t shapes and significance_position" begin

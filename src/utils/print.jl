@@ -78,7 +78,6 @@ end
 function _pipeline_config_to_dict(cfg::_AbstractPipelineConfig)::OrderedDict{String,Any}
     out = OrderedDict{String,Any}()
     for f in fieldnames(typeof(cfg))
-        cfg isa EegConfig && f === :rereference && continue
         if cfg isa PreprocessConfig && f === :neighbor_criterion
             out["layout"] = OrderedDict{String,Any}("neighbor_criterion" => getfield(cfg, f))
             continue

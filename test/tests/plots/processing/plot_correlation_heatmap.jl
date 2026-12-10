@@ -19,8 +19,7 @@ using EegFun
         @test length(result.axes) > 0
     end
 
-    @testset "channel selection" begin
-        # Actually plot_correlation_heatmap doesn't accept channel_selection as per the kwargs list!
+    @testset "mask_range" begin
         result = EegFun.plot_correlation_heatmap(corr_df; mask_range = (-0.1, 0.1), display_plot = false)
         @test result.fig isa Figure
     end

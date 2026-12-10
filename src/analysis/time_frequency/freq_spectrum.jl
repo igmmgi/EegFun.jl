@@ -1,4 +1,4 @@
-# Welch, FFT, and multitaper power spectral density estimation.
+# Welch power spectral density estimation for EEG channels and ICA components.
 
 ######################################
 ########### User Functions ###########

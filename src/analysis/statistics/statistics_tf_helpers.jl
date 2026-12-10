@@ -5,7 +5,7 @@
 ######################################
 
 """
-    prepare_stats(tfs::AbstractVector{<:TimeFreqData}; design = nothing, mu::Real = 0.0, condition_selection = conditions(), channel_selection = channels(), frequency_selection = nothing, interval_selection = nothing, baseline_interval = nothing, baseline_method = :db, analysis_interval = nothing)
+    prepare_stats(tfs::AbstractVector{<:TimeFreqData}; design = nothing, mu::Real = 0.0, condition_selection = conditions(), channel_selection = channels(), frequency_selection = nothing, interval_selection = nothing, baseline_interval = nothing, baseline_method = nothing, analysis_interval = nothing)
 
 Prepare `TimeFreqData` for statistical testing (`permutation_test` and `analytic_test`).
 

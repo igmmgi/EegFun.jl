@@ -1,4 +1,4 @@
-# Extraction and subsetting of artifact-flagged epochs and channels.
+# Participant exclusion and cohort subsetting based on epoch retention thresholds.
 
 ######################################
 ########### User Functions ###########
@@ -68,7 +68,7 @@ function _matches_participant_file(filename::AbstractString, participant_id)
     pid_stem = replace(pid_raw, r"\.(bdf|edf|vhdr|eeg|fif|xdf|set|mat|jld2|csv|txt)$"i => "")
     isempty(pid_stem) && return false
 
-    escaped = replace(pid_stem, r"([.^$*+?()\[\]{}|\\])" => s"\\\1")
+    escaped = _regex_escape(pid_stem)
     left_boundary = isdigit(first(pid_stem)) ? "(?:^|[^0-9])" : "(?:^|[^A-Za-z0-9])"
     pat = Regex(left_boundary * escaped * "(?:[^A-Za-z0-9]|\$)")
     return occursin(pat, filename)

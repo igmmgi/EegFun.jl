@@ -3,7 +3,6 @@
 using Test
 using DataFrames
 using Statistics
-using CairoMakie
 using EegFun
 
 @testset "Global Field Power (GFP)" begin
@@ -178,91 +177,6 @@ end
             @test hasproperty(result, :gfp)
             @test hasproperty(result, :dissimilarity)
         end
-    end
-end
-
-@testset "Plot GFP" begin
-    _is_fig_or_nt(res) = (res isa Figure) || (res isa NamedTuple && hasproperty(res, :fig) && res.fig isa Figure)
-
-    @testset "Basic plot creation" begin
-        erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5)
-
-        fig = EegFun.plot_gfp(erp_data, display_plot = false)
-
-        @test _is_fig_or_nt(fig)
-    end
-
-    @testset "Plot with ERP traces" begin
-        erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5)
-
-        fig = EegFun.plot_gfp(erp_data, display_plot = false, show_erp_traces = true)
-
-        @test _is_fig_or_nt(fig)
-    end
-
-    @testset "Plot with dissimilarity" begin
-        erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5)
-
-        fig = EegFun.plot_gfp(erp_data, display_plot = false, show_dissimilarity = true)
-
-        @test _is_fig_or_nt(fig)
-    end
-
-    @testset "Plot all panels" begin
-        erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5)
-
-        fig = EegFun.plot_gfp(erp_data, display_plot = false, show_erp_traces = true, show_dissimilarity = true)
-
-        @test _is_fig_or_nt(fig)
-    end
-
-    @testset "Plot multiple datasets" begin
-        erps = [EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5) for _ = 1:3]
-
-        fig = EegFun.plot_gfp(erps, display_plot = false)
-
-        @test _is_fig_or_nt(fig)
-    end
-
-    @testset "Plot from pre-computed GFP" begin
-        erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5)
-        gfp_result = EegFun.gfp(erp_data, normalize = true)
-
-        fig = EegFun.plot_gfp(gfp_result, display_plot = false)
-
-        @test _is_fig_or_nt(fig)
-    end
-
-    @testset "Plot from pre-computed GFP with dissimilarity" begin
-        erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5)
-        result = EegFun.gfp_and_dissimilarity(erp_data, normalize = true)
-
-        fig = EegFun.plot_gfp(result, display_plot = false, show_dissimilarity = true)
-
-        @test _is_fig_or_nt(fig)
-    end
-
-    @testset "Plot multiple pre-computed GFP" begin
-        erps = [EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5) for _ = 1:3]
-        gfp_results = EegFun.gfp.(erps, normalize = true)
-
-        fig = EegFun.plot_gfp(gfp_results, display_plot = false)
-
-        @test _is_fig_or_nt(fig)
-    end
-
-    @testset "Plot with custom styling" begin
-        erp_data = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100, n_channels = 5)
-
-        fig = EegFun.plot_gfp(erp_data, display_plot = false, color = :blue, linewidth = 3, xlim = (-0.1, 0.5), plot_title = "Test GFP")
-
-        @test _is_fig_or_nt(fig)
-    end
-
-    @testset "Plot error handling" begin
-        bad_df = DataFrame(x = [1, 2, 3])
-
-        @test_throws Exception EegFun.plot_gfp(bad_df, display_plot = false)
     end
 end
 

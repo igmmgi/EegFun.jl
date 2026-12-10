@@ -31,7 +31,6 @@ function create_rdm(data_matrix::AbstractMatrix{<:Real}; dissimilarity_measure::
         min_val, max_val = extrema(data_matrix)
         max_val == min_val && return zeros(Float64, size(data_matrix))
         inv_span = 1.0 / (max_val - min_val)
-        n = size(data_matrix, 1)
         rdm = Matrix{Float64}(undef, size(data_matrix))
         @inbounds for j in axes(data_matrix, 2), i in axes(data_matrix, 1)
             rdm[i, j] = i == j && size(data_matrix, 1) == size(data_matrix, 2) ? 0.0 : 1.0 - (data_matrix[i, j] - min_val) * inv_span

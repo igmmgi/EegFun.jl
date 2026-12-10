@@ -1,4 +1,4 @@
-# File discovery, regex pattern matching, and dataset download helpers.
+# File discovery, participant ID parsing, and filename pattern matching utilities.
 
 ######################################
 ########### User Functions ###########

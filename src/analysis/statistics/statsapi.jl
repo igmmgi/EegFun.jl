@@ -76,7 +76,7 @@ function StatsAPI.confint(res::LmmStatsResult; level::Real = 0.95)
     return (lower, upper)
 end
 
-# === Support for ERP and Time-Frequency Permutation/Analytic Tests ===
+# Support for ERP and Time-Frequency permutation/analytic tests
 """
     StatsAPI.coef(res::StatsResult)
     StatsAPI.coef(res::TFStatsResult)

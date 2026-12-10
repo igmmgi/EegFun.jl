@@ -180,12 +180,6 @@ using EegFun
         @test first(result.axes) isa Axis
     end
 
-    @testset "display_plot parameter" begin
-        result = EegFun.plot_layout_2d(layout, display_plot = false)
-        @test result.fig isa Figure
-        @test first(result.axes) isa Axis
-    end
-
     @testset "edge cases and boundary conditions" begin
         empty_df = DataFrame(label = Symbol[], x2 = Float64[], y2 = Float64[], x3 = Float64[], y3 = Float64[], z3 = Float64[])
         empty_layout = EegFun.Layout(empty_df, nothing, nothing, nothing)

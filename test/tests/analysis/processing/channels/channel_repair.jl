@@ -326,4 +326,26 @@ using EegFun
         @test maximum(abs, cdat6_sp.data.Ch5) < 5.0
     end
 
+    @testset "EpochData analysis_info tracking for whole vs partial epoch_selection" begin
+        ep_whole = EegFun._create_test_epoch_data(n_epochs = 3, n_channels = 4, seed = 42)
+        ep_whole.layout.data.x3 = [0.0, 0.1, 0.0, -0.1]
+        ep_whole.layout.data.y3 = [0.1, 0.0, -0.1, 0.0]
+        ep_whole.layout.data.z3 = [0.0, 0.0, 0.0, 0.0]
+        EegFun.get_neighbors_xyz!(ep_whole.layout, 0.5)
+
+        ep_explicit_all = copy(ep_whole)
+        ep_partial = copy(ep_whole)
+
+        EegFun.repair_channels!(ep_whole, [:Ch2]; method = :neighbor_interpolation)
+        @test ep_whole.analysis_info.repaired_channels == [:Ch2]
+        @test ep_whole.analysis_info.n_channels_repaired == 1
+
+        EegFun.repair_channels!(ep_explicit_all, [:Ch2]; method = :neighbor_interpolation, epoch_selection = EegFun.epochs())
+        @test ep_explicit_all.analysis_info.repaired_channels == [:Ch2]
+
+        EegFun.repair_channels!(ep_partial, [:Ch2]; method = :neighbor_interpolation, epoch_selection = EegFun.epochs([1]))
+        @test isempty(ep_partial.analysis_info.repaired_channels)
+        @test ep_partial.analysis_info.n_channels_repaired == 0
+    end
+
 end

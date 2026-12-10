@@ -58,6 +58,9 @@ using EegFun
         @test length(files_single) == 1
         @test "2_erps_unrejected.jld2" in files_single
 
+        @test EegFun._find_batch_files("erps_unrejected", test_dir, [1, 3, 5]) == files_filtered
+        @test EegFun._find_batch_files("erps_unrejected", test_dir, 2) == files_single
+
         files_all = EegFun._find_batch_files("erps_unrejected", test_dir, nothing)
         @test length(files_all) == 5
 

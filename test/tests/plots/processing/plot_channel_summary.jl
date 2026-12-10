@@ -119,14 +119,6 @@ using EegFun
         @test first(result2.axes) isa Axis
     end
 
-    @testset "plot_channel_summary display control" begin
-        df = EegFun._create_test_summary_data()
-
-        result = EegFun.plot_channel_summary(df, :std, display_plot = false)
-        @test result.fig isa Figure
-        @test first(result.axes) isa Axis
-    end
-
     @testset "plot_channel_summary different columns" begin
         df = EegFun._create_test_summary_data()
 

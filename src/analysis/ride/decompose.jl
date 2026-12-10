@@ -47,7 +47,7 @@ component `ErpData` waveforms (`erps`).
 - `components::Vector{Symbol}`: Ordered component names (e.g., `[:s, :c, :r]`)
 - `templates::Array{T,3}`: Estimated component waveform templates (`samples × channels × components`)
 - `latencies::Matrix{Int}`: Centered single-trial latency shifts in samples (`trials × components`)
-- `latency_offsets::Vector{Int}`: Mean sample offset removed per component during centering
+- `latency_offsets::Vector{Int}`: Median sample offset removed per component during centering
 - `residue::Array{T,3}`: Unexplained single-trial residual tensor (`samples × channels × trials`)
 - `converged::Bool`: `true` if outer alternating iteration met convergence tolerance
 - `iterations::Int`: Number of outer RIDE iterations executed

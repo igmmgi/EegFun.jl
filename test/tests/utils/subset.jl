@@ -20,13 +20,6 @@ using DataFrames
             result = EegFun.subset(erp, interval_selection = nothing)
             @test nrow(result.data) == nrow(erp.data)
         end
-
-        @testset "Tuple" begin
-            interval = (0.2, 0.4)
-            result = EegFun.subset(erp, interval_selection = interval)
-            @test nrow(result.data) < nrow(erp.data)
-            @test all(0.2 .<= result.data.time .<= 0.4)
-        end
     end
 
     @testset "subset with sample_selection" begin
@@ -40,8 +33,8 @@ using DataFrames
 
         @testset "samples() helper with column" begin
             erp = EegFun._create_test_erp_data()
-            # Use column-based filtering (samples() is for boolean predicates, not time)
-            result = EegFun.subset(erp, sample_selection = x -> x.time .>= 0.1 .&& x.time .<= 0.3)
+            erp.data[!, :in_win] = 0.1 .<= erp.data.time .<= 0.3
+            result = EegFun.subset(erp, sample_selection = EegFun.samples(:in_win))
             @test nrow(result.data) < nrow(erp.data)
             @test all(0.1 .<= result.data.time .<= 0.3)
         end
@@ -247,14 +240,6 @@ using DataFrames
             @test sel isa EegFun.TimeSelection
             @test sel.start == 0.2
             @test sel.stop == 0.6
-        end
-
-        @testset "times(Tuple) maps to TimeSelection" begin
-            interval = (0.3, 0.7)
-            sel = EegFun.times(interval)
-            @test sel isa EegFun.TimeSelection
-            @test sel.start == 0.3
-            @test sel.stop == 0.7
         end
     end
 

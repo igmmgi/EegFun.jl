@@ -1,4 +1,4 @@
-# Bipolar EOG channel derivation and eye-blink/saccade onset detection.
+# Eye-blink and saccade onset detection on derived EOG channels.
 
 ######################################
 ########### User Functions ###########

@@ -259,7 +259,7 @@ Generate a self-contained HTML quality-control report (and optional `pipeline_qc
 
 Reads available `config.toml`, `neighbors.toml`, `epoch_summary.jld2`, `*_artifact_info.jld2`, `*_ica.jld2`,
 `*_erps.jld2`, `*_erps_raw.jld2`, `*_epochs.jld2`, and `*_epochs_raw.jld2` files to summarize configuration,
-methods/attrition text, participant flags, sensor repairs, grand-average ERPs/GFP and topographies, Welch PSDs,
+methods/attrition text, participant flags, sensor repairs, grand-average ERPs/GFP and topographies, Hann-windowed PSDs,
 and pre- vs. post-cleaning overlays.
 
 # Arguments
@@ -422,19 +422,8 @@ function _fig_to_data_uri(fig::Figure; px_per_unit::Float64 = 1.0)::Union{String
 end
 
 function _discover_pipeline_stems(output_dir::String)::Vector{String}
-    # Order longest suffixes first so `_erps_raw.jld2` never creates a `foo_erps_raw` stem
-    suffixes = (
-        "_artifact_info.jld2",
-        "_continuous_corrected.jld2",
-        "_continuous_raw.jld2",
-        "_epochs_corrected.jld2",
-        "_epochs_raw.jld2",
-        "_erps_corrected.jld2",
-        "_erps_raw.jld2",
-        "_epochs.jld2",
-        "_erps.jld2",
-        "_ica.jld2",
-    )
+    # Order longest suffixes first so `_epochs_corrected.jld2` never creates a `foo_epochs_corrected` stem
+    suffixes = ("_artifact_info.jld2", "_epochs_corrected.jld2", "_erps_corrected.jld2", "_epochs.jld2", "_erps.jld2", "_ica.jld2")
     raw_only_suffixes = ("_continuous_corrected.jld2", "_continuous_raw.jld2", "_epochs_raw.jld2", "_erps_raw.jld2")
     stems = Set{String}()
     for f in readdir(output_dir)
@@ -666,27 +655,13 @@ function _build_condition_rejection_df(
         if !isempty(sub)
             kept_es = if hasproperty(sub, :n_epochs_corrected)
                 Int.(sub.n_epochs_corrected)
-            elseif hasproperty(sub, :final)
-                Int.(sub.final)
             elseif hasproperty(sub, :n_epochs)
                 Int.(sub.n_epochs)
             else
                 zeros(Int, nrow(sub))
             end
-            orig_es = if hasproperty(sub, :n_epochs_raw)
-                Int.(sub.n_epochs_raw)
-            elseif hasproperty(sub, :original)
-                Int.(sub.original)
-            else
-                kept_es
-            end
-            cond_ids = if hasproperty(sub, :condition)
-                Int.(sub.condition)
-            elseif hasproperty(sub, :condition_num)
-                Int.(sub.condition_num)
-            else
-                collect(1:nrow(sub))
-            end
+            orig_es = hasproperty(sub, :n_epochs_raw) ? Int.(sub.n_epochs_raw) : kept_es
+            cond_ids = hasproperty(sub, :condition) ? Int.(sub.condition) : collect(1:nrow(sub))
             pct_es =
                 hasproperty(sub, :percentage) ? Float64.(sub.percentage) :
                 [o > 0 ? round(100.0 * k / o; digits = 1) : 0.0 for (o, k) in zip(orig_es, kept_es)]
@@ -1319,7 +1294,7 @@ function _render_grand_topo_uri(grand_erps::Vector{ErpData})::Union{String,Nothi
                     ax.titlesize = 13
                 end
                 raw_cond = strip(disp_erps[r].condition_name)
-                cond_lbl = isempty(raw_cond) ? "Condition $(disp_erps[r].condition)" : replace(raw_cond, r"^grand_avg_" => "")
+                cond_lbl = isempty(raw_cond) ? "Condition $(disp_erps[r].condition)" : raw_cond
                 Label(res.fig[r, 0], cond_lbl; rotation = pi / 2, fontsize = 13, font = :bold, tellheight = false)
             end
         end
@@ -1330,27 +1305,11 @@ function _render_grand_topo_uri(grand_erps::Vector{ErpData})::Union{String,Nothi
     end
 end
 
-function _modal_grid(grids::AbstractVector{T}) where {T}
-    counts = Dict{T,Int}()
-    best = grids[1]
-    best_n = 0
-    for g in grids
-        n = get(counts, g, 0) + 1
-        counts[g] = n
-        if n > best_n
-            best = g
-            best_n = n
-        end
-    end
-    return best
-end
-
 function _cohort_mean_psd(records::Vector{_ParticipantReportData})::Union{Tuple{Vector{Float64},Vector{Float64}},Nothing}
     psds = [r.psd for r in records if !isnothing(r.psd)]
     isempty(psds) && return nothing
-    f_ref = _modal_grid([p.freqs for p in psds])
+    f_ref = mode([p.freqs for p in psds])
     matching = [p.mean_db for p in psds if p.freqs == f_ref]
-    isempty(matching) && return nothing
     return f_ref, vec(mean(reduce(hcat, matching); dims = 2))
 end
 
@@ -1378,10 +1337,9 @@ function _render_cohort_psd_uri(records::Vector{_ParticipantReportData})::Union{
     psd_recs = [r for r in records if !isnothing(r.psd)]
     isempty(psd_recs) && return nothing
     return _try_report(; debug_msg = "Skipping cohort PSD figure in pipeline report") do
-        f_ref = _modal_grid([r.psd.freqs for r in psd_recs])
+        f_ref = mode([r.psd.freqs for r in psd_recs])
         same_grid = [r for r in psd_recs if r.psd.freqs == f_ref]
-        isempty(same_grid) && return nothing
-        kind_lbl = any(r -> r.psd.is_epoch_level, same_grid) ? "Cleaned Single-Trial Welch PSD" : "Evoked ERP PSD"
+        kind_lbl = any(r -> r.psd.is_epoch_level, same_grid) ? "Cleaned Single-Trial PSD" : "Evoked ERP PSD"
 
         fig = _eegfun_figure(size = (1040, 330))
         ax1 =
@@ -1435,7 +1393,7 @@ function _render_participant_psd_uri(
         fig = _eegfun_figure(size = (420, 320))
         ax = Axis(
             fig[1, 1],
-            title = p.is_epoch_level ? "Cleaned Welch PSD" : "Evoked ERP PSD",
+            title = p.is_epoch_level ? "Cleaned Epoch PSD" : "Evoked ERP PSD",
             titlesize = 13,
             xlabel = "Frequency (Hz)",
             ylabel = "Power (dB μV²/Hz)",
@@ -1485,7 +1443,7 @@ function _render_raw_vs_clean_figure_uri(
             end
         end
         isempty(valid_pairs) && return nothing
-        n_t = _modal_grid([length(vp[1]) for vp in valid_pairs])
+        n_t = mode([length(vp[1]) for vp in valid_pairs])
         ref_idx = findfirst(vp -> length(vp[1]) == n_t, valid_pairs)
         t_ref = valid_pairs[ref_idx][1]
         roi_lbl = valid_pairs[ref_idx][6]
@@ -1494,7 +1452,6 @@ function _render_raw_vs_clean_figure_uri(
         cln_front = Vector{Float64}[vp[3] for vp in valid_pairs if length(vp[1]) == n_t]
         raw_gfp = Vector{Float64}[vp[4] for vp in valid_pairs if length(vp[1]) == n_t]
         cln_gfp = Vector{Float64}[vp[5] for vp in valid_pairs if length(vp[1]) == n_t]
-        isempty(raw_front) && return nothing
 
         fig = _eegfun_figure(size = is_cohort ? (1040, 330) : (880, 320))
         front_title = is_cohort ? "Frontal Ocular ROI ($roi_lbl) — Raw vs. Cleaned" : "Frontal ROI ($roi_lbl): Raw vs. Cleaned"

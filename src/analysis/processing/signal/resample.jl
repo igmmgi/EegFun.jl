@@ -9,8 +9,6 @@ struct PaddedVector{T,V<:AbstractVector{T}} <: AbstractVector{T}
     pad_len::Int
 end
 
-const _ResampleData = Union{ContinuousData,ErpData,EpochData}
-
 ######################################
 ########### User Functions ###########
 ######################################
@@ -22,7 +20,7 @@ const _ResampleData = Union{ContinuousData,ErpData,EpochData}
 
 Non-mutating or batch JLD2 version of [`resample!`](@ref).
 """
-function resample(dat::_ResampleData, target_rate::Real)
+function resample(dat::_TimeDomainEegData, target_rate::Real)
     target_rate_int = _validate_target_rate(target_rate)
     if target_rate_int == dat.sample_rate
         @info "Target rate matches current sample rate, no resampling needed"
@@ -32,18 +30,18 @@ function resample(dat::_ResampleData, target_rate::Real)
     return _finalize_resample!(out, target_rate_int)
 end
 
-function resample(data_vec::AbstractVector{<:_ResampleData}, target_rate::Real)
+function resample(data_vec::AbstractVector{<:_TimeDomainEegData}, target_rate::Real)
     _validate_target_rate(target_rate)
     return [resample(dat, target_rate) for dat in data_vec]
 end
 
 """
     resample!(dat::Union{ContinuousData, ErpData, EpochData}, target_rate::Real)
-    resample!(data_vec::AbstractVector{<:_ResampleData}, target_rate::Real)
+    resample!(data_vec::AbstractVector{<:Union{ContinuousData,ErpData,EpochData}}, target_rate::Real)
 
 Resample EEG data in-place to integer `target_rate` (Hz) using polyphase anti-alias filtering.
 """
-function resample!(dat::_ResampleData, target_rate::Real)
+function resample!(dat::_TimeDomainEegData, target_rate::Real)
     target_rate_int = _validate_target_rate(target_rate)
     if target_rate_int == dat.sample_rate
         @info "Target rate matches current sample rate, no resampling needed"
@@ -53,7 +51,7 @@ function resample!(dat::_ResampleData, target_rate::Real)
     return _finalize_resample!(dat, target_rate_int)
 end
 
-function resample!(data_vec::AbstractVector{<:_ResampleData}, target_rate::Real)
+function resample!(data_vec::AbstractVector{<:_TimeDomainEegData}, target_rate::Real)
     _validate_target_rate(target_rate)
     foreach(dat -> resample!(dat, target_rate), data_vec)
     return data_vec
@@ -72,7 +70,7 @@ function resample(
         target_rate_int = _validate_target_rate(target_rate)
         default_dir = joinpath(input_dir, "resampled_by_$(target_rate_int)_$(_clean_pattern(file_pattern))")
         return _batch_jld2_files(
-            Union{_ResampleData,AbstractVector{<:_ResampleData}},
+            Union{_TimeDomainEegData,AbstractVector{<:_TimeDomainEegData}},
             ctx,
             default_dir,
             file_pattern,
@@ -328,7 +326,7 @@ function _compute_resampled_data(dat::EpochData, target_rate_int::Int)::Vector{D
     return out_dfs
 end
 
-function _finalize_resample!(dat::_ResampleData, target_rate_int::Int)
+function _finalize_resample!(dat::_TimeDomainEegData, target_rate_int::Int)
     dat.sample_rate = target_rate_int
     dat.analysis_info.sample_rate = Float64(target_rate_int)
     if dat isa EpochData

@@ -147,12 +147,7 @@ function _validate_baseline_interval(time::AbstractVector, baseline_interval::In
         @minimal_error "Invalid baseline_interval: $(baseline_tuple) - time values must be within data range ($(time_min) to $(time_max))"
     end
 
-    result = _find_idx_start_end(time, start_time, stop_time)
-    isnothing(result) && @minimal_error(
-        "Invalid baseline_interval: $(baseline_tuple) - interval not found in time vector (range: $(time_min) to $(time_max))"
-    )
-
-    start_idx, stop_idx = result
+    start_idx, stop_idx = _find_idx_start_end(time, start_time, stop_time)
     if !(1 <= start_idx <= length(time)) || !(1 <= stop_idx <= length(time)) || !(start_idx <= stop_idx)
         @minimal_error "Invalid baseline_interval: ($start_idx, $stop_idx) (time vector length: $(length(time)))"
     end

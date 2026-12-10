@@ -169,50 +169,6 @@ using EegFun
         end
     end
 
-    @testset "integration tests" begin
-        @testset "end-to-end workflow" begin
-            dat = EegFun._create_test_continuous_data_with_triggers()
-
-            result1 = EegFun.plot_trigger_overview(dat; display_plot = false)
-            @test result1.fig isa Figure
-            @test first(result1.axes) isa Axis
-
-            result2 = EegFun.plot_trigger_timing(dat; display_plot = false)
-            @test result2.fig isa Figure
-            @test first(result2.axes) isa Axis
-
-            result3 = EegFun.plot_trigger_overview(dat; ignore_triggers = [1], display_plot = false)
-            @test result3.fig isa Figure
-            @test first(result3.axes) isa Axis
-
-            result4 = EegFun.plot_trigger_timing(dat; ignore_triggers = [1], display_plot = false)
-            @test result4.fig isa Figure
-            @test first(result4.axes) isa Axis
-        end
-
-        @testset "parameter consistency" begin
-            dat = EegFun._create_test_continuous_data_with_triggers()
-
-            common_params = (ignore_triggers = [1], display_plot = false)
-
-            result1 = EegFun.plot_trigger_overview(dat; common_params...)
-            result2 = EegFun.plot_trigger_timing(dat; common_params...)
-
-            @test result1.fig isa Figure && result2.fig isa Figure
-            @test first(result1.axes) isa Axis && first(result2.axes) isa Axis
-        end
-
-        @testset "return value consistency" begin
-            dat = EegFun._create_test_continuous_data_with_triggers()
-
-            result1 = EegFun.plot_trigger_overview(dat; display_plot = false)
-            result2 = EegFun.plot_trigger_timing(dat; display_plot = false)
-
-            @test result1.fig isa Figure && result2.fig isa Figure
-            @test first(result1.axes) isa Axis && first(result2.axes) isa Axis
-        end
-    end
-
     @testset "error handling" begin
         @testset "invalid ignore_triggers types" begin
             dat = EegFun._create_test_continuous_data_with_triggers()

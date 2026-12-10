@@ -1,4 +1,4 @@
-# Unified raw EEG and saved `.jld2` dataset loading interface.
+# Unified raw EEG recording loader (`read_raw_data`) dispatching by file extension.
 
 ######################################
 ########### User Functions ###########

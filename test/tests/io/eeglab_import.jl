@@ -94,13 +94,16 @@ using DataFrames
         erp = EegFun.average_epochs(epochs)
         @test erp isa EegFun.ErpData
 
+        ch1 = EegFun.channel_labels(epochs)[1]
         epochs_copy = copy(epochs)
         EegFun.lowpass_filter!(epochs_copy, 30.0)
-        @test epochs_copy isa EegFun.EpochData
+        @test epochs_copy.analysis_info.lp_filter == 30.0
+        @test epochs_copy.data[1][!, ch1] != epochs.data[1][!, ch1]
 
         epochs_copy2 = copy(epochs)
         EegFun.baseline!(epochs_copy2, (-1.0, 0.0))
-        @test epochs_copy2 isa EegFun.EpochData
+        bl_rows = findall(t -> -1.0 <= t <= 0.0, epochs_copy2.data[1].time)
+        @test abs(sum(epochs_copy2.data[1][bl_rows, ch1]) / length(bl_rows)) < 1e-5
     end
 end
 

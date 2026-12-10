@@ -1,4 +1,4 @@
-# Trigger run collapsing, section headers, package paths, and `version_info`.
+# Miscellaneous utilities: detrending, example paths, kwarg merging, regex escaping, and parallel chunking.
 
 ######################################
 ########### User Functions ###########
@@ -331,3 +331,5 @@ function _foreach_chunk(f, n::Integer; ntasks::Integer = Threads.nthreads())
     foreach(wait, tasks)
     return nothing
 end
+
+_regex_escape(s::AbstractString) = replace(s, r"([.^$*+?()\[\]{}|\\])" => s"\\\1")

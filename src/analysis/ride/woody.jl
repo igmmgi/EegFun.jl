@@ -121,14 +121,10 @@ function woody_filter(
                 if has_fixed_template
                     _accumulate_xcov_window!(win_xcov, x_cent, @view(tmpl_cent[:, c]), lag_min, lag_max)
                 else
-                    if n_trials > 1
-                        @inbounds @simd for s = 1:n_samples
-                            y_cent[s] = (tmpl_cent[s, c] - x_cent[s]) * inv_loo
-                        end
-                        _accumulate_xcov_window!(win_xcov, x_cent, y_cent, lag_min, lag_max)
-                    else
-                        _accumulate_xcov_window!(win_xcov, x_cent, @view(tmpl_cent[:, c]), lag_min, lag_max)
+                    @inbounds @simd for s = 1:n_samples
+                        y_cent[s] = (tmpl_cent[s, c] - x_cent[s]) * inv_loo
                     end
+                    _accumulate_xcov_window!(win_xcov, x_cent, y_cent, lag_min, lag_max)
                 end
             end
 

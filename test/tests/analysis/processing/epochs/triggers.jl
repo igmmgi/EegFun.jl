@@ -531,7 +531,7 @@ using OrderedCollections
         end
     end
 
-    @testset "comprehensive edge cases" begin
+    @testset "additional edge cases" begin
         @testset "range edge cases" begin
             trigger = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
@@ -573,8 +573,9 @@ using OrderedCollections
 
             @test_throws Exception EegFun.search_sequence(trigger, [:any, 2, 3])
 
-            # Multiple wildcards (currently not supported)
+            # Multiple wildcards: no 4-element match in trigger, but matches when present
             @test EegFun.search_sequence(trigger, [1, :any, :any, 3]) == Vector{Int}[]
+            @test EegFun.search_sequence([0, 1, 9, 8, 3, 0], [1, :any, :any, 3]) == [[2, 3, 4, 5]]
 
             @test first.(EegFun.search_sequence(trigger, [1, 2, :any])) == [2]
 

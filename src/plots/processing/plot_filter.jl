@@ -56,11 +56,12 @@ function plot_filter_response(filter_info::FilterInfo; filter_func::Union{Symbol
     end
 
     xscale = plot_kwargs[:xscale]
+    is_log_x = xscale === :log || xscale === :log10 || xscale === log10
     if xscale === :linear
         xscale = identity
-    elseif xscale === :log || xscale === :log10
+    elseif is_log_x
         xscale = log10
-        xlim[1] == 0 && (xlim = (0.01, xlim[2]))
+        xlim[1] <= 0 && (xlim = (0.01, xlim[2]))
     end
 
     _set_window_title("Filter Response")
@@ -107,9 +108,8 @@ function plot_filter_response(filter_info::FilterInfo; filter_func::Union{Symbol
         mag_db = _complex_to_db(freqresp(fobj, w), is_filtfilt)
     end
 
-    use_log_f = plot_kwargs[:xscale] == :log10
-    f_plot = use_log_f ? @view(freqs[2:end]) : freqs
-    db_plot = use_log_f ? @view(mag_db[2:end]) : mag_db
+    f_plot = is_log_x ? @view(freqs[2:end]) : freqs
+    db_plot = is_log_x ? @view(mag_db[2:end]) : mag_db
     lines!(ax_db, f_plot, db_plot, color = _resolve_theme_linecolor(ax_db, plot_kwargs[:color]), linewidth = plot_kwargs[:linewidth])
     fc_lines = filter_info.cutoff_freq isa Tuple ? collect(Float64, filter_info.cutoff_freq) : Float64[filter_info.cutoff_freq]
     vlines!(ax_db, fc_lines, color = :red, linestyle = :dash, linewidth = 2)

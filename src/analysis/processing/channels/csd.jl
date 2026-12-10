@@ -4,8 +4,6 @@
 ######### Types & Constants ##########
 ######################################
 
-const _CsdData = Union{ContinuousData,ErpData,EpochData}
-
 const _CSD_BLOCK_SIZE = 2048
 
 ######################################
@@ -19,16 +17,16 @@ Compute the Current Source Density (CSD / surface Laplacian) of `ContinuousData`
 (or a `Vector` thereof) using spherical splines (Perrin et al., 1989; 1990 Corrigenda) without modifying `dat`.
 Sets `analysis_info.reference = :csd` on the returned copy.
 """
-compute_csd(dat::_CsdData, args...; kwargs...) = compute_csd!(copy(dat), args...; kwargs...)
+compute_csd(dat::_TimeDomainEegData, args...; kwargs...) = compute_csd!(copy(dat), args...; kwargs...)
 
-compute_csd(dat::AbstractVector{<:_CsdData}, args...; kwargs...) = [compute_csd(d, args...; kwargs...) for d in dat]
+compute_csd(dat::AbstractVector{<:_TimeDomainEegData}, args...; kwargs...) = [compute_csd(d, args...; kwargs...) for d in dat]
 
 """
     compute_csd!(data; m::Int = 4, lambda::Real = 1e-5, n_legendre_terms::Int = 50)
 
 In-place mutating version of [`compute_csd`](@ref).
 """
-function compute_csd!(data::_CsdData; m::Int = 4, lambda::Real = 1e-5, n_legendre_terms::Int = 50)
+function compute_csd!(data::_TimeDomainEegData; m::Int = 4, lambda::Real = 1e-5, n_legendre_terms::Int = 50)
     channels = channel_labels(data)
     isempty(channels) && @minimal_error("No EEG channels found in data for CSD computation")
     n_ch = length(channels)
@@ -58,7 +56,7 @@ function compute_csd!(data::_CsdData; m::Int = 4, lambda::Real = 1e-5, n_legendr
     return data
 end
 
-function compute_csd!(dat::AbstractVector{<:_CsdData}, args...; kwargs...)
+function compute_csd!(dat::AbstractVector{<:_TimeDomainEegData}, args...; kwargs...)
     for d in dat
         compute_csd!(d, args...; kwargs...)
     end
@@ -108,23 +106,8 @@ end
 
 _calc_h(cosang::AbstractArray, m::Int = 4, n_legendre_terms::Int = 50) = _calc_g(cosang, m - 1, n_legendre_terms)
 
-function _ensure_float64_cols(df::DataFrame, channels::AbstractVector{Symbol})
-    cols = Vector{Vector{Float64}}(undef, length(channels))
-    for (c, ch) in enumerate(channels)
-        col = df[!, ch]
-        if col isa Vector{Float64}
-            cols[c] = col
-        else
-            fcol = Float64.(col)
-            df[!, ch] = fcol
-            cols[c] = fcol
-        end
-    end
-    return cols
-end
-
 function _apply_csd_df!(df::DataFrame, FT::Matrix{Float64}, channels::AbstractVector{Symbol}, X::Matrix{Float64}, Y::Matrix{Float64})
-    cols = _ensure_float64_cols(df, channels)
+    cols = _ensure_f64_cols!(df, channels)
     n_samp = nrow(df)
     n_ch = length(cols)
     blk = size(X, 1)

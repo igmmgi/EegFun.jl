@@ -1211,18 +1211,7 @@ function _compute_p_corrected(z_obs_map, null_max, tested, ctx, bad::AbstractMat
         stat_map = if ctx.correction === :maxt
             abs.(zc)
         elseif ctx.correction === :tfce
-            abs.(
-                EegFun._compute_tfce(
-                    zc,
-                    ctx.channel_names,
-                    ctx.time_points,
-                    ctx.spatial_conn,
-                    :spatiotemporal;
-                    E = ctx.tfce_E,
-                    H = ctx.tfce_H,
-                    dh = ctx.tfce_dh,
-                ),
-            )
+            abs.(EegFun._compute_tfce(zc, ctx.spatial_conn, :spatiotemporal; E = ctx.tfce_E, H = ctx.tfce_H, dh = ctx.tfce_dh))
         else
             _build_cluster_stat_map(zc, ctx.channel_names, ctx.time_points, ctx.spatial_conn, ctx.cluster_threshold)
         end

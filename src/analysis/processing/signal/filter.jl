@@ -4,8 +4,6 @@
 ######### Types & Constants ##########
 ######################################
 
-const _TimeDomainEeg = Union{ContinuousData,ErpData,EpochData}
-
 """
     FilterInfo
 
@@ -141,9 +139,9 @@ Apply a digital lowpass filter to a copy of `dat` (or a `Vector` of `EegData`, o
 `filter_func` supports `:filtfilt` (two-pass zero-phase, default), `:filt_zerophase`
 (one-pass delay-compensated zero-phase FIR, MNE/EEGLAB style), and `:filt` (one-pass causal).
 """
-lowpass_filter(dat::_TimeDomainEeg, args...; kwargs...) = lowpass_filter!(copy(dat), args...; kwargs...)
+lowpass_filter(dat::_TimeDomainEegData, args...; kwargs...) = lowpass_filter!(copy(dat), args...; kwargs...)
 
-lowpass_filter(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) = [lowpass_filter(d, args...; kwargs...) for d in dat]
+lowpass_filter(dat::AbstractVector{<:_TimeDomainEegData}, args...; kwargs...) = [lowpass_filter(d, args...; kwargs...) for d in dat]
 
 """
     lowpass_filter!(dat::EegData, cutoff_freq::Real; kwargs...)
@@ -152,7 +150,7 @@ lowpass_filter(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) = [low
 In-place mutating version of [`lowpass_filter`](@ref).
 """
 lowpass_filter!(
-    dat::_TimeDomainEeg,
+    dat::_TimeDomainEegData,
     cutoff_freq::Real;
     order::Int = 3,
     transition_width::Union{Nothing,Real} = nothing,
@@ -170,13 +168,13 @@ lowpass_filter!(
     filter_func = filter_func,
 )
 
-function lowpass_filter!(dat::_TimeDomainEeg, filter_cfg::FilterConfig; section::Symbol = :lowpass)
+function lowpass_filter!(dat::_TimeDomainEegData, filter_cfg::FilterConfig; section::Symbol = :lowpass)
     sec = getfield(filter_cfg, section)
     sec.apply && lowpass_filter!(dat, sec.freq; order = sec.order, filter_method = sec.method, filter_func = sec.func)
     return dat
 end
 
-lowpass_filter!(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) =
+lowpass_filter!(dat::AbstractVector{<:_TimeDomainEegData}, args...; kwargs...) =
     (foreach(d -> lowpass_filter!(d, args...; kwargs...), dat); dat)
 
 lowpass_filter(
@@ -207,9 +205,9 @@ Apply a digital highpass filter to a copy of `dat` (or a `Vector` of `EegData`, 
 `filter_func` supports `:filtfilt` (two-pass zero-phase, default), `:filt_zerophase`
 (one-pass delay-compensated zero-phase FIR, MNE/EEGLAB style), and `:filt` (one-pass causal).
 """
-highpass_filter(dat::_TimeDomainEeg, args...; kwargs...) = highpass_filter!(copy(dat), args...; kwargs...)
+highpass_filter(dat::_TimeDomainEegData, args...; kwargs...) = highpass_filter!(copy(dat), args...; kwargs...)
 
-highpass_filter(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) = [highpass_filter(d, args...; kwargs...) for d in dat]
+highpass_filter(dat::AbstractVector{<:_TimeDomainEegData}, args...; kwargs...) = [highpass_filter(d, args...; kwargs...) for d in dat]
 
 """
     highpass_filter!(dat::EegData, cutoff_freq::Real; kwargs...)
@@ -218,7 +216,7 @@ highpass_filter(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) = [hi
 In-place mutating version of [`highpass_filter`](@ref).
 """
 highpass_filter!(
-    dat::_TimeDomainEeg,
+    dat::_TimeDomainEegData,
     cutoff_freq::Real;
     order::Int = 1,
     transition_width::Union{Nothing,Real} = nothing,
@@ -236,13 +234,13 @@ highpass_filter!(
     filter_func = filter_func,
 )
 
-function highpass_filter!(dat::_TimeDomainEeg, filter_cfg::FilterConfig; section::Symbol = :highpass)
+function highpass_filter!(dat::_TimeDomainEegData, filter_cfg::FilterConfig; section::Symbol = :highpass)
     sec = getfield(filter_cfg, section)
     sec.apply && highpass_filter!(dat, sec.freq; order = sec.order, filter_method = sec.method, filter_func = sec.func)
     return dat
 end
 
-highpass_filter!(dat::AbstractVector{<:_TimeDomainEeg}, args...; kwargs...) =
+highpass_filter!(dat::AbstractVector{<:_TimeDomainEegData}, args...; kwargs...) =
     (foreach(d -> highpass_filter!(d, args...; kwargs...), dat); dat)
 
 highpass_filter(

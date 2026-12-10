@@ -116,8 +116,6 @@ The returned `PermutationResult.data` contains `[erp_beta, erp_zero]`, where `er
 fitted `β̂(t)` waveform per channel (with `se_cond1 = se_diff = SE(β̂)`) and `erp_zero` is zero,
 so `plot_erp_stats` displays the `β̂` effect waveform and `plot_topography_stats(...; topo_data = :difference)`
 displays `β̂` topographies.
-
-Requires a result from the `EpochData` method of `fit_mass_lmm`.
 """
 function extract_predictor_stats(result::LmmStatsResult, coef; alpha = 0.05)
     coef_idx = _resolve_lmm_coef_idx(result, coef)

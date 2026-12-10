@@ -191,9 +191,8 @@ const RESP_TRIGGERS = [201]
             realigned = EegFun.realign(epoch_data, RESP_TRIGGERS)
             @test all(length(realigned.data[i].time) > 0 for i = 1:length(realigned.data))
         catch e
-            @test occursin("common time interval", sprint(showerror, e)) ||
-                  occursin("No samples found", sprint(showerror, e)) ||
-                  e isa Exception
+            @test e isa EegFun.EegFunError
+            @test occursin("common time interval", sprint(showerror, e)) || occursin("No samples found", sprint(showerror, e))
         end
     end
 
@@ -380,6 +379,14 @@ end
         @test any(startswith(f, "1_") for f in out_files)
         @test any(startswith(f, "2_") for f in out_files)
         @test !any(startswith(f, "3_") for f in out_files)
+    end
+
+    @testset "Batch with scalar integer trigger" begin
+        output_dir_scalar = joinpath(test_dir, "realigned_scalar")
+        EegFun.realign("epochs", 201; input_dir = test_dir, output_dir = output_dir_scalar)
+        @test isdir(output_dir_scalar)
+        out_files = filter(f -> endswith(f, ".jld2"), readdir(output_dir_scalar))
+        @test length(out_files) == 3
     end
 
     @testset "Batch error handling: no matching files" begin

@@ -86,11 +86,10 @@ end
 
         diff = EegFun.condition_difference(erps, [(1, 2)])
 
-        for ch in [:Fz, :Cz, :Pz]
-            if hasproperty(erps[1].data, ch) && hasproperty(erps[2].data, ch) && hasproperty(diff[1].data, ch)
-                expected = erps[1].data[!, ch] .- erps[2].data[!, ch]
-                @test all(abs.(diff[1].data[!, ch] .- expected) .< 1e-10)
-            end
+        for ch in [:Ch1, :Ch2, :Ch3]
+            @test hasproperty(diff[1].data, ch)
+            expected = erps[1].data[!, ch] .- erps[2].data[!, ch]
+            @test all(abs.(diff[1].data[!, ch] .- expected) .< 1e-10)
         end
     end
 

@@ -1,12 +1,6 @@
 # Temporal boundary mirroring and unmirroring to suppress filter edge artifacts.
 
 ######################################
-######### Types & Constants ##########
-######################################
-
-const _MirrorableEeg = Union{ContinuousData,ErpData,EpochData}
-
-######################################
 ########### User Functions ###########
 ######################################
 
@@ -17,13 +11,13 @@ const _MirrorableEeg = Union{ContinuousData,ErpData,EpochData}
 Mirror data by reflecting time-reversed copies at boundaries (`:pre`, `:post`, or `:both`) on a copy of `dat`
 to suppress edge artifacts during filtering. Call [`unmirror`](@ref) with the same `side` afterward.
 """
-function mirror(dat::_MirrorableEeg, side::Symbol = :both)
+function mirror(dat::_TimeDomainEegData, side::Symbol = :both)
     _validate_mirror_side(side)
     @info "Mirroring $(_mirror_log_target(dat)) on side: $side"
     return _create_subset(dat, _map_df_mirror(df -> _mirror_dataframe(df, side), dat.data), copy(dat.layout))
 end
 
-mirror(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = [mirror(dat, side) for dat in data_vec]
+mirror(data_vec::AbstractVector{<:_TimeDomainEegData}, side::Symbol = :both) = [mirror(dat, side) for dat in data_vec]
 
 """
     mirror!(dat::EegData, side::Symbol = :both)
@@ -31,14 +25,14 @@ mirror(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = [mirr
 
 In-place mutating version of [`mirror`](@ref).
 """
-function mirror!(dat::_MirrorableEeg, side::Symbol = :both)
+function mirror!(dat::_TimeDomainEegData, side::Symbol = :both)
     _validate_mirror_side(side)
     @info "Mirroring $(_mirror_log_target(dat)) on side: $side"
     dat.data = _map_df_mirror(df -> _mirror_dataframe(df, side), dat.data)
     return dat
 end
 
-mirror!(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = (foreach(d -> mirror!(d, side), data_vec); data_vec)
+mirror!(data_vec::AbstractVector{<:_TimeDomainEegData}, side::Symbol = :both) = (foreach(d -> mirror!(d, side), data_vec); data_vec)
 
 """
     unmirror(dat::EegData, side::Symbol = :both)
@@ -46,13 +40,13 @@ mirror!(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = (for
 
 Remove mirrored boundary segments on a copy of `dat`, restoring original length. `side` must match [`mirror`](@ref).
 """
-function unmirror(dat::_MirrorableEeg, side::Symbol = :both)
+function unmirror(dat::_TimeDomainEegData, side::Symbol = :both)
     _validate_mirror_side(side)
     @info "Unmirroring $(_mirror_log_target(dat)) on side: $side"
     return _create_subset(dat, _map_df_mirror(df -> _unmirror_dataframe(df, side), dat.data), copy(dat.layout))
 end
 
-unmirror(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = [unmirror(dat, side) for dat in data_vec]
+unmirror(data_vec::AbstractVector{<:_TimeDomainEegData}, side::Symbol = :both) = [unmirror(dat, side) for dat in data_vec]
 
 """
     unmirror!(dat::EegData, side::Symbol = :both)
@@ -60,14 +54,14 @@ unmirror(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = [un
 
 In-place mutating version of [`unmirror`](@ref).
 """
-function unmirror!(dat::_MirrorableEeg, side::Symbol = :both)
+function unmirror!(dat::_TimeDomainEegData, side::Symbol = :both)
     _validate_mirror_side(side)
     @info "Unmirroring $(_mirror_log_target(dat)) on side: $side"
     dat.data = _map_df_mirror(df -> _unmirror_dataframe(df, side), dat.data)
     return dat
 end
 
-unmirror!(data_vec::AbstractVector{<:_MirrorableEeg}, side::Symbol = :both) = (foreach(d -> unmirror!(d, side), data_vec); data_vec)
+unmirror!(data_vec::AbstractVector{<:_TimeDomainEegData}, side::Symbol = :both) = (foreach(d -> unmirror!(d, side), data_vec); data_vec)
 
 ######################################
 ######### Internal Functions #########

@@ -1,4 +1,4 @@
-# Conversion between EegFun data containers and tabular `DataFrame` representations.
+# Internal DataFrame column-wise math, copy, and float-normalization helpers.
 
 ######################################
 ######### Types & Constants ##########
@@ -131,4 +131,19 @@ function _condition_channels(dat::EegData)::Vector{Symbol}
         end
     end
     return chs
+end
+
+function _ensure_f64_cols!(df::DataFrame, ch_labels::AbstractVector{Symbol})::Vector{Vector{Float64}}
+    cols = Vector{Vector{Float64}}(undef, length(ch_labels))
+    for (ci, ch) in enumerate(ch_labels)
+        col = df[!, ch]
+        if col isa Vector{Float64}
+            cols[ci] = col
+        else
+            col_f64 = Float64.(col)
+            df[!, ch] = col_f64
+            cols[ci] = col_f64
+        end
+    end
+    return cols
 end

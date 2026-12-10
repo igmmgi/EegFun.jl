@@ -346,7 +346,6 @@ get_selected_channels(dat, channel_selection; include_meta::Bool = true, include
     get_selected_channels(dat, _to_channel_func(channel_selection); include_meta = include_meta, include_extra = include_extra)
 
 function get_selected_channels(dat, channel_selection::Function; include_meta::Bool = true, include_extra::Bool = true)
-    channel_selection === Colon() && (channel_selection = channels())
     metadata_cols = include_meta ? meta_labels(dat) : Symbol[]
     selectable_cols = include_extra ? vcat(channel_labels(dat), extra_labels(dat)) : channel_labels(dat)
 
@@ -369,7 +368,6 @@ end
 Resolve `component_selection` into 1-based ICA component indices.
 """
 function get_selected_components(ica_result::InfoIca, component_selection::Function)
-    component_selection === Colon() && return collect(1:length(ica_result.ica_label))
     all_components = 1:length(ica_result.ica_label)
     return all_components[component_selection(all_components)]
 end
@@ -391,7 +389,6 @@ get_selected_samples(dat::DataFrame, ::Union{Nothing,AllSelection,Colon,_AllSamp
 get_selected_samples(dat::DataFrame, s::_SampleIndicesSelector) = _resolve_sample_indices(nrow(dat), s.indices)
 
 function get_selected_samples(dat::DataFrame, sample_selection::Function)
-    sample_selection === Colon() && return collect(1:nrow(dat))
     res = sample_selection(dat)
     return res isa AbstractVector{Bool} ? findall(res) : res
 end
@@ -412,7 +409,6 @@ get_selected_epochs(dat::MultiDataFrameEeg, s::_EpochNumbersSelector) = _resolve
 get_selected_epochs(dat::MultiDataFrameEeg, epoch_selection) = get_selected_epochs(dat, _to_epoch_func(epoch_selection))
 
 function get_selected_epochs(dat::MultiDataFrameEeg, epoch_selection::Function)
-    epoch_selection === Colon() && return collect(1:length(dat.data))
     res = epoch_selection(dat.data)
     return res isa AbstractVector{Bool} ? findall(res) : res
 end
@@ -428,7 +424,6 @@ get_selected_conditions(datasets::AbstractVector{<:EegFunData}, condition_select
     get_selected_conditions(datasets, _to_condition_func(condition_selection))
 
 function get_selected_conditions(datasets::AbstractVector{<:EegFunData}, condition_selection::Function)
-    condition_selection === Colon() && return collect(1:length(datasets))
     res = condition_selection(datasets)
     return res isa AbstractVector{Bool} ? findall(res) : res
 end

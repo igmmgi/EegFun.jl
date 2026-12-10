@@ -45,6 +45,10 @@ using EegFun
 
         @test result.fig isa Figure
         @test first(result.axes) isa LScene
+
+        res_int = EegFun.plot_topography_3d(dat; interactive = true, display_plot = false)
+        res_nonint = EegFun.plot_topography_3d(dat; interactive = false, display_plot = false)
+        @test length(events(res_nonint.fig).keyboardbutton.listeners) < length(events(res_int.fig).keyboardbutton.listeners)
     end
 
     @testset "plot_topography for AbstractVector{<:EpochData}" begin

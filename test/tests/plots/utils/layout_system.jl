@@ -98,8 +98,8 @@ using EegFun
         @test all(ax -> ax isa Axis, axes)
 
         for ax in axes
-            @test hasfield(typeof(ax), :xgridvisible)
-            @test hasfield(typeof(ax), :ygridvisible)
+            @test ax.xgridvisible[] == true
+            @test ax.ygridvisible[] == true
         end
     end
 
@@ -208,10 +208,10 @@ using EegFun
         @test length(axes) == 1
 
         fig, axes = EegFun.plot_erp(erp_data, layout = :grid, display_plot = false)
-        @test length(axes) == 3  # 4 channels
+        @test length(axes) == 3
 
         fig, axes = EegFun.plot_erp(erp_data, layout = :topo, display_plot = false)
-        @test length(axes) == 3  # 4 channels
+        @test length(axes) == 3
 
         fig, axes = EegFun.plot_erp(erp_data, layout = :grid, layout_kwargs = (; grid_dims = (2, 2)), display_plot = false)
         @test length(axes) == 3
@@ -264,5 +264,3 @@ using EegFun
         @test res_meas.fig isa Figure && !isempty(vls)
     end
 end
-
-println("Layout system tests completed!")

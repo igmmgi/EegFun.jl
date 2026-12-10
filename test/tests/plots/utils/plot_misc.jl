@@ -56,8 +56,12 @@ import Logging
 
         names = ["VeryLongConditionName1", "VeryLongConditionName2"]
         result = EegFun._shorten_condition_names(names; max_name_length = 10)
-        @test length(result) > 0
-        @test occursin("…", result) || length(result) <= 80  # Either truncated or within limit
+        @test !isempty(result)
+        @test length(result) < length(join(names, ", "))
+
+        many_names = ["ConditionNameNumber$i" for i = 1:15]
+        result_trunc = EegFun._shorten_condition_names(many_names; max_total_length = 40)
+        @test occursin("…", result_trunc)
     end
 
     @testset "EegFun theme is per-figure, not global" begin

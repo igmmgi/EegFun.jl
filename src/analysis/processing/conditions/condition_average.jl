@@ -137,7 +137,7 @@ end
 
 function _create_average_wave(dats::AbstractVector{T}, conditions::AbstractVector{<:Integer}, avg_cond::Int) where {T<:ConditionAverageData}
     for i = 2:length(dats)
-        _have_same_structure(dats[1], dats[i]) || @minimal_error("Data have inconsistent structure")
+        _have_same_structure(dats[1], dats[i])
     end
 
     cond_chs = Set{Symbol}(_condition_channels(dats[1]))

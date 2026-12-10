@@ -34,7 +34,10 @@ function repair_channels!(data, channels_to_repair; method::Symbol = :neighbor_i
         @minimal_error("Unknown repair method: $method. Use :neighbor_interpolation or :spherical_spline")
     end
 
-    whole_epochs = !(data isa EpochData) || get(kwargs, :epoch_selection, epochs()) isa AllSelection
+    whole_epochs =
+        !(data isa EpochData) ||
+        !haskey(kwargs, :epoch_selection) ||
+        length(get_selected_epochs(data, kwargs[:epoch_selection])) == n_epochs(data)
     if whole_epochs && hasfield(typeof(data), :analysis_info) && !isnothing(actually_repaired)
         for ch in actually_repaired
             ch ∉ data.analysis_info.repaired_channels && push!(data.analysis_info.repaired_channels, ch)
@@ -147,13 +150,6 @@ end
     return dst
 end
 
-@inline function _muladd_col!(dst::Vector{Float64}, src::AbstractVector{<:Real}, w::Float64)
-    @inbounds @simd for i in eachindex(dst)
-        dst[i] = muladd(Float64(src[i]), w, dst[i])
-    end
-    return dst
-end
-
 function _apply_neighbor_plans!(df::DataFrame, plans::Vector{Tuple{Int,Symbol,Vector{Int},Vector{Symbol},Vector{Float64}}})
     isempty(plans) && return nothing
     n = nrow(df)
@@ -162,7 +158,7 @@ function _apply_neighbor_plans!(df::DataFrame, plans::Vector{Tuple{Int,Symbol,Ve
         acc = Vector{Float64}(undef, n)
         _scale_col!(acc, df[!, clean_chs[1]], weights[1])
         for k = 2:length(clean_chs)
-            _muladd_col!(acc, df[!, clean_chs[k]], weights[k])
+            _add_scaled_col!(acc, df[!, clean_chs[k]], weights[k])
         end
         new_cols[p] = acc
     end

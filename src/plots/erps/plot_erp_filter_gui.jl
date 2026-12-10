@@ -243,7 +243,7 @@ function plot_erp_filter_gui(
     on(val -> (highpass_order[] = val; update_plot!()), highpass_order_slider.value)
 
     screen = display_plot ? _display_figure(fig) : nothing
-    _set_window_title("ERP Filter Tool")
+    _set_window_title("Makie")
     return (fig = fig, axes = axes, screen = screen)
 end
 
