@@ -139,8 +139,9 @@ mutable struct ShowcaseData
     erps_first::Any
     erps_flat::Any
     grand_avg::Any
+    erp_stats::Any
 end
-ShowcaseData() = ShowcaseData(nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing)
+ShowcaseData() = ShowcaseData(nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing)
 
 function get_raw_cont!(ctx::ShowcaseData)
     if isnothing(ctx.raw_cont)
@@ -370,18 +371,26 @@ function gen_erp_topo(ctx::ShowcaseData)
     save_showcase("erp_topo_layout.png", res.fig; size = (1460, 940))
 end
 
+function get_erp_stats!(ctx::ShowcaseData)
+    if isnothing(ctx.erp_stats)
+        Random.seed!(42)
+        erps = get_erps!(ctx)
+        ga = erps.grand_avg
+        cond_ids = [e.condition for e in ga[1:min(2, length(ga))]]
+        prepared = EegFun.prepare_stats(
+            erps.flat;
+            condition_selection = EegFun.conditions(cond_ids),
+            baseline_interval = (-0.2, 0.0),
+            interval_selection = EegFun.times(-0.2, 1.0),
+            analysis_interval = (0.0, 1.0),
+        )
+        ctx.erp_stats = EegFun.permutation_test(prepared; n_permutations = 500, show_progress = false)
+    end
+    return ctx.erp_stats
+end
+
 function gen_erp_stats(ctx::ShowcaseData)
-    erps = get_erps!(ctx)
-    ga = erps.grand_avg
-    cond_ids = [e.condition for e in ga[1:min(2, length(ga))]]
-    prepared = EegFun.prepare_stats(
-        erps.flat;
-        condition_selection = EegFun.conditions(cond_ids),
-        baseline_interval = (-0.2, 0.0),
-        interval_selection = EegFun.times(-0.2, 1.0),
-        analysis_interval = (0.0, 1.0),
-    )
-    stats_res = EegFun.permutation_test(prepared; n_permutations = 500, show_progress = false)
+    stats_res = get_erp_stats!(ctx)
     res = EegFun.plot_erp_stats(
         stats_res;
         channel_selection = EegFun.channels(:Pz),
@@ -392,6 +401,22 @@ function gen_erp_stats(ctx::ShowcaseData)
         display_plot = false,
     )
     save_showcase("erp_stats.png", res.fig; size = (1100, 640))
+end
+
+function gen_erp_topo_stats(ctx::ShowcaseData)
+    stats_res = get_erp_stats!(ctx)
+    res = EegFun.plot_topography_stats(
+        stats_res;
+        n_topos = 8,
+        interval_selection = EegFun.times(0.1, 0.9),
+        topo_data = :tvalues,
+        highlight_significant = true,
+        highlight_color = :white,
+        highlight_size = 7,
+        point_markersize = 4,
+        display_plot = false,
+    )
+    save_showcase("erp_topography_stats.png", res.fig; size = (1200, 680))
 end
 
 function gen_erp_image_topo(ctx::ShowcaseData)
@@ -514,6 +539,7 @@ const GENERATORS = [
     "epochs_grid_layout"        => gen_epochs_grid,
     "erp_topo_layout"           => gen_erp_topo,
     "erp_stats"                 => gen_erp_stats,
+    "erp_topography_stats"      => gen_erp_topo_stats,
     "erp_image_topo_layout"     => gen_erp_image_topo,
     "erp_measurement_gui"       => gen_erp_measurement_gui,
     "erp_filter"                => gen_erp_filter_gui,

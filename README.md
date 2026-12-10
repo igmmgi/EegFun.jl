@@ -130,22 +130,22 @@ EegFun.plot_ica_component_activation(dat, ica_result; additional_channels = :vEO
 | **ERP (Topo Layout)** | **ERP Statistics (Cluster Permutation)** |
 | :---: | :---: |
 | ![ERP Topo Layout](images/readme/erp_topo_layout.png) | ![ERP Statistics](images/readme/erp_stats.png) |
-| **Epochs (Grid Layout)** | **ERP Image (Topo Layout)** |
-| ![Epochs Grid Layout](images/readme/epochs_grid_layout.png) | ![ERP Image Topo Layout](images/readme/erp_image_topo_layout.png) |
-| **ICA Component Topographies** | **ICA Component Spectra** |
-| ![ICA Component Topographies](images/readme/ica_components_topography.png) | ![ICA Component Spectra](images/readme/ica_components_spectrum.png) |
-| **Time-Frequency Analysis** | **Triggers** |
-| ![Time-Frequency Analysis](images/readme/tf.png) | ![Triggers](images/readme/triggers.png) |
-| **ERP Measurement GUI** | **ERP Filter GUI** |
-| ![ERP Measurement GUI](images/readme/erp_measurement_gui.png) | ![ERP Filter GUI](images/readme/erp_filter.png) |
-| **Artifact Detection** | **Plot GUI** |
-| ![Artifact Detection](images/readme/artifact_detection.png) | ![Plot GUI](images/readme/plot_gui.png) |
+| **Topographic Cluster Statistics** | **ERP Image (Topo Layout)** |
+| ![Topographic Cluster Statistics](images/readme/erp_topography_stats.png) | ![ERP Image Topo Layout](images/readme/erp_image_topo_layout.png) |
+| **Epochs (Grid Layout)** | **MVPA Decoding** |
+| ![Epochs Grid Layout](images/readme/epochs_grid_layout.png) | ![MVPA Decoding](images/readme/decoding.png) |
+| **ICA Component Topographies** | **Time-Frequency Analysis** |
+| ![ICA Component Topographies](images/readme/ica_components_topography.png) | ![Time-Frequency Analysis](images/readme/tf.png) |
 
 <details>
 <summary>More Plot Examples</summary>
 
-#### MVPA Decoding
-
-![MVPA Decoding](images/readme/decoding.png)
+| **ICA Component Spectra** | **Artifact Detection** |
+| :---: | :---: |
+| ![ICA Component Spectra](images/readme/ica_components_spectrum.png) | ![Artifact Detection](images/readme/artifact_detection.png) |
+| **ERP Measurement GUI** | **ERP Filter GUI** |
+| ![ERP Measurement GUI](images/readme/erp_measurement_gui.png) | ![ERP Filter GUI](images/readme/erp_filter.png) |
+| **Triggers** | **Plot GUI** |
+| ![Triggers](images/readme/triggers.png) | ![Plot GUI](images/readme/plot_gui.png) |
 
 </details>
