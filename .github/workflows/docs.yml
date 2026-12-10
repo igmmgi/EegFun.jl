@@ -31,10 +31,7 @@ jobs:
           version: '1.13'
       
       - uses: julia-actions/cache@v3
-      
-      - name: Install binary dependencies
-        run: sudo apt-get update && sudo apt-get install -y xorg-dev mesa-utils xvfb libgl1 freeglut3-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
-      
+
       - name: Build PDF Docs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -42,7 +39,6 @@ jobs:
           BUILD_PDF: "true"
         run: >
           cd docs;
-          DISPLAY=:0 xvfb-run -s '-screen 0 1024x768x24'
           julia --color=yes --project=. -e '
             using Pkg;
             Pkg.develop(PackageSpec(path=pwd() |> dirname));
@@ -62,6 +58,5 @@ jobs:
           BUILD_PDF: "false"
         run: >
           cd docs;
-          DISPLAY=:0 xvfb-run -s '-screen 0 1024x768x24'
           julia --color=yes --project=. -e '
             include("make.jl")'
