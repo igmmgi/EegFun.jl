@@ -140,6 +140,10 @@ EegFun.plot_ica_component_activation(dat, ica_result; additional_channels = :vEO
 <details>
 <summary>More Plot Examples</summary>
 
+#### Representational Similarity Analysis (RDM)
+
+![RSA RDM](images/readme/rsa_rdm.png)
+
 | **ICA Component Spectra** | **Artifact Detection** |
 | :---: | :---: |
 | ![ICA Component Spectra](images/readme/ica_components_spectrum.png) | ![Artifact Detection](images/readme/artifact_detection.png) |

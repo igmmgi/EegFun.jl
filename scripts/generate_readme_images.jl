@@ -527,6 +527,29 @@ function gen_decoding(ctx::ShowcaseData)
     save_showcase("decoding.png", res.fig; size = (1000, 620))
 end
 
+function gen_rsa_rdm(ctx::ShowcaseData)
+    dat = copy(get_raw_cont!(ctx))
+    EegFun.rereference!(dat, :avg)
+    EegFun.highpass_filter!(dat, 0.1)
+    EegFun.lowpass_filter!(dat, 30.0)
+    conds = [
+        EegFun.EpochCondition(name = "Cond 1", trigger_sequences = [[1]]),
+        EegFun.EpochCondition(name = "Cond 2", trigger_sequences = [[2]]),
+        EegFun.EpochCondition(name = "Cond 3", trigger_sequences = [[5]]),
+        EegFun.EpochCondition(name = "Cond 4", trigger_sequences = [[6]]),
+    ]
+    epochs = EegFun.extract_epochs(dat, conds, (-0.3, 0.9))
+    EegFun.baseline!(epochs, (-0.2, 0.0))
+    rsa_res = EegFun.rsa(epochs; interval_selection = EegFun.times(-0.2, 0.8), dissimilarity_measure = :correlation, average_trials = true)
+    res = EegFun.plot_rdm_heatmap(
+        rsa_res;
+        time_point = [0.1, 0.25, 0.4, 0.55],
+        plot_title = "Representational Dissimilarity Matrix (RSA)",
+        display_plot = false,
+    )
+    save_showcase("rsa_rdm.png", res.fig; size = (920, 780))
+end
+
 # ---------------------------------------------------------------------------
 # Registry & CLI runner
 # ---------------------------------------------------------------------------
@@ -548,6 +571,7 @@ const GENERATORS = [
     "artifact_detection"        => gen_artifact_detection,
     "plot_gui"                  => gen_plot_gui,
     "decoding"                  => gen_decoding,
+    "rsa_rdm"                   => gen_rsa_rdm,
 ]
 
 function main(args::Vector{String} = ARGS)
