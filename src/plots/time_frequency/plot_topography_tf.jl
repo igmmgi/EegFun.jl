@@ -111,6 +111,7 @@ function plot_topography(
 
     colorbar_kwargs = Dict{Symbol,Any}(pairs(pop!(plot_kwargs, :colorbar_kwargs, (;))))
     colorbar_plot = pop!(plot_kwargs, :colorbar_plot)
+    kw_cb_label = pop!(plot_kwargs, :colorbar_label, "")
     pop!(plot_kwargs, :colorbar_position, nothing)
     pop!(plot_kwargs, :colorbar_plot_numbers, nothing)
 
@@ -130,8 +131,9 @@ function plot_topography(
     !isnothing(highlight_channels) && _draw_highlight_channels!(ax, highlight_channels, layout)
 
     if colorbar_plot
-        cb_label = _tf_colorbar_label(tf_plot, baseline_interval, baseline_method)
-        Colorbar(fig[1, 2], co; colorbar_kwargs..., label = cb_label)
+        cb_label = !isempty(kw_cb_label) ? kw_cb_label : _tf_colorbar_label(tf_plot, baseline_interval, baseline_method)
+        cb_label_kw = haskey(colorbar_kwargs, :label) ? (;) : (; label = cb_label)
+        Colorbar(fig[1, 2], co; cb_label_kw..., colorbar_kwargs...)
     end
 
     hidedecorations!(ax)

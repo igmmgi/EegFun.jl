@@ -375,7 +375,10 @@ function _plot_ica_topography_impl!(
     if colorbar_plot && (isempty(colorbar_plot_numbers) || component in colorbar_plot_numbers)
         cb_pos = _get_colorbar_position(plot_kwargs[:colorbar_position], 1:1, 1:1)
         sg = ax.layoutobservables.gridcontent[].parent
-        Colorbar(sg[cb_pos...], co; plot_kwargs[:colorbar_kwargs]..., tellwidth = true, tellheight = false)
+        cb_kwargs = plot_kwargs[:colorbar_kwargs]
+        cb_label = get(plot_kwargs, :colorbar_label, "")
+        cb_label_kw = (!isempty(cb_label) && !haskey(cb_kwargs, :label)) ? (; label = cb_label) : (;)
+        Colorbar(sg[cb_pos...], co; cb_label_kw..., cb_kwargs..., tellwidth = true, tellheight = false)
     end
     return co
 end

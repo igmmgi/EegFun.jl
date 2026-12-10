@@ -10,11 +10,6 @@ const PLOT_FILTER_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :display_plot => (true, "Whether to display the plot"),
     :plot_title => ("Filter Frequency Response", "Plot title"),
     :show_title => (true, "Whether to show the plot title"),
-    :plot_title_position => (
-        nothing,
-        "Relative (x, y) coordinates for the plot title (e.g., (0.5, 0.95)). If provided, the title is drawn inside the axis.",
-    ),
-    :plot_title_align => ((:center, :top), "Alignment of the inner plot title"),
     :xlabel => ("Frequency (Hz)", "X-axis label"),
     :ylabel => ("Magnitude (dB)", "Y-axis label"),
     :plot_title_fontsize => (24, "Font size for title"),

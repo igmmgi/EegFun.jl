@@ -35,7 +35,6 @@ const _TOPO_RBF_METHODS = Dict{Symbol,Any}(
 mutable struct TopoSelectionState
     active::Observable{Bool}
     bounds::Observable{Tuple{Float64,Float64,Float64,Float64}}
-    visible::Observable{Bool}
     rectangles::Vector{Vector{Makie.Poly}}
     bounds_list::Observable{Vector{Tuple{Float64,Float64,Float64,Float64}}}
     temp_rectangles::Vector{Union{Makie.Poly,Nothing}}
@@ -48,7 +47,6 @@ mutable struct TopoSelectionState
         new(
             Observable(false),
             Observable((0.0, 0.0, 0.0, 0.0)),
-            Observable(false),
             [Makie.Poly[] for _ = 1:n_axes],
             Observable(Tuple{Float64,Float64,Float64,Float64}[]),
             Union{Makie.Poly,Nothing}[nothing for _ = 1:n_axes],
@@ -506,6 +504,7 @@ function _plot_topography!(
     channel_data = isnothing(data_interp) ? Float64[mean(dat[!, lbl]) for lbl in layout.data.label] : Float64[]
     colorbar_kwargs = pop!(plot_kwargs, :colorbar_kwargs, (;))
     colorbar_plot = pop!(plot_kwargs, :colorbar_plot)
+    colorbar_label = pop!(plot_kwargs, :colorbar_label, "")
     highlight_channels = pop!(plot_kwargs, :highlight_channels, nothing)
 
     co, _, _ = _render_topo_surface!(
@@ -525,7 +524,10 @@ function _plot_topography!(
     )
 
     !isnothing(highlight_channels) && _draw_highlight_channels!(ax, highlight_channels, layout)
-    colorbar_plot && Colorbar(fig[cb_pos...], co; colorbar_kwargs...)
+    if colorbar_plot
+        cb_label_kw = (!isempty(colorbar_label) && !haskey(colorbar_kwargs, :label)) ? (; label = colorbar_label) : (;)
+        Colorbar(fig[cb_pos...], co; cb_label_kw..., colorbar_kwargs...)
+    end
 
     return (fig = fig, axes = [ax])
 end
@@ -997,7 +999,6 @@ end
 
 function _start_topo_selection!(ax::Axis, selection_state::TopoSelectionState)
     selection_state.active[] = true
-    selection_state.visible[] = true
     mouse_pos = mouseposition(ax)
     mx, my = Float64(mouse_pos[1]), Float64(mouse_pos[2])
     selection_state.bounds[] = (mx, my, mx, my)
@@ -1058,7 +1059,6 @@ function _clear_all_topo_selections!(selection_state::TopoSelectionState)
     selection_state.bounds_list[] = Tuple{Float64,Float64,Float64,Float64}[]
     empty!(selection_state.selected_channels)
     selection_state.active[] = false
-    selection_state.visible[] = false
 end
 
 function _find_electrodes_in_region(x_min::Float64, y_min::Float64, x_max::Float64, y_max::Float64, original_data)

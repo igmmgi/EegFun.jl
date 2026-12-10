@@ -4,12 +4,6 @@
 ######### Types & Constants ##########
 ######################################
 
-struct TTestResult
-    df::Float64
-    t::Float64
-    p::Float64
-end
-
 struct AnalysisData
     design::Symbol
     data::Vector{Array{Float64,3}}  # [condition1, condition2], each [participants × electrodes × time]
@@ -304,13 +298,6 @@ end
 ######################################
 ########### User Functions ###########
 ######################################
-
-function Base.show(io::IO, result::TTestResult)
-    t_str = isnan(result.t) ? "NaN" : (isinf(result.t) ? (result.t > 0 ? "Inf" : "-Inf") : Printf.@sprintf("%.4f", result.t))
-    p_str = isnan(result.p) ? "NaN" : Printf.@sprintf("%.4f", result.p)
-    df_str = isnan(result.df) ? "NaN" : string(round(Int, result.df))
-    print(io, "t($df_str) = $t_str, p = $p_str")
-end
 
 function Base.show(io::IO, data::StatisticalData)
     n_p1 = size(data.analysis.data[1], 1)

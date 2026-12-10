@@ -115,20 +115,6 @@ _draw_permutation_plan(rng::AbstractRNG, prepared, n_permutations::Int) = _draw_
     n_permutations,
 )
 
-_draw_permutation(rng::AbstractRNG, design::Symbol, n_A::Int, n_B::Int) = vec(_draw_permutation_plan(rng, design, n_A, n_B, 1))
-
-function _shuffle_labels!(
-    shuffled_A::Array{Float64,N},
-    shuffled_B::Array{Float64,N},
-    data1::Array{Float64,N},
-    data2::Array{Float64,N},
-    design::Symbol;
-    rng::AbstractRNG = Random.default_rng(),
-) where {N}
-    permutation = _draw_permutation(rng, design, size(data1, 1), size(data2, 1))
-    return _shuffle_labels!(shuffled_A, shuffled_B, data1, data2, design, permutation)
-end
-
 function _shuffle_labels!(
     shuffled_A::Array{Float64,N},
     shuffled_B::Array{Float64,N},

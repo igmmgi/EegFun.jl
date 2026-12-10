@@ -99,11 +99,6 @@ const PLOT_TOPOGRAPHY_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :num_levels => (20, "Number of contour levels (for ICA plots)."),
     :plot_title => (nothing, "Plot title"),
     :show_title => (true, "Whether to show the plot title"),
-    :plot_title_position => (
-        nothing,
-        "Relative (x, y) coordinates for the plot title (e.g., (0.5, 0.95)). If provided, the title is drawn inside the axis.",
-    ),
-    :plot_title_align => ((:center, :top), "Alignment of the inner plot title"),
     :plot_title_fontsize => (16, "Font size for the title"),
     :time_unit =>
         (:s, "Time unit for display labels (:s or :ms). Only affects title strings — all intervals and selections remain in seconds."),
@@ -144,21 +139,10 @@ const PLOT_ICA_QUALITY_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :min_harmonic_power => (1.5, "Minimum harmonic power threshold for line noise detection"),
     :max_ibi_std_s => (0.2, "Maximum inter-beat interval standard deviation for ECG detection"),
     :min_peak_ratio => (0.7, "Minimum peak ratio for ECG detection"),
-    :plot_title_fontsize => (16, "Font size for plot titles"),
-    :label_fontsize => (14, "Font size for axis labels"),
-    :tick_fontsize => (12, "Font size for tick labels"),
-    :legend_fontsize => (12, "Font size for legend"),
-    :linewidth => (2, "Line width for plot lines"),
-    :line_alpha => (0.8, "Transparency for plot lines"),
     :threshold_style => (:dash, "Line style for threshold lines"),
+    :threshold_color => (:red, "Color for threshold lines"),
     :zscore_threshold_color => (:red, "Color for z-score threshold lines"),
     :zscore_threshold_style => (:dash, "Line style for z-score threshold lines"),
-    :marker_size => (8, "Size of markers"),
-    :marker_alpha => (0.7, "Transparency of markers"),
-    :correlation_color => (:steelblue, "Color for correlation plots"),
-    :threshold_color => (:red, "Color for threshold lines"),
-    :identified_color => (:green, "Color for identified components"),
-    :rejected_color => (:red, "Color for rejected components"),
 )
 
 const _BASE_WAVEFORM_KWARGS = Dict{Symbol,Tuple{Any,String}}(

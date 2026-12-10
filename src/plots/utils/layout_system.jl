@@ -7,8 +7,6 @@
 const LAYOUT_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :topo_plot_width => (0.10, "Width of individual plots in topo layout (as fraction of figure width)"),
     :topo_plot_height => (0.10, "Height of individual plots in topo layout (as fraction of figure height)"),
-    :topo_margin => (0.02, "Margin between plots in topo layout"),
-    :topo_scale_offset => (0.1, "Offset factor for scale plot position"),
     :topo_scale_pos => ((1.0, 0.0), "Position for scale plot as (halign, valign) in [0, 1] (also accepts [-1, 1] topo coordinates)"),
     :grid_dims => (nothing, "Grid dimensions as (rows, cols) tuple. If nothing, automatically calculated"),
     :grid_rowgap => (10, "Gap between rows in grid layout (in pixels)"),

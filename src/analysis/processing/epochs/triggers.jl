@@ -359,12 +359,6 @@ function _collect_sequence_positions(array, sequence, start_idx::Int, ignore_val
     return positions
 end
 
-_matches_expected(actual::Integer, expected::Integer) = actual == expected
-
-_matches_expected(actual::Real, expected::Integer) = actual == expected
-
-_matches_expected(actual::Integer, expected::Real) = actual == expected
-
 _matches_expected(actual::Real, expected::Real) = actual == expected
 
 _matches_expected(actual::Real, expected::Symbol) = expected == :any

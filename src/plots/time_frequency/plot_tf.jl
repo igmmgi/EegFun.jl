@@ -39,11 +39,6 @@ const PLOT_TF_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :plot_title => (nothing, "Plot title. If nothing, automatically determined from condition name and channel"),
     :show_title => (true, "Whether to show the plot title"),
     :plot_title_fontsize => (16, "Font size for plot titles"),
-    :plot_title_position => (
-        nothing,
-        "Relative (x, y) coordinates for the plot title (e.g., (0.5, 0.95)). If provided, the title is drawn inside the axis.",
-    ),
-    :plot_title_align => ((:center, :top), "Alignment of the inner plot title"),
     :xticks => (nothing, "Custom x-axis ticks (e.g., -0.2:0.2:1.0)"),
     :yticks => (nothing, "Custom y-axis ticks (e.g., [2, 10, 20, 40, 80])"),
     :time_unit => (
@@ -185,6 +180,7 @@ function plot_tf(tf_data::AbstractVector{<:TimeFreqData}; channel_selection = ch
             time_unit = time_unit,
         )
         ax.title = show_title ? (isnothing(plot_kwargs[:plot_title]) ? "$(tf.condition_name) — $channel" : plot_kwargs[:plot_title]) : ""
+        ax.titlesize = plot_kwargs[:plot_title_fontsize]
 
         col != 1 && (ax.ylabel = ""; ax.yticklabelsvisible = false)
         row != rows && (ax.xlabel = ""; ax.xticklabelsvisible = false)
@@ -334,6 +330,7 @@ function plot_tf(
         else
             isnothing(title) ? string(channel) : title
         end
+        ax.titlesize = plot_kwargs[:plot_title_fontsize]
     end
 
     if plot_layout.type == :grid

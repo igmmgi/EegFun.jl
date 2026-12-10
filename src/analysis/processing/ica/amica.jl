@@ -8,10 +8,8 @@ mutable struct AmicaLearningRate{T<:Real}
     lrate::T
     lrate0::T
     min_lrate::T
-    max_lrate::T
     lratefact::T
     shapelrate::T
-    shapelrate0::T
     shapelratefact::T
     numdecs::Int
     maxdecs::Int
@@ -69,7 +67,6 @@ function AmicaLearningRate(
     T::Type{<:Real} = Float64;
     lrate0 = 0.1,
     min_lrate = 1e-8,
-    max_lrate = 1.0,
     lratefact = 0.5,
     shapelrate0 = 0.05,
     shapelratefact = 0.5,
@@ -83,9 +80,7 @@ function AmicaLearningRate(
         T(lrate0),
         T(lrate0),
         T(min_lrate),
-        T(max_lrate),
         T(lratefact),
-        T(shapelrate0),
         T(shapelrate0),
         T(shapelratefact),
         0,
@@ -604,7 +599,6 @@ function _calculate_amica_lrate!(
         lrate.numdecs += 1
         if lrate.numdecs >= lrate.maxdecs
             lrate.lrate0 *= lrate.lratefact
-            iter > newt_start_iter && (lrate.shapelrate0 *= lrate.shapelratefact)
             (do_newton && iter > newt_start_iter) && (lrate.newtrate *= lrate.lratefact)
             lrate.numdecs = 0
         end

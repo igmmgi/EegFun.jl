@@ -11,7 +11,6 @@ const PLOT_EPOCHS_KWARGS = merge(
         :baseline_interval => (nothing, "Baseline interval as (start, stop) tuple or range in seconds"),
         :avg_linewidth_multiplier => (2.0, "Multiplier for average line width."),
         :trial_alpha => (0.25, "Alpha (transparency) for individual trial traces"),
-        :layout => (:single, "Layout type: :single, :grid, or :topo"),
     ),
 )
 

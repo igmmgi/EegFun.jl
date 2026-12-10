@@ -131,7 +131,7 @@ function plot_erp_image(
     layout_kwargs = pop!(plot_kwargs, :layout_kwargs, (;))
     colorbar_kwargs = pop!(plot_kwargs, :colorbar_kwargs, (;))
 
-    fig = _eegfun_figure()
+    fig = _eegfun_figure(figure_padding = plot_kwargs[:figure_padding])
     plot_layout = create_layout(layout, all_plot_channels, dat_subset.layout; layout_kwargs...)
 
     if layout == :grid && colorbar_enabled
@@ -170,7 +170,7 @@ function plot_erp_image(
             plot_kwargs[:boxcar_average] > 1 ? _apply_boxcar_average(raw, plot_kwargs[:boxcar_average]) : raw
         else
             raw = _extract_erp_image_channel(dat_subset.data, DataFrames.columnindex(first_df, channel))
-            plot_kwargs[:boxcar_average] > 1 ? _apply_boxcar_average!(raw, plot_kwargs[:boxcar_average]) : raw
+            plot_kwargs[:boxcar_average] > 1 ? _apply_boxcar_average(raw, plot_kwargs[:boxcar_average]) : raw
         end
 
         resolved_cmap = _resolve_theme_colormap(ax, plot_kwargs[:colormap])
@@ -199,11 +199,13 @@ function plot_erp_image(
         ylims!(ax, (1, n_eps))
 
         if colorbar_enabled
+            cb_label = plot_kwargs[:colorbar_label]
+            cb_label_kw = (!isempty(cb_label) && !haskey(colorbar_kwargs, :label)) ? (; label = cb_label) : (;)
             if plot_layout.type == :single
-                Colorbar(fig[cb_pos...], hm; colorbar_kwargs...)
+                Colorbar(fig[cb_pos...], hm; cb_label_kw..., colorbar_kwargs...)
             elseif plot_layout.type == :grid && (isempty(colorbar_plot_numbers) || idx in colorbar_plot_numbers)
                 sg = ax.layoutobservables.gridcontent[].parent
-                Colorbar(sg[cb_pos...], hm; colorbar_kwargs...)
+                Colorbar(sg[cb_pos...], hm; cb_label_kw..., colorbar_kwargs...)
             end
         end
     end
@@ -228,7 +230,7 @@ function plot_erp_image(
     if plot_layout.type == :topo
         plot_w = plot_layout.metadata[:topo_plot_width]
         plot_h = plot_layout.metadata[:topo_plot_height]
-        scale_pos = get(plot_kwargs, :layout_topo_scale_pos, get(plot_layout.metadata, :topo_scale_pos, (1.0, 0.0)))
+        scale_pos = get(plot_layout.metadata, :topo_scale_pos, (1.0, 0.0))
         is_topo_coords = scale_pos[1] < 0.0 || scale_pos[2] < 0.0
         scale_halign = is_topo_coords ? clamp((scale_pos[1] + 1) / 2, 0.0, 1.0) : clamp(scale_pos[1], 0.0, 1.0)
         scale_valign = is_topo_coords ? clamp((scale_pos[2] + 1) / 2, 0.0, 1.0) : clamp(scale_pos[2], 0.0, 1.0)
@@ -309,6 +311,10 @@ function plot_erp_image(
 
         rowsize!(fig.layout, 1, Relative(2 / 3))
         rowsize!(fig.layout, 2, Relative(1 / 3))
+    end
+
+    if !isempty(plot_kwargs[:figure_title])
+        Label(fig[0, :], plot_kwargs[:figure_title], fontsize = plot_kwargs[:figure_title_fontsize], font = :bold, tellwidth = false)
     end
 
     length(axes) > 1 && linkxaxes!(axes...)
@@ -398,10 +404,6 @@ end
 
 # Smooths an (n_samples × n_epochs) image matrix across epochs (columns) using a running column sum
 function _apply_boxcar_average(img::Matrix{Float64}, window_size::Int)
-    return _apply_boxcar_average!(Matrix{Float64}(undef, size(img)...), img, window_size)
-end
-
-function _apply_boxcar_average!(img::Matrix{Float64}, window_size::Int)
     return _apply_boxcar_average!(Matrix{Float64}(undef, size(img)...), img, window_size)
 end
 

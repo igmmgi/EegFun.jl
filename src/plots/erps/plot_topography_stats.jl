@@ -348,11 +348,14 @@ function _render_topo_grid!(
     end
 
     target_gl = use_subgrid ? (fig[1, 1] = GridLayout()) : fig.layout
-    (show_title && !isempty(fig_title)) && Label(target_gl[0, 1:n_cols], fig_title, fontsize = header_fontsize, font = :bold)
+    eff_header_fs = haskey(raw_kwargs, :figure_title_fontsize) ? plot_kwargs[:figure_title_fontsize] : header_fontsize
+    (show_title && !isempty(fig_title)) && Label(target_gl[0, 1:n_cols], fig_title, fontsize = eff_header_fs, font = :bold)
 
     colorbar_kwargs = Dict{Symbol,Any}(pairs(pop!(plot_kwargs, :colorbar_kwargs, (;))))
     pop!(colorbar_kwargs, :colorrange, nothing)
-    pop!(colorbar_kwargs, :label, nothing)
+    user_cb_label = pop!(colorbar_kwargs, :label, nothing)
+    kw_cb_label = pop!(plot_kwargs, :colorbar_label, "")
+    eff_cb_label = !isnothing(user_cb_label) ? user_cb_label : (!isempty(kw_cb_label) ? kw_cb_label : colorbar_label)
     colorbar_plot = pop!(plot_kwargs, :colorbar_plot, true)
     pop!(plot_kwargs, :colorbar_position, nothing)
     pop!(plot_kwargs, :colorbar_plot_numbers, nothing)
@@ -429,7 +432,7 @@ function _render_topo_grid!(
 
     cb = if colorbar_plot
         cb_slot = use_subgrid ? fig[1, 2] : fig[1:n_rows, n_cols+1]
-        Colorbar(cb_slot; colorbar_kwargs..., colormap = actual_colormap, colorrange = colorrange, label = colorbar_label)
+        Colorbar(cb_slot; colorbar_kwargs..., colormap = actual_colormap, colorrange = colorrange, label = eff_cb_label)
     else
         nothing
     end

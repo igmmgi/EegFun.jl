@@ -95,7 +95,6 @@ function plot_tf_stats(
     significance_linewidth::Real = 2.0,
     figure_size::Union{Nothing,Tuple{Int,Int}} = nothing,
     display_plot::Bool = true,
-    kwargs...,
 )
     content in (:tvalues, :difference, :power_a, :power_b) ||
         @minimal_error("content must be :tvalues, :difference, :power_a, or :power_b, got :$content")

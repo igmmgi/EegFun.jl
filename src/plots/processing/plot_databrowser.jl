@@ -52,26 +52,23 @@ const PLOT_DATABROWSER_KWARGS = Dict{Symbol,Tuple{Any,String}}(
 abstract type AbstractDataState end
 
 mutable struct Marker
-    data::Any
     line::Any
     text::Any
     name::Symbol
-    visible::Bool
     observers::Vector{Any}
-    Marker(data, line, text, name, visible, observers = Any[]) = new(data, line, text, name, visible, observers)
+    Marker(line, text, name, observers = Any[]) = new(line, text, name, observers)
 end
 
 mutable struct SelectionState
     active::Observable{Bool}
     bounds::Observable{Tuple{Float64,Float64}}
-    visible::Observable{Bool}
     rectangle::Makie.Poly
     selected_regions::Observable{Vector{Tuple{Float64,Float64}}}
     region_plots::Vector{Makie.Poly}
     function SelectionState(ax, plot_kwargs)
         poly_element =
             poly!(ax, [Point2f(0.0, 0.0)], color = (plot_kwargs[:selection_color], plot_kwargs[:selection_alpha]), visible = false)
-        new(Observable(false), Observable((0.0, 0.0)), Observable(false), poly_element, Observable(Tuple{Float64,Float64}[]), Makie.Poly[])
+        new(Observable(false), Observable((0.0, 0.0)), poly_element, Observable(Tuple{Float64,Float64}[]), Makie.Poly[])
     end
 end
 
@@ -747,15 +744,6 @@ end
 function _apply_single_ica_removal!(cur::SingleDataFrameEeg, orig::SingleDataFrameEeg, ica::InfoIca, comp::Int)
     act = Vector{Float64}(undef, nrow(cur.data))
     _apply_df_ica_removal!(cur.data, orig.data, ica, comp, act)
-    return nothing
-end
-
-function _apply_single_ica_removal!(cur::EpochData, orig::EpochData, ica::InfoIca, comp::Int)
-    isempty(cur.data) && return nothing
-    act = Vector{Float64}(undef, nrow(cur.data[1]))
-    for ep in eachindex(cur.data)
-        _apply_df_ica_removal!(cur.data[ep], orig.data[ep], ica, comp, act)
-    end
     return nothing
 end
 
@@ -2021,7 +2009,6 @@ function _clear_x_region_selection!(state)
     # Single point avoids CairoMakie empty-polygon issues
     state.selection.rectangle[1] = [Point2f(0.0, 0.0)]
     state.selection.bounds[] = (0.0, 0.0)
-    state.selection.visible[] = false
     state.selection.rectangle.visible[] = false
 end
 
@@ -2161,7 +2148,6 @@ function _add_marker!(markers, ax, state, data, col; label = nothing, trial = no
     push!(
         markers,
         Marker(
-            marker_data,
             vlines!(ax, visible_times, color = :grey, linewidth = 1, visible = visible),
             text!(
                 ax,
@@ -2173,7 +2159,6 @@ function _add_marker!(markers, ax, state, data, col; label = nothing, trial = no
                 visible = visible,
             ),
             col,
-            visible,
             Any[marker_obs, visible_times, visible_labels, visible_positions],
         ),
     )
@@ -2874,7 +2859,6 @@ _get_title(dat::ErpData) = "Epoch Average (n=$(n_epochs(dat)))"
 function _plot_vertical_lines!(ax, marker, active)
     marker.line.visible = active
     marker.text.visible = active
-    marker.visible = active
 end
 
 function _add_scale_indicator!(ax, state, plot_kwargs; listeners::Union{Nothing,Vector{Any}} = nothing)

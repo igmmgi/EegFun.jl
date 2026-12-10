@@ -464,38 +464,18 @@ function run_all_docs(project_root::String)
     return true
 end
 
-function generate_demos(project_root::String)
-    print_colored(YELLOW, "Generating demo documentation...")
-
-    try
-        generate_demos_path = joinpath(project_root, "docs", "generate_demos.jl")
-        if !isfile(generate_demos_path)
-            print_colored(RED, " generate_demos.jl not found at $generate_demos_path")
-            return false
-        end
-
-        include(generate_demos_path)
-        print_colored(GREEN, " Demo documentation generated successfully")
-        return true
-    catch e
-        print_colored(RED, " Error generating demos: $e")
-        return false
-    end
-end
-
 function generate_demo_screenshots(project_root::String)
-    print_colored(YELLOW, "Generating demo screenshots (requires CairoMakie)...")
+    print_colored(YELLOW, "Generating README showcase screenshots (requires CairoMakie)...")
 
-    screenshots_script = joinpath(project_root, "docs", "generate_demo_screenshots.jl")
+    screenshots_script = joinpath(project_root, "scripts", "generate_readme_images.jl")
     if !isfile(screenshots_script)
-        print_colored(RED, " generate_demo_screenshots.jl not found at $screenshots_script")
+        print_colored(RED, " generate_readme_images.jl not found at $screenshots_script")
         return false
     end
 
     try
-        include(screenshots_script)
-        generate_all_screenshots()
-        print_colored(GREEN, " Demo screenshots generated successfully")
+        run(`$(Base.julia_cmd()) --project=$(joinpath(project_root, "docs")) $screenshots_script`)
+        print_colored(GREEN, " README screenshots generated successfully")
         return true
     catch e
         print_colored(RED, " Error generating screenshots: $e")

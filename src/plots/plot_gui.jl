@@ -13,7 +13,6 @@ Base.@kwdef mutable struct GUIState
     condition::Observable{String} = Observable("")
     epoch::Observable{String} = Observable("")
     plottype::Observable{String} = Observable("select")
-    layout::Observable{String} = Observable("select")
     layout_file::Observable{String} = Observable("")
     layout_object::Observable{Union{Nothing,Layout}} = Observable{Union{Nothing,Layout}}(nothing)
     electrodes::Observable{Vector{String}} = Observable(String[])
@@ -29,8 +28,6 @@ Base.@kwdef mutable struct GUIState
     layout_type::Observable{String} = Observable("single")
     average_channels::Observable{Bool} = Observable(false)
     invert_y::Observable{Bool} = Observable(false)
-    submenu_active::Observable{Bool} = Observable(false)
-    submenu_type::Observable{String} = Observable("")
     channel_menu::Union{Nothing,Menu} = nothing
     ica_components::Observable{String} = Observable("")
 end
@@ -174,7 +171,6 @@ function _build_file_column!(main_layout, gui_state)
         if !isnothing(filename) && filename != ""
             basename_only = basename(filename)
             gui_state.layout_file[] = filename
-            gui_state.layout[] = basename_only
             layout_label_text[] = basename_only
             try
                 layout = read_layout(filename)
@@ -195,22 +191,15 @@ function _build_file_column!(main_layout, gui_state)
         try
             if selection == "ICA >"
                 submenu_dropdown.options = ["Select", "Components", "Activation"]
-                gui_state.submenu_active[] = true
-                gui_state.submenu_type[] = "ica"
                 component_bc[] = :white
             elseif selection == "ERP Analysis >"
                 submenu_dropdown.options = ["Select", "ERP GUI"]
-                gui_state.submenu_active[] = true
-                gui_state.submenu_type[] = "erp_analysis"
                 component_bc[] = :lightgrey
             elseif selection == "Diagnostic Plots >"
                 submenu_dropdown.options = ["Select", "Channel Summary", "Layout View"]
-                gui_state.submenu_active[] = true
-                gui_state.submenu_type[] = "diagnostic"
                 component_bc[] = :lightgrey
             else
                 gui_state.plottype[] = selection
-                gui_state.submenu_active[] = false
                 component_bc[] = :lightgrey
             end
         finally

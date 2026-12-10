@@ -169,39 +169,6 @@ function _apply_neighbor_plans!(df::DataFrame, plans::Vector{Tuple{Int,Symbol,Ve
 end
 
 function _repair_channels_neighbor!(
-    data::AbstractMatrix,
-    channels::AbstractVector{Symbol},
-    channels_to_repair::AbstractVector{Symbol},
-    neighbors_dict::AbstractDict{Symbol,Neighbors};
-    repair_info = nothing,
-    bad_channels::Union{Nothing,AbstractVector{Symbol}} = nothing,
-)
-    size(data, 1) == length(channels) ||
-        @minimal_error("Number of channels ($(length(channels))) doesn't match data dimensions ($(size(data, 1)))")
-
-    plans = _resolve_neighbor_plans(channels, channels_to_repair, neighbors_dict; repair_info = repair_info, bad_channels = bad_channels)
-    isempty(plans) && return Symbol[]
-
-    n_tp = size(data, 2)
-    temp_traces = Matrix{Float64}(undef, length(plans), n_tp)
-    for (slot, (_, _, clean_idxs, _, weights)) in enumerate(plans)
-        @inbounds for t = 1:n_tp
-            acc = 0.0
-            for k in eachindex(clean_idxs)
-                acc = muladd(Float64(data[clean_idxs[k], t]), weights[k], acc)
-            end
-            temp_traces[slot, t] = acc
-        end
-    end
-    for (slot, (bad_idx, _, _, _, _)) in enumerate(plans)
-        @inbounds for t = 1:n_tp
-            data[bad_idx, t] = temp_traces[slot, t]
-        end
-    end
-    return [bad_ch for (_, bad_ch, _, _, _) in plans]
-end
-
-function _repair_channels_neighbor!(
     data::Union{ContinuousData,ErpData},
     channels_to_repair::AbstractVector{Symbol},
     neighbors_dict::AbstractDict{Symbol,Neighbors};

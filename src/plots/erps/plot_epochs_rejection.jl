@@ -31,7 +31,6 @@ Stores the interactive UI state of [`detect_bad_epochs_interactive`](@ref).
 # Fields
 - `epoch_data::EpochData`: Epoched EEG dataset under inspection
 - `selected_channels::Vector{Symbol}`: Ordered channel symbols displayed in each epoch panel
-- `selected_channels_set::Set{Symbol}`: Fast lookup set for `selected_channels`
 - `rejected::Vector{Bool}`: Per-epoch rejection flags (`length == n_total_epochs`)
 - `current_page::Observable{Int}`: Currently visible 1-based page index
 - `epochs_per_page::Int`: Number of epoch subplots per page (`rows * cols`)
@@ -49,7 +48,6 @@ Stores the interactive UI state of [`detect_bad_epochs_interactive`](@ref).
 mutable struct EpochRejectionState
     epoch_data::EpochData
     selected_channels::Vector{Symbol}
-    selected_channels_set::Set{Symbol}
     rejected::Vector{Bool}
     current_page::Observable{Int}
     epochs_per_page::Int
@@ -142,14 +140,12 @@ function detect_bad_epochs_interactive(
     fontsize_kw = isnothing(plot_kwargs[:theme_fontsize]) ? (;) : (; fontsize = plot_kwargs[:theme_fontsize])
     fig = _eegfun_figure(; figure_padding = 50, fontsize_kw...)
 
-    selected_channels_set = Set(selected_channels)
     colors = collect(Any, Makie.to_colormap(_resolve_theme_colormap(fig, plot_kwargs[:colormap])))
     global_ylim = plot_kwargs[:global_ylim] ? _calculate_global_ylim(dat, selected_channels) : nothing
 
     state = EpochRejectionState(
         dat,
         selected_channels,
-        selected_channels_set,
         rejected,
         Observable(1),
         epochs_per_page,

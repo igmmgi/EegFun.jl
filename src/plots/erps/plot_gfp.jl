@@ -18,11 +18,6 @@ const PLOT_GFP_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :plot_title => (nothing, "Plot title"),
     :show_title => (true, "Whether to show the plot title"),
     :plot_title_fontsize => (16, "Font size for plot titles"),
-    :plot_title_position => (
-        nothing,
-        "Relative (x, y) coordinates for the plot title (e.g., (0.5, 0.95)). If provided, the title is drawn inside the axis.",
-    ),
-    :plot_title_align => ((:center, :top), "Alignment of the inner plot title"),
 
     # Legend
     :legend => (true, "Whether to show the legend when plotting multiple conditions"),
@@ -106,7 +101,10 @@ function plot_gfp(
         end
         ax_erp.xlabel = ""
         ax_erp.ylabel = "Amplitude (μV)"
-        plot_kwargs[:show_title] && (ax_erp.title = isnothing(plot_kwargs[:plot_title]) ? "EEG Channels" : plot_kwargs[:plot_title])
+        if plot_kwargs[:show_title]
+            ax_erp.title = isnothing(plot_kwargs[:plot_title]) ? "EEG Channels" : plot_kwargs[:plot_title]
+            ax_erp.titlesize = plot_kwargs[:plot_title_fontsize]
+        end
         plot_kwargs[:add_x_origin] && vlines!(ax_erp, [0.0], color = :black, linewidth = 1, linestyle = :dash)
         panel_idx += 1
     end
@@ -272,6 +270,7 @@ function _plot_gfp_panels!(
 
     if plot_kwargs[:show_title]
         ax_gfp.title = (!has_erp_traces && !isnothing(plot_kwargs[:plot_title])) ? plot_kwargs[:plot_title] : "Global Field Power"
+        ax_gfp.titlesize = plot_kwargs[:plot_title_fontsize]
     end
 
     _set_axis_properties!(
@@ -298,7 +297,10 @@ function _plot_gfp_panels!(
             c = colors[mod1(i, length(colors))]
             lines!(ax_diss, df[!, :time], df[!, :dissimilarity]; color = c, linewidth = lw, linestyle = resolved_linestyle)
         end
-        plot_kwargs[:show_title] && (ax_diss.title = "Global Dissimilarity")
+        if plot_kwargs[:show_title]
+            ax_diss.title = "Global Dissimilarity"
+            ax_diss.titlesize = plot_kwargs[:plot_title_fontsize]
+        end
         _set_axis_properties!(
             ax_diss;
             xlim = plot_kwargs[:xlim],

@@ -9,11 +9,6 @@ const PLOT_CORRELATION_HEATMAP_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :display_plot => (true, "Whether to display the plot"),
     :plot_title => (nothing, "Plot title"),
     :show_title => (true, "Whether to show the plot title"),
-    :plot_title_position => (
-        nothing,
-        "Relative (x, y) coordinates for the plot title (e.g., (0.5, 0.95)). If provided, the title is drawn inside the axis.",
-    ),
-    :plot_title_align => ((:center, :top), "Alignment of the inner plot title"),
     :plot_title_fontsize => (16, "Font size for the title"),
     :colormap => (nothing, "Colormap for the heatmap"),
     :colorrange => ((-1, 1), "Color range for the heatmap and colorbar (should be -1 to 1 for correlations)"),
@@ -148,7 +143,10 @@ function _plot_correlation_heatmap_impl!(ax::Axis, corr_df::DataFrame, plot_kwar
     if plot_kwargs[:colorbar_plot]
         cb_pos = _get_colorbar_position(plot_kwargs[:colorbar_position], 1:1, 1:1)
         sg = ax.layoutobservables.gridcontent[].parent
-        Colorbar(sg[cb_pos...]; colormap = actual_cmap, limits = colorrange, plot_kwargs[:colorbar_kwargs]...)
+        cb_kwargs = plot_kwargs[:colorbar_kwargs]
+        cb_label = plot_kwargs[:colorbar_label]
+        cb_label_kw = (!isempty(cb_label) && !haskey(cb_kwargs, :label)) ? (; label = cb_label) : (;)
+        Colorbar(sg[cb_pos...]; colormap = actual_cmap, limits = colorrange, cb_label_kw..., cb_kwargs...)
     end
     return ax
 end

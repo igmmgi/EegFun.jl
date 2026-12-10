@@ -10,7 +10,6 @@ const PLOT_RSA_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :figure_title => ("", "Title drawn at the top of the entire figure canvas"),
     :figure_title_fontsize => (24, "Font size for figure title"),
     :figure_padding => ((10, 30, 10, 10), "Padding around entire figure as (left, right, bottom, top) tuple (in pixels)"),
-    :interactive => (true, "Enable interactive features (true/false)"),
 
     # Axis limits and labels
     :xlim => (nothing, "X-axis limits as (min, max) tuple. If nothing, automatically determined"),

@@ -8,7 +8,6 @@ const _HEAD_CENTER_3D = GeometryBasics.Point3f(0.0f0, -0.015f0, 0.015f0)
 
 struct _CachedHeadMesh
     mesh::GeometryBasics.Mesh
-    verts::Vector{GeometryBasics.Point3f}
     v_dirs::Vector{GeometryBasics.Point3f}
     v_dists::Vector{Float32}
     grid::Matrix{Float64}
@@ -132,7 +131,9 @@ function plot_topography_3d(
 
     if colorbar_plot && !isnothing(last_mesh)
         cb_pos = _get_colorbar_position(pop!(plot_kwargs, :colorbar_position, :right), 1:rows, 1:cols)
-        Colorbar(fig[cb_pos...], last_mesh; colorbar_kwargs...)
+        cb_label = pop!(plot_kwargs, :colorbar_label, "")
+        cb_label_kw = (!isempty(cb_label) && !haskey(colorbar_kwargs, :label)) ? (; label = cb_label) : (;)
+        Colorbar(fig[cb_pos...], last_mesh; cb_label_kw..., colorbar_kwargs...)
     end
 
     display_plot && _display_figure(fig)
@@ -195,7 +196,9 @@ function plot_topography_3d(
     if pop!(plot_kwargs, :colorbar_plot, true)
         colorbar_kwargs = pop!(plot_kwargs, :colorbar_kwargs, (;))
         cb_pos = _get_colorbar_position(pop!(plot_kwargs, :colorbar_position, :right), 1:1, 1:1)
-        Colorbar(fig[cb_pos...], m; colorbar_kwargs...)
+        cb_label = pop!(plot_kwargs, :colorbar_label, "")
+        cb_label_kw = (!isempty(cb_label) && !haskey(colorbar_kwargs, :label)) ? (; label = cb_label) : (;)
+        Colorbar(fig[cb_pos...], m; cb_label_kw..., colorbar_kwargs...)
     end
 
     _apply_3d_camera!(ax, pop!(plot_kwargs, :camera_azimuth, nothing), pop!(plot_kwargs, :camera_elevation, nothing))
@@ -270,7 +273,7 @@ function _parse_head_mesh()
         v_dirs[i] = d > 0 ? (v_vec / d) : GeometryBasics.Point3f(0.0f0, 0.0f0, 0.0f0)
     end
 
-    return _CachedHeadMesh(mesh, verts, v_dirs, v_dists, grid)
+    return _CachedHeadMesh(mesh, v_dirs, v_dists, grid)
 end
 
 function _get_cached_head_mesh()

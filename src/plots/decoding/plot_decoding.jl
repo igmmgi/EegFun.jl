@@ -9,7 +9,6 @@ const PLOT_DECODING_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :display_plot => (true, "Display the plot (true/false)"),
     :figure_title => ("", "Title drawn at the top of the entire figure canvas"),
     :figure_title_fontsize => (24, "Font size for figure title"),
-    :interactive => (true, "Enable interactive features (true/false)"),
 
     # Axis limits and labels
     :xlim => (nothing, "X-axis limits as (min, max) tuple. If nothing, automatically determined"),
@@ -21,11 +20,6 @@ const PLOT_DECODING_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :plot_title => (nothing, "Plot title"),
     :show_title => (true, "Show plot title (true/false)"),
     :plot_title_fontsize => (16, "Font size for plot titles"),
-    :plot_title_position => (
-        nothing,
-        "Relative (x, y) coordinates for the plot title (e.g., (0.5, 0.95)). If provided, the title is drawn inside the axis.",
-    ),
-    :plot_title_align => ((:center, :top), "Alignment of the inner plot title"),
 
     # Line styling
     :linewidth => (2, "Line width for decoding curve"),
@@ -91,11 +85,12 @@ function plot_decoding(decoded::DecodedData; kwargs...)
     plot_kwargs = _merge_plot_kwargs(PLOT_DECODING_KWARGS, kwargs)
     title_text = plot_kwargs[:plot_title]
 
-    fig = _eegfun_figure(size = (800, 600))
+    fig = _eegfun_figure(size = (800, 600), figure_padding = plot_kwargs[:figure_padding])
     ax = Axis(
         fig[1, 1],
         xlabel = plot_kwargs[:xlabel],
         ylabel = plot_kwargs[:ylabel],
+        titlesize = plot_kwargs[:plot_title_fontsize],
         xgridvisible = plot_kwargs[:xgrid],
         ygridvisible = plot_kwargs[:ygrid],
     )
@@ -123,7 +118,7 @@ function plot_decoding(decoded_list::AbstractVector{<:DecodedData}; kwargs...)
 
     n_subjects = length(decoded_list)
     rows, cols = _best_rect(n_subjects)
-    fig = _eegfun_figure(size = (400 * cols, 300 * rows))
+    fig = _eegfun_figure(size = (400 * cols, 300 * rows), figure_padding = plot_kwargs[:figure_padding])
 
     time_min, time_max = Inf, -Inf
     y_min, y_max = Inf, -Inf
@@ -149,6 +144,7 @@ function plot_decoding(decoded_list::AbstractVector{<:DecodedData}; kwargs...)
             fig[row, col],
             xlabel = row == rows ? plot_kwargs[:xlabel] : "",
             ylabel = col == 1 ? plot_kwargs[:ylabel] : "",
+            titlesize = plot_kwargs[:plot_title_fontsize],
             xgridvisible = plot_kwargs[:xgrid],
             ygridvisible = plot_kwargs[:ygrid],
         )
@@ -289,8 +285,16 @@ function plot_confusion_matrix(decoded::DecodedData; time_point::Union{Float64,I
     n_classes = size(confusion, 1)
 
     # yreversed = true puts row 1 (True class 1) at top so diagonal runs top-left to bottom-right
-    fig = _eegfun_figure(size = (650, 600))
-    ax = Axis(fig[1, 1], title = title_str, xlabel = "Predicted", ylabel = "True", yreversed = true, aspect = DataAspect())
+    fig = _eegfun_figure(size = (650, 600), figure_padding = plot_kwargs[:figure_padding])
+    ax = Axis(
+        fig[1, 1],
+        title = title_str,
+        titlesize = plot_kwargs[:plot_title_fontsize],
+        xlabel = "Predicted",
+        ylabel = "True",
+        yreversed = true,
+        aspect = DataAspect(),
+    )
 
     # Makie heatmap!(ax, xs, ys, Z) maps Z[x, y] to (x = xs[x], y = ys[y]); permutedims maps confusion[i, j] to (x = j, y = i)
     cmap_val = isnothing(plot_kwargs[:colormap]) ? :Blues : plot_kwargs[:colormap]

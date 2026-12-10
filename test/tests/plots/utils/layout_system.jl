@@ -60,7 +60,7 @@ using EegFun
         @test length(layout.positions) == length(channels)
         @test haskey(layout.metadata, :topo_plot_width)
         @test haskey(layout.metadata, :topo_plot_height)
-        @test haskey(layout.metadata, :topo_margin)
+        @test haskey(layout.metadata, :topo_scale_pos)
     end
 
     @testset "create_layout function" begin

@@ -278,17 +278,6 @@ function _tf_gpu_buffers(g::TFGeometry; extra...)
     return merge(base, values(extra))
 end
 
-function _tf_reset_outputs!(buf::TFBuffers, g::TFGeometry)
-    if g.return_trials
-        fill!(buf.power_trials, 0.0)
-        g.return_phase && fill!(buf.conv_trials, 0.0im)
-    else
-        fill!(buf.power_avg, 0.0)
-        g.return_phase && fill!(buf.conv_avg, 0.0im)
-    end
-    return nothing
-end
-
 function _tf_reset_outputs!(gb::NamedTuple, g::TFGeometry)
     if g.return_trials
         fill!(gb.eegpower_trials_gpu, 0.0)

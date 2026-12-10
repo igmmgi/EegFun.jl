@@ -21,11 +21,6 @@ const PLOT_POWER_SPECTRUM_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :ylabel => ("Power Spectral Density (μV²/Hz)", "Y-axis label"),
     :plot_title => ("Power Spectrum", "Plot title"),
     :show_title => (true, "Whether to show the plot title"),
-    :plot_title_position => (
-        nothing,
-        "Relative (x, y) coordinates for the plot title (e.g., (0.5, 0.95)). If provided, the title is drawn inside the axis.",
-    ),
-    :plot_title_align => ((:center, :top), "Alignment of the inner plot title"),
 
     # Scale parameters
     :xscale => (:linear, "X-axis scale: :linear or :log10"),
@@ -44,7 +39,6 @@ const PLOT_POWER_SPECTRUM_KWARGS = Dict{Symbol,Tuple{Any,String}}(
 
     # Frequency band styling
     :freq_band_alpha => (0.3, "Transparency for frequency band indicators"),
-    :freq_band_height => (0.1, "Height of frequency band indicators"),
 
     # Grid styling
     :xgrid => (true, "Whether to show x-axis grid"),
@@ -142,7 +136,7 @@ function plot_channel_spectrum(
 
     if plot_kwargs[:legend] && !isempty(channels_to_plot)
         n_channels = length(channels_to_plot)
-        axislegend(ax, nbanks = n_channels > 10 ? cld(n_channels, 20) : 1)
+        axislegend(ax, nbanks = n_channels > 10 ? cld(n_channels, 20) : 1, labelsize = plot_kwargs[:legend_fontsize])
     end
 
     plot_kwargs[:display_plot] && _display_figure(fig)
@@ -176,7 +170,7 @@ function plot_channel_spectrum(dat::SpectrumData; channel_selection = channels()
 
     if plot_kwargs[:legend]
         n_channels = length(valid_channels)
-        axislegend(ax, nbanks = n_channels > 10 ? cld(n_channels, 20) : 1)
+        axislegend(ax, nbanks = n_channels > 10 ? cld(n_channels, 20) : 1, labelsize = plot_kwargs[:legend_fontsize])
     end
 
     plot_kwargs[:display_plot] && _display_figure(fig)
@@ -264,7 +258,7 @@ function plot_ica_component_spectrum(
 
     if plot_kwargs[:legend]
         ncols = n_sel > 10 ? cld(n_sel, 10) : 1
-        axislegend(ax, nbanks = ncols)
+        axislegend(ax, nbanks = ncols, labelsize = plot_kwargs[:legend_fontsize])
     end
 
     plot_kwargs[:display_plot] && _display_figure(fig)

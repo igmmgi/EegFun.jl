@@ -81,9 +81,6 @@ end
 _calculate_reference!(reference::Vector{Float64}, dat::DataFrame, ref_indices::AbstractVector{<:Integer}) =
     _fill_colmeans_idx!(reference, dat, ref_indices)
 
-_calculate_reference!(reference::Vector{Float64}, dat::DataFrame, reference_channels::AbstractVector{Symbol}) =
-    _fill_colmeans_idx!(reference, dat, Int[columnindex(dat, ch) for ch in reference_channels])
-
 @inline function _sub_ref_vec!(col::Vector{Float64}, reference::Vector{Float64}, n::Int)
     @inbounds @simd for i = 1:n
         col[i] -= reference[i]
