@@ -18,6 +18,7 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 
 ### Changed
 
+- Pipeline ICA (`preprocess`) now excludes temporarily interpolated continuous bad channels from ICA decomposition (fitting ICA on physically measured good channels only, while retaining the balanced pre-ICA average reference) and re-interpolates those channels from the ICA-cleaned good channels after artifact component removal.
 - Standardized statistical keyword names (`n_permutations`, `correction_method`, `show_progress` in `fit_mass_lmm` and `generate_permutation_matrix`; `correlation_method` in `compare_models(!)`), keeping previous keyword names as fallback aliases.
 - Added `components(::ArtifactComponents)`, positional `show_parameter_info(::AbstractString)`, `EegFunData` subtyping (enabling `read_data` on `.jld2` files) for `StatisticalData`, `TFStatisticalData`, and `DecodingStatisticsResult`, and `public` declarations for `AllSelection`, `TimeSelection`, and `subsection`.
 

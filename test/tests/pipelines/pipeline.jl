@@ -503,6 +503,77 @@ apply = true
             ica_saved = EegFun.read_data(joinpath(ica_dir, "subj1_ica.jld2"))
             @test size(ica_saved.unmixing, 1) == 3
         end
+
+        # 6. _pipeline_ica! excludes temporarily repaired channels from ICA and re-interpolates them after ICA
+        n_ch_rep = 14
+        c_rep = EegFun._create_test_continuous_data(n = 2000, fs = 250, n_channels = n_ch_rep, seed = 23)
+        # Distribute 14 channels on the upper hemisphere via inc/azi so spherical spline interpolation is well-conditioned
+        c_rep.layout.data.inc = [isodd(i) ? 35.0 : 65.0 for i = 1:n_ch_rep]
+        c_rep.layout.data.azi = collect(range(-180.0, 180.0; length = n_ch_rep + 1)[1:n_ch_rep])
+        EegFun.polar_to_cartesian_xy!(c_rep.layout)
+        EegFun.polar_to_cartesian_xyz!(c_rep.layout)
+        # Inject a super-Gaussian blink train across frontal good channels so Infomax reliably isolates it into a single IC
+        blink = zeros(2000)
+        for center = 120:180:1900
+            blink .+= 80.0 .* exp.(-0.5 .* (((1:2000) .- center) ./ 8.0) .^ 2)
+        end
+        c_rep.data.Ch1 .+= 1.2 .* blink
+        c_rep.data.Ch3 .+= 0.9 .* blink
+        c_rep.data.Ch4 .-= 0.6 .* blink
+        c_rep.data.vEOG = copy(blink)
+        c_rep.data.hEOG = randn(2000) .* 0.1
+        c_rep.data.is_vEOG = falses(2000)
+        c_rep.data.is_hEOG = falses(2000)
+
+        rep_info_ica = EegFun.create_continuous_repair_info(:spherical_spline)
+        orig_cols = names(c_rep.data)
+        orig_layout_labels = copy(c_rep.layout.data.label)
+        EegFun.channel_repairable!(rep_info_ica, [:Ch2], c_rep.layout)
+        EegFun.repair_channels!(c_rep, rep_info_ica; method = :spherical_spline)
+        EegFun.rereference!(c_rep, :avg)
+        ch2_before_ica = copy(c_rep.data.Ch2)
+
+        mktempdir() do ica_dir
+            cfg_path = joinpath(ica_dir, "reinterp_ica.toml")
+            write(
+                cfg_path,
+                """
+[files.output]
+save_ica_data = true
+
+[preprocess]
+reference_channel = "avg"
+
+[preprocess.ica]
+apply = true
+""",
+            )
+            cfg_dict = EegFun.read_config(cfg_path)
+            pipeline_cfg = EegFun.PipelineConfig(cfg_dict)
+            ext_col = EegFun._flag_symbol("is_extreme_value", pipeline_cfg.preprocess.eeg.extreme_value_abs_criterion)
+            EegFun.is_extreme_value!(c_rep, pipeline_cfg.preprocess.eeg.extreme_value_abs_criterion; channel_out = ext_col)
+            comp_art = EegFun._pipeline_ica!(c_rep, pipeline_cfg.preprocess, rep_info_ica, ica_dir, "subj_rep.bdf", pipeline_cfg.files)
+
+            ica_saved = EegFun.read_data(joinpath(ica_dir, "subj_rep_ica.jld2"))
+            @test :Ch2 ∉ ica_saved.layout.data.label
+            @test length(ica_saved.layout.data.label) == n_ch_rep - 1
+            @test size(ica_saved.mixing, 1) == n_ch_rep - 1
+            @test size(ica_saved.unmixing, 1) == n_ch_rep - 2
+            @test !isempty(EegFun.get_all_ica_components(comp_art))
+            @test maximum(abs, c_rep.data.Ch2 .- ch2_before_ica) > 1.0
+
+            # Full channel set and exact column/layout ordering are preserved on the continuous dataset
+            @test c_rep.layout.data.label == orig_layout_labels
+            @test names(c_rep.data)[1:length(orig_cols)] == orig_cols
+
+            # Re-interpolated Ch2 must exactly match spherical spline interpolation from the ICA-cleaned good channels
+            c_check = EegFun.repair_channels(c_rep, [:Ch2]; method = :spherical_spline)
+            @test isapprox(c_rep.data.Ch2, c_check.data.Ch2; atol = 1e-10)
+
+            # Balanced full-cap average reference is preserved after ICA removal + post-ICA re-interpolation
+            all_mat = Matrix(c_rep.data[:, EegFun.channel_labels(c_rep)])
+            @test maximum(abs, mean(all_mat; dims = 2)) < 1e-10
+        end
     end
 
     for f in filter(f -> startswith(f, "preprocess_log_") && endswith(f, ".txt"), readdir())

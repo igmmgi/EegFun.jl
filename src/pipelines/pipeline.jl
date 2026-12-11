@@ -579,13 +579,21 @@ function _pipeline_ica!(
     hasproperty(dat_ica.data, :selected_region) && push!(artifact_flags, :selected_region)
 
     @info subsection("Running ICA")
-    n_repaired = isnothing(continuous_repair_info) ? 0 : length(continuous_repair_info.repaired)
+    all_chs = channel_labels(dat_ica)
+    repaired_chs = isnothing(continuous_repair_info) ? Symbol[] : [ch for ch in continuous_repair_info.repaired if ch in all_chs]
+    ica_channel_selection = isempty(repaired_chs) ? channels() : channels_not(repaired_chs)
+    n_good = length(all_chs) - length(repaired_chs)
     eff_ref = preprocess_cfg.reference_channel != :none ? preprocess_cfg.reference_channel : dat_ica.analysis_info.reference
     n_ref = _ica_reference_rank_deficit(dat_ica, eff_ref)
-    n_comps = max(1, n_channels(dat_ica) - n_repaired - n_ref)
+    n_comps = max(1, n_good - n_ref)
+
+    if !isempty(repaired_chs)
+        @info "Excluding $(length(repaired_chs)) temporarily interpolated channel(s) from ICA: $(repaired_chs)"
+    end
 
     ica = run_ica(
         dat_ica;
+        channel_selection = ica_channel_selection,
         n_components = n_comps,
         sample_selection = samples_or_not(artifact_flags),
         percentage_of_data = preprocess_cfg.ica.percentage_of_data,
@@ -618,6 +626,11 @@ function _pipeline_ica!(
     all_removed_components = get_all_ica_components(component_artifacts)
     @info "Removed $(length(all_removed_components)) ICA components" component_artifacts
     !isempty(all_removed_components) && subtract_ica_components!(dat, ica; component_selection = components(all_removed_components))
+
+    if !isempty(repaired_chs)
+        @info subsection("Re-interpolating bad channels after ICA")
+        repair_channels!(dat, continuous_repair_info; method = continuous_repair_info.method)
+    end
 
     files_cfg.output.save_ica_data && _save_pipeline_jld2(output_directory, data_file, "_ica", ica, "Saving ica data")
     return component_artifacts

@@ -1579,19 +1579,23 @@ function _build_methods_boilerplate(
             isnothing(avg_neighbors) ? "neighbor criterion = $(p.neighbor_criterion)" :
             "neighbor criterion = $(p.neighbor_criterion), avg neighbors = $avg_neighbors"
 
-        push!(
-            parts,
-            "EEG recordings (N = $n_subj; layout: $(cfg.files.input.layout_file)) were preprocessed in Julia using EegFun.jl (v$ver_str). Continuous signals were $filt_clause, bad channels were interpolated via $(p.channel_repair_method) ($nb_clause; M = $rep_m ± $rep_sd channels/participant, range $(minimum(rep_counts))–$(maximum(rep_counts)); $(sum(skip_counts)) skipped), and data were re-referenced to $ref_str.",
-        )
-
         if p.ica.apply
+            push!(
+                parts,
+                "EEG recordings (N = $n_subj; layout: $(cfg.files.input.layout_file)) were preprocessed in Julia using EegFun.jl (v$ver_str). Continuous signals were $filt_clause; bad channels (M = $rep_m ± $rep_sd channels/participant, range $(minimum(rep_counts))–$(maximum(rep_counts)); $(sum(skip_counts)) skipped) were temporarily interpolated via $(p.channel_repair_method) ($nb_clause) prior to $ref_str referencing so that the reference remained spatially balanced.",
+            )
             ica_filts = String[]
             p.filter.ica_highpass.apply && push!(ica_filts, "$(p.filter.ica_highpass.freq) Hz high-pass")
             p.filter.ica_lowpass.apply && push!(ica_filts, "$(p.filter.ica_lowpass.freq) Hz low-pass")
             ica_filt_str = isempty(ica_filts) ? "" : " after $(join(ica_filts, " and ")) filtering"
             push!(
                 parts,
-                "Independent Component Analysis (Infomax ICA$ica_filt_str; $(p.ica.component_method) artifact identification on $(p.ica.percentage_of_data)% of clean samples) removed M = $ic_m ± $ic_sd artifact components per participant (range $(minimum(ic_totals))–$(maximum(ic_totals))).",
+                "Independent Component Analysis (Infomax ICA$ica_filt_str; fitted on good channels only with $(p.ica.component_method) artifact identification on $(p.ica.percentage_of_data)% of clean samples) removed M = $ic_m ± $ic_sd artifact components per participant (range $(minimum(ic_totals))–$(maximum(ic_totals))), after which excluded bad channels were re-interpolated from the ICA-cleaned data.",
+            )
+        else
+            push!(
+                parts,
+                "EEG recordings (N = $n_subj; layout: $(cfg.files.input.layout_file)) were preprocessed in Julia using EegFun.jl (v$ver_str). Continuous signals were $filt_clause, bad channels were interpolated via $(p.channel_repair_method) ($nb_clause; M = $rep_m ± $rep_sd channels/participant, range $(minimum(rep_counts))–$(maximum(rep_counts)); $(sum(skip_counts)) skipped), and data were re-referenced to $ref_str.",
             )
         end
 
