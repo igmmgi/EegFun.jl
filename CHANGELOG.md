@@ -9,22 +9,32 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 
 ## [0.9.1] - 2026-12-11
 
+### Changed
+
+- Pipeline ICA (`preprocess`) now excludes temporarily interpolated continuous bad channels from ICA decomposition (fitting ICA on physically measured good channels only, while retaining the balanced pre-ICA average reference) and re-interpolates those channels from the ICA-cleaned good channels after artifact component removal.
+
+### Fixed
+
+- Fixed continuous-level `channel_repairable!(::ContinuousRepairInfo, ...)` so `:spherical_spline` no longer gates repair on neighbor counts (matching epoch-level spherical spline repair).
+
+## [0.9.0] - 2026-12-10
+
 ### Added
 
 - Inter-trial phase coherence (ITC): `output = :itc` in `tf_morlet` / `tf_stft`, and `tf_itc` for single-trial `TimeFreqEpochData`. ITC results are `TimeFreqData`, so `plot_tf`, topographies, averaging, and TF statistics work on them directly.
 - Mass-univariate linear mixed models (`fit_mass_lmm`, `LmmStatsResult`, `extract_predictor_stats`) via a `MixedModels` / `StatsModels` package extension, with whole-block sign-flip permutation FWER correction (`:maxt`, `:cluster`, `:tfce`), `StatsAPI` methods, ERP/heatmap/topography plotting, and direct `AbstractVector{<:EpochData}` stacking with `condition_selection`.
 - `save_data(filepath, data; overwrite = true)` as the JLD2 persistence counterpart to `read_data` / `read_all_data`.
 - `detrend` and `detrend!` methods on `ContinuousData`, `ErpData`, `EpochData`, and vectors of EEG datasets (`type = :linear` or `:constant`, supporting `channel_selection` and `interval_selection`).
+- Interactive Electrodermal Activity (EDA) psychophysiology demos (`signal_example_eda_scr` and `signal_example_eda_habituation`).
 
 ### Changed
 
-- Pipeline ICA (`preprocess`) now excludes temporarily interpolated continuous bad channels from ICA decomposition (fitting ICA on physically measured good channels only, while retaining the balanced pre-ICA average reference) and re-interpolates those channels from the ICA-cleaned good channels after artifact component removal.
 - Standardized statistical keyword names (`n_permutations`, `correction_method`, `show_progress` in `fit_mass_lmm` and `generate_permutation_matrix`; `correlation_method` in `compare_models(!)`), keeping previous keyword names as fallback aliases.
 - Added `components(::ArtifactComponents)`, positional `show_parameter_info(::AbstractString)`, `EegFunData` subtyping (enabling `read_data` on `.jld2` files) for `StatisticalData`, `TFStatisticalData`, and `DecodingStatisticsResult`, and `public` declarations for `AllSelection`, `TimeSelection`, and `subsection`.
+- Updated `BiosemiDataFormat` compatibility bounds to `0.2, 0.3`.
 
 ### Fixed
 
-- Fixed continuous-level `channel_repairable!(::ContinuousRepairInfo, ...)` so `:spherical_spline` no longer gates repair on neighbor counts (matching epoch-level spherical spline repair).
 - Fixed in-memory `jackknife_average(erps)` to group ERPs by condition and apply `condition_selection` per condition rather than pooling conditions together.
 - Fixed `create_custom_layout` rendering across ERP, epoch, and time-frequency plots, supporting both positive integer `(row, col)` grid positions and continuous `(x, y)` canvas positions.
 - Fixed `prepare_stats` condition selection with named/predicate selectors, out-of-order paired participants, and single-participant paired guard.
@@ -41,19 +51,6 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 - Fixed `autoreject` bad-channel masking during epoch repair, `tf_itc` trial retention after `tf_baseline!`, even-window carrier centering in `tf_stft` and `tf_multitaper`, and TF decoding grid validation.
 - Fixed multi-participant and named `condition_selection` matching across `conditions()`, `condition_combine`, `condition_average`, `condition_difference`, and `lrp`, `:epoch` renumbering in `condition_combine`, equatorial ROI layout preservation and `extra_labels` ordering in `channel_average!`, `:trigger_info` preservation in `resample!`, RIDE `woody_filter` peak selection and latency bounds, `realign!` interval validation, and ICA rank reduction in `preprocess`.
 - Fixed continuous EEGLAB string events, BIDS `.fdt` companion naming, BrainVision `V`/`mV` unit scaling, and XDF categorical/out-of-bounds markers in `create_eegfun_data` and `trigger_count`.
-
-## [0.9.0] - 2026-11-15
-
-### Added
-
-- Interactive Electrodermal Activity (EDA) psychophysiology demos (`signal_example_eda_scr` and `signal_example_eda_habituation`).
-
-### Changed
-
-- Updated `BiosemiDataFormat` compatibility bounds to `0.2, 0.3`.
-
-### Fixed
-
 - Added BDF file byte-size and header integrity checks in `check_raw_data` and `preprocess` dry-run validation (`validate_config`) so truncated, unfinalized, or corrupt `.bdf` files are flagged and reported with actual on-disk durations.
 
 ## [0.8.0] - 2026-11-12
