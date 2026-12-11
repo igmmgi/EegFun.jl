@@ -31,11 +31,14 @@ end
 """
     identify_eog_components(dat::ContinuousData, ica::InfoIca;
                             vEOG_channel=:vEOG, hEOG_channel=:hEOG,
-                            z_threshold=3.0, min_correlation=0.5, two_step=true,
+                            z_threshold=3.0, min_correlation=0.5,
+                            min_secondary_temporal=0.25, two_step=true,
                             sample_selection=samples(), interval_selection=times())
 
 Identify vertical and horizontal EOG ICA components via MAD-scaled robust z-scored correlation
-(plus optional `two_step` spatial topography and lagged temporal cross-correlation matching).
+(plus optional `two_step` spatial topography and lagged temporal cross-correlation matching;
+spatially matched secondary components also require direct or lagged temporal correlation
+`>= min_secondary_temporal` with `z > z_threshold` so frontal cortical dipoles are preserved).
 Returns `(Dict(:vEOG => ..., :hEOG => ...), metrics_df)`.
 """
 function identify_eog_components(
@@ -47,6 +50,7 @@ function identify_eog_components(
     interval_selection::Interval = times(),
     z_threshold::Real = 3.0,
     min_correlation::Real = 0.5,
+    min_secondary_temporal::Real = 0.25,
     two_step::Bool = true,
     _precomputed_components::Union{Nothing,Tuple{Matrix{Float64},Int}} = nothing,
     _precomputed_samples::Union{Nothing,Vector{Int}} = nothing,
@@ -86,6 +90,7 @@ function identify_eog_components(
             ica.mixing,
             n_components,
             min_correlation,
+            min_secondary_temporal,
             z_threshold,
             two_step,
             max_lag_samples,
@@ -102,6 +107,7 @@ function identify_eog_components(
             ica.mixing,
             n_components,
             min_correlation,
+            min_secondary_temporal,
             z_threshold,
             two_step,
             max_lag_samples,
@@ -455,7 +461,7 @@ function identify_components(
     selected_samples = need_activations ? get_selected_samples(dat, _combine_interval_sample(interval_selection, sample_selection)) : Int[]
     precomputed = need_activations ? _prepare_ica_data_matrix(dat, ica, selected_samples) : nothing
 
-    eog_keys = (:vEOG_channel, :hEOG_channel, :z_threshold, :min_correlation, :two_step)
+    eog_keys = (:vEOG_channel, :hEOG_channel, :z_threshold, :min_correlation, :min_secondary_temporal, :two_step)
     ecg_keys = (:min_bpm, :max_bpm, :min_prominence_std, :min_peaks, :max_ibi_std_s, :min_peak_ratio)
     line_noise_keys = (:line_freq, :freq_bandwidth, :z_threshold, :min_harmonic_power, :min_line_power_fraction)
     channel_noise_keys = (:z_threshold, :min_kurtosis)
@@ -752,6 +758,7 @@ function _evaluate_eog_channel(
     mixing::Matrix{Float64},
     n_components::Int,
     min_correlation::Real,
+    min_secondary_temporal::Real,
     z_threshold::Real,
     two_step::Bool,
     max_lag_samples::Int,
@@ -779,7 +786,12 @@ function _evaluate_eog_channel(
         spatial_corr_z = _zscore_for_remaining(spatial_corr, remaining)
         temporal_corr_z = _zscore_for_remaining(temporal_corr, remaining)
 
-        sec_spat = _identify_secondary_components(remaining, spatial_corr, spatial_corr_z, min_correlation, z_threshold)
+        sec_spat_candidates = _identify_secondary_components(remaining, spatial_corr, spatial_corr_z, min_correlation, z_threshold)
+        sec_spat = [
+            c for c in sec_spat_candidates if
+            (corrs[c] >= min_secondary_temporal && corr_z[c] > z_threshold) ||
+            (temporal_corr[c] >= min_secondary_temporal && temporal_corr_z[c] > z_threshold)
+        ]
         sec_temp = _identify_secondary_components(remaining, temporal_corr, temporal_corr_z, min_correlation, z_threshold)
         identified = union(primary, sec_spat, sec_temp)
     end

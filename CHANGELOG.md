@@ -15,7 +15,7 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 
 ### Fixed
 
-- Fixed false-positive brain-component removal in `identify_line_noise_components` by requiring a minimum broadband line-noise power fraction (`min_line_power_fraction = 0.25`, reported as `:line_power_fraction`) alongside the peak-to-flank ratio, and added an absolute excess-kurtosis floor (`min_kurtosis = 10.0`) to `identify_spatial_kurtosis_components`.
+- Fixed false-positive brain-component removal in `identify_line_noise_components` (requiring `min_line_power_fraction = 0.25`, reported as `:line_power_fraction`), `identify_spatial_kurtosis_components` (requiring an absolute excess-kurtosis floor `min_kurtosis = 10.0`), and two-step `identify_eog_components` (requiring spatially matched secondary EOG components to also show direct or lagged temporal correlation `>= min_secondary_temporal` (default `0.25`) with `z > z_threshold`, preserving frontal cortical dipoles).
 
 ## [0.9.1] - 2026-12-11
 

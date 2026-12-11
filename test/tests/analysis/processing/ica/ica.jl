@@ -515,6 +515,60 @@ using EegFun
         @test isempty(EegFun.get_all_ica_components(art_skip))
         @test all(isempty, values(met_skip))
 
+        # 5d. Two-step EOG spatial secondary match requires temporal evidence (preserves frontal brain dipoles)
+        rng_eog = MersenneTwister(123)
+        n_ch_eog = 16
+        n_s_eog = 2000
+        blink_sig = randn(rng_eog, n_s_eog)
+        df_eog_g = DataFrame()
+        df_eog_g.C1 = blink_sig # IC1: primary blink (r ≈ 1.0)
+        df_eog_g.C2 = randn(rng_eog, n_s_eog) # IC2: frontal brain dipole, zero blink correlation (r ≈ 0)
+        df_eog_g.C3 = 0.35 .* blink_sig .+ 0.9367 .* randn(rng_eog, n_s_eog) # IC3: split blink (r ≈ 0.35)
+        for k = 4:n_ch_eog
+            df_eog_g[!, Symbol("C", k)] = randn(rng_eog, n_s_eog)
+        end
+        df_eog_g.vEOG = copy(blink_sig)
+        frontal_map = vcat(fill(1.0, 4), zeros(8), fill(-1.0, 4))
+        M_eog = zeros(n_ch_eog, n_ch_eog)
+        M_eog[:, 1] .= frontal_map
+        M_eog[:, 2] .= frontal_map .+ 0.05 .* randn(rng_eog, n_ch_eog) # high spatial corr, zero temporal corr
+        M_eog[:, 3] .= frontal_map .+ 0.05 .* randn(rng_eog, n_ch_eog) # high spatial corr + moderate temporal corr
+        for k = 4:n_ch_eog
+            v = randn(rng_eog, n_ch_eog)
+            v .-= (dot(v, frontal_map) / dot(frontal_map, frontal_map)) .* frontal_map
+            M_eog[:, k] .= v .+ (0.02 * (k - 3)) .* frontal_map
+        end
+        lay_eog = EegFun.Layout(DataFrame(label = Symbol.("C", 1:n_ch_eog), inc = zeros(n_ch_eog), azi = zeros(n_ch_eog)), nothing, nothing, nothing)
+        cont_eog = EegFun.ContinuousData("test_eog_guard", df_eog_g, lay_eog, 250.0, EegFun.AnalysisInfo())
+        ica_eog = EegFun.InfoIca(
+            "test_eog_guard",
+            Matrix{Float64}(I, n_ch_eog, n_ch_eog),
+            M_eog,
+            Matrix{Float64}(I, n_ch_eog, n_ch_eog),
+            fill(1 / n_ch_eog, n_ch_eog),
+            1.0,
+            zeros(n_ch_eog),
+            Symbol.("IC", 1:n_ch_eog),
+            Dict{Int,Matrix{Float64}}(),
+            lay_eog,
+            falses(n_ch_eog),
+        )
+        eog_g, eog_g_df = EegFun.identify_eog_components(cont_eog, ica_eog; two_step = true)
+        @test 1 in eog_g[:vEOG] # primary blink caught
+        @test 2 ∉ eog_g[:vEOG] # frontal brain dipole protected despite high spatial correlation
+        @test 3 in eog_g[:vEOG] # genuine split blink (spatial + moderate temporal) caught
+        @test eog_g_df.vEOG_spatial_corr[2] > 0.9 && eog_g_df.vEOG_spatial_corr_z[2] > 3.0
+        # Forwarding min_secondary_temporal through identify_components
+        art_strict, _ = EegFun.identify_components(
+            cont_eog,
+            ica_eog;
+            eog = (min_secondary_temporal = 0.45,),
+            ecg = false,
+            line_noise = false,
+            channel_noise = false,
+        )
+        @test 1 in art_strict.eog[:vEOG] && 2 ∉ art_strict.eog[:vEOG] && 3 ∉ art_strict.eog[:vEOG]
+
         # 6. Vector{EpochData} ICA subtract/add, AMICA step-halving, ECG refractory distance, and 0-component guard
         ep1 = EegFun.EpochData(
             "ep_c1",
