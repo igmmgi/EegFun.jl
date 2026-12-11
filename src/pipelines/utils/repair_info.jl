@@ -93,8 +93,9 @@ create_continuous_repair_info(method::Symbol; name::String = "continuous_repair"
     channel_repairable(repair_info::ContinuousRepairInfo, bad_channels::Vector{Symbol}, layout::Layout) -> ContinuousRepairInfo
     channel_repairable(artifacts::EpochRejectionInfo, layout::Layout) -> EpochRejectionInfo
 
-Partition bad channels into `repaired` and `skipped` based on valid neighbor availability in `layout`,
-returning an updated copy without modifying the input.
+Partition bad channels into `repaired` and `skipped`, returning an updated copy without modifying the input.
+For `:neighbor_interpolation`, repairability requires at least 2 clean neighbors in `layout`.
+For `:spherical_spline`, neighbor counts are not used; all bad channels present in `layout` are repairable as long as at least one clean channel remains.
 """
 function channel_repairable(dat, args...; kwargs...)
     dat_copy = copy(dat)
@@ -113,6 +114,28 @@ function channel_repairable!(repair_info::ContinuousRepairInfo, bad_channels::Ve
         repair_info.skipped = Symbol[]
         return repair_info
     end
+
+    if repair_info.method == :spherical_spline
+        unique_bad = unique(bad_channels)
+        layout_channels = layout.data.label
+        layout_set = Set{Symbol}(layout_channels)
+        present_bad = [ch for ch in unique_bad if ch in layout_set]
+        missing_bad = [ch for ch in unique_bad if ch ∉ layout_set]
+
+        if isempty(present_bad) || length(present_bad) >= length(layout_channels)
+            repair_info.repaired = Symbol[]
+            repair_info.skipped = unique_bad
+            @info "No channels can be repaired using spherical spline interpolation (no clean channels remain or channels not in layout): $(unique_bad)"
+            return repair_info
+        end
+
+        repair_info.repaired = present_bad
+        repair_info.skipped = missing_bad
+        @info "Can repair $(length(present_bad)) channel(s) using spherical spline interpolation: $present_bad"
+        !isempty(missing_bad) && @info "Cannot repair $(length(missing_bad)) channel(s) (not found in layout): $(missing_bad)"
+        return repair_info
+    end
+
     isnothing(layout.neighbors) && get_neighbors_xyz!(layout, 0.5)
 
     repairable_channels = check_channel_neighbors(bad_channels, layout)

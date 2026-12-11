@@ -131,6 +131,25 @@ end
         EegFun.repair_channels!(c_dat_sph, rep_info_sph; method = :spherical_spline)
         @test c_dat_sph.data.Ch2 != c_dat_copy.data.Ch2
 
+        # Spherical spline repairs channels even with no neighbors in layout (e.g., perimeter/mastoid channels)
+        lay_no_nb = copy(c_dat_copy.layout)
+        lay_no_nb.neighbors = Dict{Symbol,EegFun.Neighbors}()
+        rep_nb_iso = EegFun.create_continuous_repair_info(:neighbor_interpolation)
+        EegFun.channel_repairable!(rep_nb_iso, [:Ch2], lay_no_nb)
+        @test isempty(rep_nb_iso.repaired)
+        @test rep_nb_iso.skipped == [:Ch2]
+
+        rep_sph_iso = EegFun.create_continuous_repair_info(:spherical_spline)
+        EegFun.channel_repairable!(rep_sph_iso, [:Ch2, :MissingCh], lay_no_nb)
+        @test rep_sph_iso.repaired == [:Ch2]
+        @test rep_sph_iso.skipped == [:MissingCh]
+
+        # Spherical spline skips all channels if no clean channels remain
+        rep_sph_all = EegFun.create_continuous_repair_info(:spherical_spline)
+        EegFun.channel_repairable!(rep_sph_all, [:Ch1, :Ch2, :Ch3, :Ch4], lay_no_nb)
+        @test isempty(rep_sph_all.repaired)
+        @test sort(rep_sph_all.skipped) == [:Ch1, :Ch2, :Ch3, :Ch4]
+
         @test_throws EegFun.EegFunError EegFun.repair_channels!(c_dat, rep_info; method = :invalid_method)
 
         summ_df = EegFun.summarize_electrode_repairs([rep_info])

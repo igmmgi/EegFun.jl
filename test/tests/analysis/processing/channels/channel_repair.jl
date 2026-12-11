@@ -316,14 +316,27 @@ using EegFun
         @test sort(rinfo6_nb.skipped) == [:Ch1, :Ch2]
         @test maximum(abs, cdat6_nb.data.Ch5) < 5.0
 
-        # Spherical spline preserves skipped AND excludes skipped bad channels (1e6 uV) from clean donors
+        # Spherical spline does not gate on neighbors (repairs adjacent bad pair too)
         cdat6_sp = EegFun.ContinuousData("c6_sp", copy(df6), copy(lay6), 100, EegFun.AnalysisInfo())
         rinfo6_sp = EegFun.create_continuous_repair_info(:spherical_spline)
         EegFun.channel_repairable!(rinfo6_sp, [:Ch1, :Ch2, :Ch5], cdat6_sp.layout)
+        @test rinfo6_sp.repaired == [:Ch1, :Ch2, :Ch5]
+        @test isempty(rinfo6_sp.skipped)
         EegFun.repair_channels!(cdat6_sp, rinfo6_sp)
-        @test rinfo6_sp.repaired == [:Ch5]
-        @test sort(rinfo6_sp.skipped) == [:Ch1, :Ch2]
+        @test rinfo6_sp.repaired == [:Ch1, :Ch2, :Ch5]
+        @test isempty(rinfo6_sp.skipped)
+        @test maximum(abs, cdat6_sp.data.Ch1) < 5.0
+        @test maximum(abs, cdat6_sp.data.Ch2) < 5.0
         @test maximum(abs, cdat6_sp.data.Ch5) < 5.0
+
+        # When ContinuousRepairInfo already has pre-populated skipped channels, spherical spline preserves them
+        # AND excludes those skipped bad channels (1e6 uV) from clean donors
+        cdat6_sp_skip = EegFun.ContinuousData("c6_sp_skip", copy(df6), copy(lay6), 100, EegFun.AnalysisInfo())
+        rinfo6_sp_skip = EegFun.ContinuousRepairInfo("continuous_repair", :spherical_spline, [:Ch5], [:Ch1, :Ch2])
+        EegFun.repair_channels!(cdat6_sp_skip, rinfo6_sp_skip)
+        @test rinfo6_sp_skip.repaired == [:Ch5]
+        @test sort(rinfo6_sp_skip.skipped) == [:Ch1, :Ch2]
+        @test maximum(abs, cdat6_sp_skip.data.Ch5) < 5.0
     end
 
     @testset "EpochData analysis_info tracking for whole vs partial epoch_selection" begin

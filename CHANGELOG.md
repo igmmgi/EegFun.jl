@@ -7,6 +7,8 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-11
+
 ### Added
 
 - Inter-trial phase coherence (ITC): `output = :itc` in `tf_morlet` / `tf_stft`, and `tf_itc` for single-trial `TimeFreqEpochData`. ITC results are `TimeFreqData`, so `plot_tf`, topographies, averaging, and TF statistics work on them directly.
@@ -21,6 +23,7 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 
 ### Fixed
 
+- Fixed continuous-level `channel_repairable!(::ContinuousRepairInfo, ...)` so `:spherical_spline` no longer gates repair on neighbor counts (matching epoch-level spherical spline repair).
 - Fixed in-memory `jackknife_average(erps)` to group ERPs by condition and apply `condition_selection` per condition rather than pooling conditions together.
 - Fixed `create_custom_layout` rendering across ERP, epoch, and time-frequency plots, supporting both positive integer `(row, col)` grid positions and continuous `(x, y)` canvas positions.
 - Fixed `prepare_stats` condition selection with named/predicate selectors, out-of-order paired participants, and single-participant paired guard.
