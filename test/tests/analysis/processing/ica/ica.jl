@@ -538,7 +538,12 @@ using EegFun
             v .-= (dot(v, frontal_map) / dot(frontal_map, frontal_map)) .* frontal_map
             M_eog[:, k] .= v .+ (0.02 * (k - 3)) .* frontal_map
         end
-        lay_eog = EegFun.Layout(DataFrame(label = Symbol.("C", 1:n_ch_eog), inc = zeros(n_ch_eog), azi = zeros(n_ch_eog)), nothing, nothing, nothing)
+        lay_eog = EegFun.Layout(
+            DataFrame(label = Symbol.("C", 1:n_ch_eog), inc = zeros(n_ch_eog), azi = zeros(n_ch_eog)),
+            nothing,
+            nothing,
+            nothing,
+        )
         cont_eog = EegFun.ContinuousData("test_eog_guard", df_eog_g, lay_eog, 250.0, EegFun.AnalysisInfo())
         ica_eog = EegFun.InfoIca(
             "test_eog_guard",

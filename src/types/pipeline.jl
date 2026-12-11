@@ -91,6 +91,8 @@ ICA decomposition and artifact component identification settings for preprocessi
 
 # Fields
 - `apply::Bool = true`: Whether to run ICA decomposition and component removal
+- `algorithm::Symbol = :infomax`: ICA solver (`:infomax`, `:infomax_extended`, `:picard`, `:picard_extended`, or `:amica`)
+- `sample_rate::Union{Nothing,Int} = nothing`: Optional target sampling rate (Hz) for ICA training only (the learned unmixing matrix is applied back to the native-rate data)
 - `percentage_of_data::Float64 = 100.0`: Percentage of clean samples subsampled for ICA training
 - `component_method::Symbol = :correlation`: Automated artifact IC selection method
 - `remove_eog::Bool = true`: Automatically identify and remove ocular (vEOG/hEOG) ICA components
@@ -100,6 +102,8 @@ ICA decomposition and artifact component identification settings for preprocessi
 """
 @kwdef struct IcaConfig <: _AbstractPipelineConfig
     apply::Bool = true
+    algorithm::Symbol = :infomax
+    sample_rate::Union{Nothing,Int} = nothing
     percentage_of_data::Float64 = 100.0
     component_method::Symbol = :correlation
     remove_eog::Bool = true

@@ -3,6 +3,8 @@
 using Test
 using EegFun
 using DataFrames
+using Random
+using Statistics
 
 function _write_short_bdf_pipe(src_bdf::String, dst_bdf::String, n_records::Int)
     hdr = EegFun.read_raw_data(src_bdf; header_only = true)
@@ -573,6 +575,44 @@ apply = true
             # Balanced full-cap average reference is preserved after ICA removal + post-ICA re-interpolation
             all_mat = Matrix(c_rep.data[:, EegFun.channel_labels(c_rep)])
             @test maximum(abs, mean(all_mat; dims = 2)) < 1e-10
+        end
+
+        # 7. _pipeline_ica! supports algorithm = :picard_extended and training-only sample_rate downsampling
+        c_pic = EegFun._create_test_continuous_data(n = 4096, fs = 512, n_channels = 6, seed = 29)
+        EegFun.rereference!(c_pic, :avg)
+        c_pic.data.vEOG = randn(MersenneTwister(29), 4096)
+        c_pic.data.hEOG = randn(MersenneTwister(30), 4096)
+        c_pic.data.is_vEOG = falses(4096)
+        c_pic.data.is_hEOG = falses(4096)
+        mktempdir() do pic_dir
+            cfg_path = joinpath(pic_dir, "picard_sr.toml")
+            write(
+                cfg_path,
+                """
+[files.output]
+save_ica_data = true
+
+[preprocess]
+reference_channel = "avg"
+
+[preprocess.ica]
+apply = true
+algorithm = "picard_extended"
+sample_rate = 128
+""",
+            )
+            p_cfg = EegFun.PipelineConfig(EegFun.read_config(cfg_path))
+            @test p_cfg.preprocess.ica.algorithm == :picard_extended
+            @test p_cfg.preprocess.ica.sample_rate == 128
+            ext_col = EegFun._flag_symbol("is_extreme_value", p_cfg.preprocess.eeg.extreme_value_abs_criterion)
+            EegFun.is_extreme_value!(c_pic, p_cfg.preprocess.eeg.extreme_value_abs_criterion; channel_out = ext_col)
+            EegFun._pipeline_ica!(c_pic, p_cfg.preprocess, nothing, pic_dir, "subj_pic.bdf", p_cfg.files)
+
+            # Native continuous sample rate and sample count are untouched after ICA training on 128 Hz copy
+            @test c_pic.sample_rate == 512
+            @test nrow(c_pic.data) == 4096
+            ica_pic = EegFun.read_data(joinpath(pic_dir, "subj_pic_ica.jld2"))
+            @test size(ica_pic.unmixing) == (5, 6)
         end
     end
 

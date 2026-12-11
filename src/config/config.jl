@@ -205,13 +205,21 @@ const PARAMETERS = Dict{String,ConfigParameter}(
 
     # ICA settings
     "preprocess.ica.apply" => _bool_param("Independent Component Analysis (ICA) true/false.", true),
+    "preprocess.ica.algorithm" => _symbol_param(
+        "ICA algorithm (:infomax, :infomax_extended, :picard, :picard_extended, or :amica).",
+        :infomax;
+        allowed = [:infomax, :infomax_extended, :picard, :picard_extended, :amica],
+    ),
+    "preprocess.ica.sample_rate" =>
+        _number_param("Optional target sampling rate (Hz) for ICA training only (applied back to native rate).", nothing, 1),
     "preprocess.ica.percentage_of_data" => _number_param("Percentage of data to use for ICA (0-100).", 100.0, 0.0, 100.0),
     "preprocess.ica.component_method" =>
         _symbol_param("Method for identifying artifact components (:correlation).", :correlation; allowed = [:correlation]),
     "preprocess.ica.remove_eog" => _bool_param("Automatically remove EOG (ocular) ICA components.", true),
     "preprocess.ica.remove_ecg" => _bool_param("Automatically remove ECG (cardiac) ICA components.", true),
     "preprocess.ica.remove_line_noise" => _bool_param("Automatically remove line-noise ICA components.", true),
-    "preprocess.ica.remove_channel_noise" => _bool_param("Automatically remove focal channel-noise (spatial kurtosis) ICA components.", true),
+    "preprocess.ica.remove_channel_noise" =>
+        _bool_param("Automatically remove focal channel-noise (spatial kurtosis) ICA components.", true),
 
     # CleanLine settings
     "preprocess.cleanline.apply" => _bool_param("Apply CleanLine algorithm to remove line noise?", false),

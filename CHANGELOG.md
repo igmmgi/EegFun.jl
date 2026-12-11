@@ -11,7 +11,7 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 
 ### Added
 
-- Per-category ICA artifact removal toggles in `[preprocess.ica]` (`remove_eog`, `remove_ecg`, `remove_line_noise`, `remove_channel_noise`, all defaulting to `true`) and `false` category skip support in `identify_components`.
+- Added `algorithm` (`:infomax`, `:infomax_extended`, `:picard`, `:picard_extended`, `:amica`), optional training-only `sample_rate`, and per-category artifact removal toggles (`remove_eog`, `remove_ecg`, `remove_line_noise`, `remove_channel_noise`, all defaulting to `true`) in `[preprocess.ica]`, plus `false` category skip support in `identify_components`.
 
 ### Fixed
 

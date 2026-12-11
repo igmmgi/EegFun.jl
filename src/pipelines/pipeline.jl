@@ -366,7 +366,8 @@ function _pipeline_dry_run_summary(
     @info "  Epoch window: $(preprocess_cfg.epoch_start)s to $(preprocess_cfg.epoch_end)s"
     @info "  Highpass filter: $(preprocess_cfg.filter.highpass.apply ? "$(preprocess_cfg.filter.highpass.freq) Hz" : "off")"
     @info "  Lowpass filter: $(preprocess_cfg.filter.lowpass.apply ? "$(preprocess_cfg.filter.lowpass.freq) Hz" : "off")"
-    @info "  ICA: $(preprocess_cfg.ica.apply ? "on ($(preprocess_cfg.ica.percentage_of_data)% of data)" : "off")"
+    ica_sr_info = isnothing(preprocess_cfg.ica.sample_rate) ? "" : ", $(preprocess_cfg.ica.sample_rate) Hz"
+    @info "  ICA: $(preprocess_cfg.ica.apply ? "on ($(preprocess_cfg.ica.algorithm), $(preprocess_cfg.ica.percentage_of_data)% of data$ica_sr_info)" : "off")"
     @info "  CleanLine: $(preprocess_cfg.cleanline.apply ? "on ($(preprocess_cfg.cleanline.line_frequencies) Hz)" : "off")"
     @info "  Resampling: $(preprocess_cfg.resample.apply ? "on ($(preprocess_cfg.resample.target_rate) Hz)" : "off")"
     @info "  Artifact threshold (abs): $(preprocess_cfg.eeg.artifact_value_abs_criterion) μV"
@@ -575,6 +576,15 @@ function _pipeline_ica!(
     highpass_filter!(dat_ica, preprocess_cfg.filter; section = :ica_highpass)
     lowpass_filter!(dat_ica, preprocess_cfg.filter; section = :ica_lowpass)
 
+    if !isnothing(preprocess_cfg.ica.sample_rate)
+        if preprocess_cfg.ica.sample_rate < dat_ica.sample_rate
+            @info "Resampling ICA training copy from $(dat_ica.sample_rate) Hz to $(preprocess_cfg.ica.sample_rate) Hz"
+            resample!(dat_ica, preprocess_cfg.ica.sample_rate)
+        elseif preprocess_cfg.ica.sample_rate > dat_ica.sample_rate
+            @info "Skipping ICA resampling: requested $(preprocess_cfg.ica.sample_rate) Hz exceeds data rate ($(dat_ica.sample_rate) Hz)"
+        end
+    end
+
     artifact_flags = [_flag_symbol("is_extreme_value", preprocess_cfg.eeg.extreme_value_abs_criterion)]
     hasproperty(dat_ica.data, :selected_region) && push!(artifact_flags, :selected_region)
 
@@ -597,6 +607,7 @@ function _pipeline_ica!(
         n_components = n_comps,
         sample_selection = samples_or_not(artifact_flags),
         percentage_of_data = preprocess_cfg.ica.percentage_of_data,
+        algorithm = preprocess_cfg.ica.algorithm,
     )
 
     @info subsection("Component Identification")

@@ -278,15 +278,20 @@ using EegFun
                   ref_pcfg.preprocess.ica.remove_channel_noise
 
             ica_toggle_cfg = EegFun.PipelineConfig(
-                load_toml_str(
-                    "ica_toggles",
-                    "[preprocess.ica]\nremove_line_noise = false\nremove_channel_noise = false\n",
-                ),
+                load_toml_str("ica_toggles", "[preprocess.ica]\nremove_line_noise = false\nremove_channel_noise = false\n"),
             )
             @test ica_toggle_cfg.preprocess.ica.remove_eog &&
                   ica_toggle_cfg.preprocess.ica.remove_ecg &&
                   !ica_toggle_cfg.preprocess.ica.remove_line_noise &&
                   !ica_toggle_cfg.preprocess.ica.remove_channel_noise
+            @test ica_toggle_cfg.preprocess.ica.algorithm == :infomax && isnothing(ica_toggle_cfg.preprocess.ica.sample_rate)
+
+            ica_alg_cfg =
+                EegFun.PipelineConfig(load_toml_str("ica_alg_sr", "[preprocess.ica]\nalgorithm = \"picard_extended\"\nsample_rate = 256\n"))
+            @test ica_alg_cfg.preprocess.ica.algorithm == :picard_extended && ica_alg_cfg.preprocess.ica.sample_rate == 256
+            bad_alg_file = joinpath(test_dir, "bad_ica_alg.toml")
+            write(bad_alg_file, "[preprocess.ica]\nalgorithm = \"not_an_ica\"\n")
+            @test_throws Exception EegFun.read_config(bad_alg_file)
 
             @test EegFun.AutoRejectConfig(Dict("seed" => nothing)).seed === nothing
             eeg_none = EegFun.EegConfig(Dict("artifact_interval_start" => nothing, "artifact_interval_end" => nothing))

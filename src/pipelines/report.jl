@@ -1540,6 +1540,15 @@ function _resolve_avg_neighbors(
     return nothing
 end
 
+function _ica_algorithm_label(alg::Symbol)::String
+    alg === :infomax && return "Infomax ICA"
+    alg === :infomax_extended && return "Extended Infomax ICA"
+    alg === :picard && return "Picard ICA"
+    alg === :picard_extended && return "Extended Picard ICA"
+    alg === :amica && return "AMICA"
+    return string(alg)
+end
+
 function _build_methods_boilerplate(
     cfg::Union{PipelineConfig,Nothing},
     records::Vector{_ParticipantReportData},
@@ -1588,9 +1597,11 @@ function _build_methods_boilerplate(
             p.filter.ica_highpass.apply && push!(ica_filts, "$(p.filter.ica_highpass.freq) Hz high-pass")
             p.filter.ica_lowpass.apply && push!(ica_filts, "$(p.filter.ica_lowpass.freq) Hz low-pass")
             ica_filt_str = isempty(ica_filts) ? "" : " after $(join(ica_filts, " and ")) filtering"
+            ica_sr_str = isnothing(p.ica.sample_rate) ? "" : ", resampled to $(p.ica.sample_rate) Hz for training"
+            ica_alg_str = _ica_algorithm_label(p.ica.algorithm)
             push!(
                 parts,
-                "Independent Component Analysis (Infomax ICA$ica_filt_str; fitted on good channels only with $(p.ica.component_method) artifact identification on $(p.ica.percentage_of_data)% of clean samples) removed M = $ic_m ± $ic_sd artifact components per participant (range $(minimum(ic_totals))–$(maximum(ic_totals))), after which excluded bad channels were re-interpolated from the ICA-cleaned data.",
+                "Independent Component Analysis ($ica_alg_str$ica_filt_str$ica_sr_str; fitted on good channels only with $(p.ica.component_method) artifact identification on $(p.ica.percentage_of_data)% of clean samples) removed M = $ic_m ± $ic_sd artifact components per participant (range $(minimum(ic_totals))–$(maximum(ic_totals))), after which excluded bad channels were re-interpolated from the ICA-cleaned data.",
             )
         else
             push!(
@@ -1773,9 +1784,10 @@ function _write_config_and_methods_section!(
             p.filter.highpass.apply ? "$(p.filter.highpass.freq) Hz ($(p.filter.highpass.method), order $(p.filter.highpass.order))" : "off"
         lp_str =
             p.filter.lowpass.apply ? "$(p.filter.lowpass.freq) Hz ($(p.filter.lowpass.method), order $(p.filter.lowpass.order))" : "off"
+        ica_sr_part = isnothing(p.ica.sample_rate) ? "" : ", $(p.ica.sample_rate) Hz"
         ica_str =
             p.ica.apply ?
-            "on ($(p.ica.component_method), $(p.ica.percentage_of_data)% data, HP $(p.filter.ica_highpass.apply ? "$(p.filter.ica_highpass.freq) Hz" : "off"))" :
+            "on ($(p.ica.algorithm), $(p.ica.component_method), $(p.ica.percentage_of_data)% data$ica_sr_part, HP $(p.filter.ica_highpass.apply ? "$(p.filter.ica_highpass.freq) Hz" : "off"))" :
             "off"
         cl_str = p.cleanline.apply ? "on ($(join(p.cleanline.line_frequencies, ", ")) Hz)" : "off"
         rs_str = p.resample.apply ? "on ($(p.resample.target_rate) Hz)" : "off"

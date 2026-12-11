@@ -355,8 +355,9 @@ function identify_line_noise_components(
         end
 
         tot_pow = sum(view(psd, total_band, i))
-        ln_sum = (!isempty(line_band) ? sum(view(psd, line_band, i)) : 0.0) +
-                 (!isempty(harmonic2_band) ? sum(view(psd, harmonic2_band, i)) : 0.0)
+        ln_sum =
+            (!isempty(line_band) ? sum(view(psd, line_band, i)) : 0.0) +
+            (!isempty(harmonic2_band) ? sum(view(psd, harmonic2_band, i)) : 0.0)
         lpf = tot_pow > 0.0 ? (ln_sum / tot_pow) : 0.0
 
         line_power_col[i] = lp
@@ -381,7 +382,8 @@ function identify_line_noise_components(
         findall(
             i ->
                 line_power_frac_col[i] >= min_line_power_fraction &&
-                power_ratio_z[i] > z_threshold && (
+                power_ratio_z[i] > z_threshold &&
+                (
                     power_ratio_col[i] > 5.0 ||
                     (power_ratio_col[i] > 1.5 && (isnan(harmonic_ratio_col[i]) || harmonic_ratio_col[i] > min_harmonic_power))
                 ),
@@ -788,9 +790,8 @@ function _evaluate_eog_channel(
 
         sec_spat_candidates = _identify_secondary_components(remaining, spatial_corr, spatial_corr_z, min_correlation, z_threshold)
         sec_spat = [
-            c for c in sec_spat_candidates if
-            (corrs[c] >= min_secondary_temporal && corr_z[c] > z_threshold) ||
-            (temporal_corr[c] >= min_secondary_temporal && temporal_corr_z[c] > z_threshold)
+            c for c in sec_spat_candidates if (corrs[c] >= min_secondary_temporal && corr_z[c] > z_threshold) ||
+                (temporal_corr[c] >= min_secondary_temporal && temporal_corr_z[c] > z_threshold)
         ]
         sec_temp = _identify_secondary_components(remaining, temporal_corr, temporal_corr_z, min_correlation, z_threshold)
         identified = union(primary, sec_spat, sec_temp)
