@@ -208,6 +208,10 @@ const PARAMETERS = Dict{String,ConfigParameter}(
     "preprocess.ica.percentage_of_data" => _number_param("Percentage of data to use for ICA (0-100).", 100.0, 0.0, 100.0),
     "preprocess.ica.component_method" =>
         _symbol_param("Method for identifying artifact components (:correlation).", :correlation; allowed = [:correlation]),
+    "preprocess.ica.remove_eog" => _bool_param("Automatically remove EOG (ocular) ICA components.", true),
+    "preprocess.ica.remove_ecg" => _bool_param("Automatically remove ECG (cardiac) ICA components.", true),
+    "preprocess.ica.remove_line_noise" => _bool_param("Automatically remove line-noise ICA components.", true),
+    "preprocess.ica.remove_channel_noise" => _bool_param("Automatically remove focal channel-noise (spatial kurtosis) ICA components.", true),
 
     # CleanLine settings
     "preprocess.cleanline.apply" => _bool_param("Apply CleanLine algorithm to remove line noise?", false),

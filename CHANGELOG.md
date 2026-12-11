@@ -7,6 +7,16 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-11
+
+### Added
+
+- Per-category ICA artifact removal toggles in `[preprocess.ica]` (`remove_eog`, `remove_ecg`, `remove_line_noise`, `remove_channel_noise`, all defaulting to `true`) and `false` category skip support in `identify_components`.
+
+### Fixed
+
+- Fixed false-positive brain-component removal in `identify_line_noise_components` by requiring a minimum broadband line-noise power fraction (`min_line_power_fraction = 0.25`, reported as `:line_power_fraction`) alongside the peak-to-flank ratio, and added an absolute excess-kurtosis floor (`min_kurtosis = 10.0`) to `identify_spatial_kurtosis_components`.
+
 ## [0.9.1] - 2026-12-11
 
 ### Changed

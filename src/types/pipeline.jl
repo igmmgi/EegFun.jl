@@ -93,11 +93,19 @@ ICA decomposition and artifact component identification settings for preprocessi
 - `apply::Bool = true`: Whether to run ICA decomposition and component removal
 - `percentage_of_data::Float64 = 100.0`: Percentage of clean samples subsampled for ICA training
 - `component_method::Symbol = :correlation`: Automated artifact IC selection method
+- `remove_eog::Bool = true`: Automatically identify and remove ocular (vEOG/hEOG) ICA components
+- `remove_ecg::Bool = true`: Automatically identify and remove cardiac (ECG) ICA components
+- `remove_line_noise::Bool = true`: Automatically identify and remove line-noise ICA components
+- `remove_channel_noise::Bool = true`: Automatically identify and remove focal channel-noise (spatial kurtosis) ICA components
 """
 @kwdef struct IcaConfig <: _AbstractPipelineConfig
     apply::Bool = true
     percentage_of_data::Float64 = 100.0
     component_method::Symbol = :correlation
+    remove_eog::Bool = true
+    remove_ecg::Bool = true
+    remove_line_noise::Bool = true
+    remove_channel_noise::Bool = true
 end
 
 """

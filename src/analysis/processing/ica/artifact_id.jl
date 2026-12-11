@@ -241,15 +241,16 @@ function identify_ecg_components(
 end
 
 """
-    identify_spatial_kurtosis_components(ica::InfoIca; z_threshold = 3.0)
+    identify_spatial_kurtosis_components(ica::InfoIca; z_threshold = 3.0, min_kurtosis = 10.0)
 
-Identify focal channel-noise ICA components via MAD-scaled robust z-scores of mixing-weight kurtosis.
+Identify focal channel-noise ICA components via MAD-scaled robust z-scores of mixing-weight kurtosis
+above an absolute excess-kurtosis floor (`min_kurtosis`).
 """
-function identify_spatial_kurtosis_components(ica::InfoIca; z_threshold::Real = 3.0)
+function identify_spatial_kurtosis_components(ica::InfoIca; z_threshold::Real = 3.0, min_kurtosis::Real = 10.0)
     n_components = size(ica.mixing, 2)
     spatial_kurtosis = [kurtosis(view(ica.mixing, :, i)) for i = 1:n_components]
     z_spatial_kurtosis = _robust_z(spatial_kurtosis)
-    high_kurtosis_comps = sort!(findall(z_spatial_kurtosis .> z_threshold))
+    high_kurtosis_comps = sort!(findall(i -> z_spatial_kurtosis[i] > z_threshold && spatial_kurtosis[i] >= min_kurtosis, 1:n_components))
 
     metrics_df = DataFrame(:Component => 1:n_components, :spatial_kurtosis => spatial_kurtosis, :z_spatial_kurtosis => z_spatial_kurtosis)
     return high_kurtosis_comps, metrics_df
@@ -259,10 +260,13 @@ end
     identify_line_noise_components(dat::ContinuousData, ica::InfoIca;
                                    line_freq=50.0, freq_bandwidth=1.0,
                                    z_threshold=3.0, min_harmonic_power=1.5,
+                                   min_line_power_fraction=0.25,
                                    sample_selection=samples(), interval_selection=times())
 
 Identify line-noise ICA components via Welch PSD peak-to-flank ratios at `line_freq` (and its 2nd harmonic
-when below Nyquist). Returns `(line_noise_indices, metrics_df)`.
+when below Nyquist), requiring that at least `min_line_power_fraction` of total non-DC broadband power
+(`>= 0.5 Hz`) lies in the line-noise band(s) so cortical components with minor line pickup are preserved.
+Returns `(line_noise_indices, metrics_df)`.
 """
 function identify_line_noise_components(
     dat::ContinuousData,
@@ -273,6 +277,7 @@ function identify_line_noise_components(
     freq_bandwidth::Real = 1.0,
     z_threshold::Real = 3.0,
     min_harmonic_power::Real = 1.5,
+    min_line_power_fraction::Real = 0.25,
     _precomputed_components::Union{Nothing,Tuple{Matrix{Float64},Int}} = nothing,
     _precomputed_samples::Union{Nothing,Vector{Int}} = nothing,
 )
@@ -321,10 +326,14 @@ function identify_line_noise_components(
     harmonic2_band = findall(f -> abs(f - harmonic2_freq) <= freq_bandwidth, freqs)
     harmonic2_flank_band = findall(f -> freq_bandwidth < abs(f - harmonic2_freq) <= freq_bandwidth + flank_bandwidth, freqs)
 
+    total_band = findall(f -> f >= 0.5, freqs)
+    isempty(total_band) && (total_band = n_freqs >= 2 ? collect(2:n_freqs) : collect(1:n_freqs))
+
     line_power_col = Vector{Float64}(undef, n_components)
     flank_power_col = Vector{Float64}(undef, n_components)
     power_ratio_col = Vector{Float64}(undef, n_components)
     harmonic_ratio_col = Vector{Float64}(undef, n_components)
+    line_power_frac_col = Vector{Float64}(undef, n_components)
 
     for i = 1:n_components
         lp = !isempty(line_band) ? mean(view(psd, line_band, i)) : 0.0
@@ -339,10 +348,16 @@ function identify_line_noise_components(
             NaN
         end
 
+        tot_pow = sum(view(psd, total_band, i))
+        ln_sum = (!isempty(line_band) ? sum(view(psd, line_band, i)) : 0.0) +
+                 (!isempty(harmonic2_band) ? sum(view(psd, harmonic2_band, i)) : 0.0)
+        lpf = tot_pow > 0.0 ? (ln_sum / tot_pow) : 0.0
+
         line_power_col[i] = lp
         flank_power_col[i] = fp
         power_ratio_col[i] = pr
         harmonic_ratio_col[i] = hr
+        line_power_frac_col[i] = lpf
     end
 
     power_ratio_z = _robust_z(power_ratio_col)
@@ -352,12 +367,14 @@ function identify_line_noise_components(
         :flanking_power => flank_power_col,
         :power_ratio => power_ratio_col,
         :harmonic_ratio => harmonic_ratio_col,
+        :line_power_fraction => line_power_frac_col,
         :power_ratio_zscore => power_ratio_z,
     )
 
     line_noise_comps = sort!(
         findall(
             i ->
+                line_power_frac_col[i] >= min_line_power_fraction &&
                 power_ratio_z[i] > z_threshold && (
                     power_ratio_col[i] > 5.0 ||
                     (power_ratio_col[i] > 1.5 && (isnan(harmonic_ratio_col[i]) || harmonic_ratio_col[i] > min_harmonic_power))
@@ -406,7 +423,9 @@ components(artifacts::ArtifactComponents) = components(get_all_ica_components(ar
                         kwargs...) -> (ArtifactComponents, Dict{Symbol, DataFrame})
 
 Identify EOG, ECG, line-noise, and focal channel-noise ICA components in a single pass,
-sharing precomputed ICA activations across detectors.
+sharing precomputed ICA activations across detectors. Pass `false` for any category
+(`eog`, `ecg`, `line_noise`, or `channel_noise`) to skip that detector, or a `NamedTuple`
+of per-detector keyword overrides.
 """
 function identify_components(
     dat::ContinuousData,
@@ -414,59 +433,89 @@ function identify_components(
     method::Symbol = :correlation,
     sample_selection = samples(),
     interval_selection::Interval = times(),
-    eog::NamedTuple = (;),
-    ecg::NamedTuple = (;),
-    line_noise::NamedTuple = (;),
-    channel_noise::NamedTuple = (;),
+    eog::Union{Bool,NamedTuple} = (;),
+    ecg::Union{Bool,NamedTuple} = (;),
+    line_noise::Union{Bool,NamedTuple} = (;),
+    channel_noise::Union{Bool,NamedTuple} = (;),
     kwargs...,
 )
     method === :correlation || @minimal_error("Unknown component identification method: :$method. Supported methods: :correlation")
 
-    selected_samples = get_selected_samples(dat, _combine_interval_sample(interval_selection, sample_selection))
-    precomputed = _prepare_ica_data_matrix(dat, ica, selected_samples)
+    run_eog = eog !== false
+    run_ecg = ecg !== false
+    run_line_noise = line_noise !== false
+    run_channel_noise = channel_noise !== false
+
+    eog_nt = eog isa NamedTuple ? eog : (;)
+    ecg_nt = ecg isa NamedTuple ? ecg : (;)
+    line_noise_nt = line_noise isa NamedTuple ? line_noise : (;)
+    channel_noise_nt = channel_noise isa NamedTuple ? channel_noise : (;)
+
+    need_activations = run_eog || run_ecg || run_line_noise
+    selected_samples = need_activations ? get_selected_samples(dat, _combine_interval_sample(interval_selection, sample_selection)) : Int[]
+    precomputed = need_activations ? _prepare_ica_data_matrix(dat, ica, selected_samples) : nothing
 
     eog_keys = (:vEOG_channel, :hEOG_channel, :z_threshold, :min_correlation, :two_step)
     ecg_keys = (:min_bpm, :max_bpm, :min_prominence_std, :min_peaks, :max_ibi_std_s, :min_peak_ratio)
-    line_noise_keys = (:line_freq, :freq_bandwidth, :z_threshold, :min_harmonic_power)
-    channel_noise_keys = (:z_threshold,)
+    line_noise_keys = (:line_freq, :freq_bandwidth, :z_threshold, :min_harmonic_power, :min_line_power_fraction)
+    channel_noise_keys = (:z_threshold, :min_kurtosis)
 
     all_known = (eog_keys..., ecg_keys..., line_noise_keys..., channel_noise_keys...)
     unknown = [k for k in keys(kwargs) if k ∉ all_known]
     !isempty(unknown) && @minimal_warning "Unrecognized keyword arguments passed to identify_components: $(join(unknown, ", "))."
 
-    eog_merged = merge(NamedTuple(k => v for (k, v) in pairs(kwargs) if k in eog_keys), eog)
-    ecg_merged = merge(NamedTuple(k => v for (k, v) in pairs(kwargs) if k in ecg_keys), ecg)
-    line_noise_merged = merge(NamedTuple(k => v for (k, v) in pairs(kwargs) if k in line_noise_keys), line_noise)
-    channel_noise_merged = merge(NamedTuple(k => v for (k, v) in pairs(kwargs) if k in channel_noise_keys), channel_noise)
+    eog_merged = merge(NamedTuple(k => v for (k, v) in pairs(kwargs) if k in eog_keys), eog_nt)
+    ecg_merged = merge(NamedTuple(k => v for (k, v) in pairs(kwargs) if k in ecg_keys), ecg_nt)
+    line_noise_merged = merge(NamedTuple(k => v for (k, v) in pairs(kwargs) if k in line_noise_keys), line_noise_nt)
+    channel_noise_merged = merge(NamedTuple(k => v for (k, v) in pairs(kwargs) if k in channel_noise_keys), channel_noise_nt)
 
-    eog_comps, eog_metrics_df = identify_eog_components(
-        dat,
-        ica;
-        sample_selection = sample_selection,
-        interval_selection = interval_selection,
-        _precomputed_components = precomputed,
-        _precomputed_samples = selected_samples,
-        eog_merged...,
-    )
-    ecg_comps, ecg_metrics_df = identify_ecg_components(
-        dat,
-        ica;
-        sample_selection = sample_selection,
-        interval_selection = interval_selection,
-        _precomputed_components = precomputed,
-        _precomputed_samples = selected_samples,
-        ecg_merged...,
-    )
-    line_noise_comps, line_noise_metrics_df = identify_line_noise_components(
-        dat,
-        ica;
-        sample_selection = sample_selection,
-        interval_selection = interval_selection,
-        _precomputed_components = precomputed,
-        _precomputed_samples = selected_samples,
-        line_noise_merged...,
-    )
-    channel_noise_comps, channel_noise_metrics_df = identify_spatial_kurtosis_components(ica; channel_noise_merged...)
+    eog_comps, eog_metrics_df = if run_eog
+        identify_eog_components(
+            dat,
+            ica;
+            sample_selection = sample_selection,
+            interval_selection = interval_selection,
+            _precomputed_components = precomputed,
+            _precomputed_samples = selected_samples,
+            eog_merged...,
+        )
+    else
+        Dict(:vEOG => Int[], :hEOG => Int[]), _empty_eog_metrics()
+    end
+
+    ecg_comps, ecg_metrics_df = if run_ecg
+        identify_ecg_components(
+            dat,
+            ica;
+            sample_selection = sample_selection,
+            interval_selection = interval_selection,
+            _precomputed_components = precomputed,
+            _precomputed_samples = selected_samples,
+            ecg_merged...,
+        )
+    else
+        Int[], _empty_ecg_metrics()
+    end
+
+    line_noise_comps, line_noise_metrics_df = if run_line_noise
+        identify_line_noise_components(
+            dat,
+            ica;
+            sample_selection = sample_selection,
+            interval_selection = interval_selection,
+            _precomputed_components = precomputed,
+            _precomputed_samples = selected_samples,
+            line_noise_merged...,
+        )
+    else
+        Int[], _empty_line_noise_metrics()
+    end
+
+    channel_noise_comps, channel_noise_metrics_df = if run_channel_noise
+        identify_spatial_kurtosis_components(ica; channel_noise_merged...)
+    else
+        Int[], _empty_channel_noise_metrics()
+    end
 
     artifacts = combine_artifact_components(eog_comps, ecg_comps, line_noise_comps, channel_noise_comps)
     metrics = Dict{Symbol,DataFrame}(
@@ -666,8 +715,13 @@ function _empty_line_noise_metrics()
         :flanking_power => Float64[],
         :power_ratio => Float64[],
         :harmonic_ratio => Float64[],
+        :line_power_fraction => Float64[],
         :power_ratio_zscore => Float64[],
     )
+end
+
+function _empty_channel_noise_metrics()
+    return DataFrame(:Component => Int[], :spatial_kurtosis => Float64[], :z_spatial_kurtosis => Float64[])
 end
 
 function _resolve_artifact_samples(

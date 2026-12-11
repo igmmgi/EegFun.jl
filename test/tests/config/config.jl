@@ -272,6 +272,21 @@ using EegFun
                 ),
             )
             @test ref_pcfg.preprocess.reference_channel == [:M1, :M2] && ref_pcfg.preprocess.ica.component_method == :correlation
+            @test ref_pcfg.preprocess.ica.remove_eog &&
+                  ref_pcfg.preprocess.ica.remove_ecg &&
+                  ref_pcfg.preprocess.ica.remove_line_noise &&
+                  ref_pcfg.preprocess.ica.remove_channel_noise
+
+            ica_toggle_cfg = EegFun.PipelineConfig(
+                load_toml_str(
+                    "ica_toggles",
+                    "[preprocess.ica]\nremove_line_noise = false\nremove_channel_noise = false\n",
+                ),
+            )
+            @test ica_toggle_cfg.preprocess.ica.remove_eog &&
+                  ica_toggle_cfg.preprocess.ica.remove_ecg &&
+                  !ica_toggle_cfg.preprocess.ica.remove_line_noise &&
+                  !ica_toggle_cfg.preprocess.ica.remove_channel_noise
 
             @test EegFun.AutoRejectConfig(Dict("seed" => nothing)).seed === nothing
             eeg_none = EegFun.EegConfig(Dict("artifact_interval_start" => nothing, "artifact_interval_end" => nothing))

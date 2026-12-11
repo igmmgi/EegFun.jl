@@ -600,13 +600,23 @@ function _pipeline_ica!(
     )
 
     @info subsection("Component Identification")
-    component_artifacts, component_metrics =
-        identify_components(dat, ica; method = preprocess_cfg.ica.component_method, sample_selection = samples_or_not(artifact_flags))
+    component_artifacts, component_metrics = identify_components(
+        dat,
+        ica;
+        method = preprocess_cfg.ica.component_method,
+        sample_selection = samples_or_not(artifact_flags),
+        eog = preprocess_cfg.ica.remove_eog ? (;) : false,
+        ecg = preprocess_cfg.ica.remove_ecg ? (;) : false,
+        line_noise = preprocess_cfg.ica.remove_line_noise ? (;) : false,
+        channel_noise = preprocess_cfg.ica.remove_channel_noise ? (;) : false,
+    )
 
-    log_pretty_table(component_metrics[:eog_metrics]; title = "EOG Component Metrics")
-    log_pretty_table(component_metrics[:ecg_metrics]; title = "ECG Component Metrics")
-    log_pretty_table(component_metrics[:line_noise_metrics]; title = "Line Noise Component Metrics")
-    log_pretty_table(component_metrics[:channel_noise_metrics]; title = "Channel Noise Component Metrics")
+    !isempty(component_metrics[:eog_metrics]) && log_pretty_table(component_metrics[:eog_metrics]; title = "EOG Component Metrics")
+    !isempty(component_metrics[:ecg_metrics]) && log_pretty_table(component_metrics[:ecg_metrics]; title = "ECG Component Metrics")
+    !isempty(component_metrics[:line_noise_metrics]) &&
+        log_pretty_table(component_metrics[:line_noise_metrics]; title = "Line Noise Component Metrics")
+    !isempty(component_metrics[:channel_noise_metrics]) &&
+        log_pretty_table(component_metrics[:channel_noise_metrics]; title = "Channel Noise Component Metrics")
 
     if preprocess_cfg.interactive_ica
         @info section("Interactive ICA Component Review")

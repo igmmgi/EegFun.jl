@@ -448,6 +448,72 @@ using EegFun
         )
         ln_comps, ln_df = EegFun.identify_line_noise_components(cont_128, ica_128; line_freq = 50.0, z_threshold = 0.5)
         @test 1 in ln_comps # Found even though 2nd harmonic (100 Hz) is above Nyquist (64 Hz)
+        @test :line_power_fraction in propertynames(ln_df)
+        @test ln_df.line_power_fraction[1] > 0.9
+
+        # 5b. Broadband line_power_fraction guard protects brain-like alpha ICs with minor 50 Hz trace
+        t_256 = (0:4095) ./ 256.0
+        rng_ln = MersenneTwister(99)
+        # IC1: 10 Hz brain alpha + tiny 1% 50 Hz pickup (high 50Hz/flank ratio, low total 50Hz fraction)
+        alpha_trace = 10.0 .* sin.(2π * 10.0 .* t_256) .+ 0.8 .* sin.(2π * 50.0 .* t_256) .+ 0.05 .* randn(rng_ln, length(t_256))
+        # IC2: genuine 50 Hz line-noise component
+        pure_50hz = 5.0 .* sin.(2π * 50.0 .* t_256) .+ 0.1 .* randn(rng_ln, length(t_256))
+        df_ln_guard = DataFrame(
+            :C1 => alpha_trace,
+            :C2 => pure_50hz,
+            :C3 => randn(rng_ln, length(t_256)),
+            :C4 => randn(rng_ln, length(t_256)),
+            :C5 => randn(rng_ln, length(t_256)),
+            :C6 => randn(rng_ln, length(t_256)),
+        )
+        lay_6 = EegFun.Layout(DataFrame(label = Symbol.("C", 1:6), inc = zeros(6), azi = zeros(6)), nothing, nothing, nothing)
+        cont_6 = EegFun.ContinuousData("test_ln_guard", df_ln_guard, lay_6, 256.0, EegFun.AnalysisInfo())
+        ica_6 = EegFun.InfoIca(
+            "test",
+            Matrix{Float64}(I, 6, 6),
+            Matrix{Float64}(I, 6, 6),
+            Matrix{Float64}(I, 6, 6),
+            fill(1 / 6, 6),
+            1.0,
+            zeros(6),
+            Symbol.("IC", 1:6),
+            Dict{Int,Matrix{Float64}}(),
+            lay_6,
+            falses(6),
+        )
+        ln_g, ln_g_df = EegFun.identify_line_noise_components(cont_6, ica_6; line_freq = 50.0)
+        @test 2 in ln_g
+        @test 1 ∉ ln_g # Protected by min_line_power_fraction = 0.25 despite high peak-to-flank ratio
+        @test ln_g_df.power_ratio[1] > 5.0 && ln_g_df.line_power_fraction[1] < 0.05
+
+        # 5c. Spatial kurtosis min_kurtosis guard & identify_components category skip toggles
+        # On 20 channels, a genuine 1-electrode pop has kurtosis ~15, whereas diffuse dipoles have kurtosis < 3
+        n_sk = 20
+        M_sk = randn(MersenneTwister(7), n_sk, 10) .* 0.1
+        M_sk[:, 1] .= 0.0
+        M_sk[1, 1] = 10.0 # single-electrode pop (high kurtosis > 10)
+        M_sk[:, 2] .= vcat(fill(1.0, 5), fill(0.0, n_sk - 5)) # moderate diffuse pattern (low kurtosis < 10)
+        lay_sk = EegFun.Layout(DataFrame(label = Symbol.("Ch", 1:n_sk), inc = zeros(n_sk), azi = zeros(n_sk)), nothing, nothing, nothing)
+        ica_sk = EegFun.InfoIca(
+            "test_sk",
+            Matrix{Float64}(pinv(M_sk)),
+            M_sk,
+            Matrix{Float64}(I, 10, 10),
+            fill(0.1, 10),
+            1.0,
+            zeros(n_sk),
+            Symbol.("IC", 1:10),
+            Dict{Int,Matrix{Float64}}(),
+            lay_sk,
+            falses(10),
+        )
+        sk_found, sk_df_chk = EegFun.identify_spatial_kurtosis_components(ica_sk)
+        @test 1 in sk_found && 2 ∉ sk_found
+        @test sk_df_chk.spatial_kurtosis[1] >= 10.0 && sk_df_chk.spatial_kurtosis[2] < 10.0
+
+        art_skip, met_skip = EegFun.identify_components(cont_6, ica_6; eog = false, ecg = false, line_noise = false, channel_noise = false)
+        @test isempty(EegFun.get_all_ica_components(art_skip))
+        @test all(isempty, values(met_skip))
 
         # 6. Vector{EpochData} ICA subtract/add, AMICA step-halving, ECG refractory distance, and 0-component guard
         ep1 = EegFun.EpochData(
