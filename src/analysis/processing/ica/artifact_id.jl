@@ -247,6 +247,87 @@ function identify_ecg_components(
 end
 
 """
+    identify_channel_noise_components(ica::InfoIca; min_focal_energy = 0.90, min_channel_variance = 0.70)
+
+Identify focal single-channel noise ICA components using two scale-, blink-, and montage-invariant ratios:
+- `focal_energy`: fraction of the component's mixing-map energy concentrated on its peak electrode
+  (`max(a.^2) / sum(a.^2)`). Single-electrode artifacts exceed `min_focal_energy`, whereas volume-conducted
+  cortical and ocular dipoles distribute energy across neighboring electrodes.
+- `channel_variance_fraction`: fraction of that peak electrode's total variance accounted for by the
+  component (`e_peak * var_k / sum_r(e_peak_r * var_r)`), separating persistent single-channel noise
+  from low-variance ICA thermal tail components.
+"""
+function identify_channel_noise_components(ica::InfoIca; min_focal_energy::Real = 0.90, min_channel_variance::Real = 0.70)
+    (0.0 <= min_focal_energy <= 1.0) || @minimal_error("min_focal_energy must be in [0, 1], got: $min_focal_energy")
+    (0.0 <= min_channel_variance <= 1.0) || @minimal_error("min_channel_variance must be in [0, 1], got: $min_channel_variance")
+
+    n_channels, n_components = size(ica.mixing)
+    if n_components == 0 || n_channels == 0
+        return Int[], _empty_channel_noise_metrics()
+    end
+
+    ch_labels = ica.layout.data.label
+    A2 = abs2.(ica.mixing)
+    col_sums = vec(sum(A2; dims = 1))
+    E = Matrix{Float64}(undef, n_channels, n_components)
+    @inbounds for k = 1:n_components
+        cs = col_sums[k]
+        if cs > 0.0
+            inv_cs = 1.0 / cs
+            for j = 1:n_channels
+                E[j, k] = A2[j, k] * inv_cs
+            end
+        else
+            for j = 1:n_channels
+                E[j, k] = 0.0
+            end
+        end
+    end
+
+    ch_tot_var = zeros(Float64, n_channels)
+    @inbounds for k = 1:n_components
+        vk = Float64(ica.variance[k])
+        for j = 1:n_channels
+            ch_tot_var[j] += E[j, k] * vk
+        end
+    end
+
+    peak_channel = Vector{Symbol}(undef, n_components)
+    focal_energy = Vector{Float64}(undef, n_components)
+    channel_var_frac = Vector{Float64}(undef, n_components)
+    spatial_kurtosis = Vector{Float64}(undef, n_components)
+
+    @inbounds for k = 1:n_components
+        best_j = 1
+        best_e = E[1, k]
+        for j = 2:n_channels
+            ej = E[j, k]
+            if ej > best_e
+                best_e = ej
+                best_j = j
+            end
+        end
+        peak_channel[k] = best_j <= length(ch_labels) ? ch_labels[best_j] : Symbol("Ch$best_j")
+        focal_energy[k] = best_e
+        denom = ch_tot_var[best_j]
+        channel_var_frac[k] = denom > 0.0 ? (best_e * Float64(ica.variance[k]) / denom) : 0.0
+        spatial_kurtosis[k] = kurtosis(view(ica.mixing, :, k))
+    end
+
+    channel_noise_comps =
+        sort!(findall(i -> focal_energy[i] >= min_focal_energy && channel_var_frac[i] >= min_channel_variance, 1:n_components))
+
+    metrics_df = DataFrame(
+        :Component => 1:n_components,
+        :peak_channel => peak_channel,
+        :focal_energy => focal_energy,
+        :channel_variance_fraction => channel_var_frac,
+        :spatial_kurtosis => spatial_kurtosis,
+    )
+    return channel_noise_comps, metrics_df
+end
+
+"""
     identify_spatial_kurtosis_components(ica::InfoIca; z_threshold = 3.0, min_kurtosis = 10.0)
 
 Identify focal channel-noise ICA components via MAD-scaled robust z-scores of mixing-weight kurtosis
@@ -466,7 +547,7 @@ function identify_components(
     eog_keys = (:vEOG_channel, :hEOG_channel, :z_threshold, :min_correlation, :min_secondary_temporal, :two_step)
     ecg_keys = (:min_bpm, :max_bpm, :min_prominence_std, :min_peaks, :max_ibi_std_s, :min_peak_ratio)
     line_noise_keys = (:line_freq, :freq_bandwidth, :z_threshold, :min_harmonic_power, :min_line_power_fraction)
-    channel_noise_keys = (:z_threshold, :min_kurtosis)
+    channel_noise_keys = (:min_focal_energy, :min_channel_variance)
 
     all_known = (eog_keys..., ecg_keys..., line_noise_keys..., channel_noise_keys...)
     unknown = [k for k in keys(kwargs) if k ∉ all_known]
@@ -520,7 +601,7 @@ function identify_components(
     end
 
     channel_noise_comps, channel_noise_metrics_df = if run_channel_noise
-        identify_spatial_kurtosis_components(ica; channel_noise_merged...)
+        identify_channel_noise_components(ica; channel_noise_merged...)
     else
         Int[], _empty_channel_noise_metrics()
     end
@@ -729,7 +810,13 @@ function _empty_line_noise_metrics()
 end
 
 function _empty_channel_noise_metrics()
-    return DataFrame(:Component => Int[], :spatial_kurtosis => Float64[], :z_spatial_kurtosis => Float64[])
+    return DataFrame(
+        :Component => Int[],
+        :peak_channel => Symbol[],
+        :focal_energy => Float64[],
+        :channel_variance_fraction => Float64[],
+        :spatial_kurtosis => Float64[],
+    )
 end
 
 function _resolve_artifact_samples(

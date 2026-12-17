@@ -219,7 +219,7 @@ const PARAMETERS = Dict{String,ConfigParameter}(
     "preprocess.ica.remove_ecg" => _bool_param("Automatically remove ECG (cardiac) ICA components.", true),
     "preprocess.ica.remove_line_noise" => _bool_param("Automatically remove line-noise ICA components.", true),
     "preprocess.ica.remove_channel_noise" =>
-        _bool_param("Automatically remove focal channel-noise (spatial kurtosis) ICA components.", true),
+        _bool_param("Automatically remove focal single-channel noise ICA components (focal energy + peak-channel variance).", true),
 
     # CleanLine settings
     "preprocess.cleanline.apply" => _bool_param("Apply CleanLine algorithm to remove line noise?", false),

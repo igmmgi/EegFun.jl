@@ -262,6 +262,13 @@ using EegFun
         ecg_vec0, ecg_df0 = EegFun.identify_ecg_components(dat, ica_res; sample_selection = x -> falses(EegFun.n_samples(x)))
         @test isempty(ecg_vec0) && nrow(ecg_df0) == 0
 
+        cn_vec, cn_df = EegFun.identify_channel_noise_components(ica_res)
+        @test cn_vec isa Vector{Int}
+        @test cn_df isa DataFrame
+        @test all(
+            c in propertynames(cn_df) for c in [:Component, :peak_channel, :focal_energy, :channel_variance_fraction, :spatial_kurtosis]
+        )
+
         sk_vec, sk_df = EegFun.identify_spatial_kurtosis_components(ica_res)
         @test sk_vec isa Vector{Int}
         @test sk_df isa DataFrame
@@ -510,6 +517,66 @@ using EegFun
         sk_found, sk_df_chk = EegFun.identify_spatial_kurtosis_components(ica_sk)
         @test 1 in sk_found && 2 ∉ sk_found
         @test sk_df_chk.spatial_kurtosis[1] >= 10.0 && sk_df_chk.spatial_kurtosis[2] < 10.0
+
+        # 5c-ii. Focal energy + peak-channel variance channel-noise detector (no MAD masking, blink-invariant)
+        n_cn = 32
+        M_cn = zeros(n_cn, 8)
+        # IC 1: massive diffuse frontal blink across 8 channels (high variance, low focal energy)
+        M_cn[1:8, 1] .= 1.0
+        # IC 2: diffuse brain dipole across channels 9..20 (low focal energy)
+        M_cn[9:20, 2] .= 1.0
+        # IC 3: genuine persistent single-channel artifact on Ch21 (focal >= 0.90, dominates Ch21 variance)
+        M_cn[21, 3] = 1.0
+        # IC 4: low-variance thermal tail on Ch10 (focal >= 0.90, but Ch10 is dominated by IC 2 -> f_ch < 0.70)
+        M_cn[10, 4] = 1.0
+        # ICs 5..8: four more persistent single-channel artifacts on Ch22..Ch25 (tests no MAD inversion when many bad channels exist)
+        for (idx, ch_i) in enumerate(22:25)
+            M_cn[ch_i, 4+idx] = 1.0
+        end
+        vars_cn = [0.60, 0.25, 0.03, 0.002, 0.03, 0.03, 0.03, 0.028]
+        lay_cn = EegFun.Layout(DataFrame(label = Symbol.("Ch", 1:n_cn), inc = zeros(n_cn), azi = zeros(n_cn)), nothing, nothing, nothing)
+        ica_cn = EegFun.InfoIca(
+            "test_cn",
+            Matrix{Float64}(pinv(M_cn)),
+            M_cn,
+            Matrix{Float64}(I, 8, 8),
+            vars_cn,
+            1.0,
+            zeros(n_cn),
+            Symbol.("IC", 1:8),
+            Dict{Int,Matrix{Float64}}(),
+            lay_cn,
+            falses(8),
+        )
+        cn_found, cn_df_chk = EegFun.identify_channel_noise_components(ica_cn)
+        @test cn_found == [3, 5, 6, 7, 8]
+        @test 1 ∉ cn_found && 2 ∉ cn_found && 4 ∉ cn_found
+        @test cn_df_chk.peak_channel[3] == :Ch21
+        @test cn_df_chk.focal_energy[3] ≈ 1.0
+        @test cn_df_chk.channel_variance_fraction[3] ≈ 1.0
+        @test cn_df_chk.focal_energy[4] ≈ 1.0 && cn_df_chk.channel_variance_fraction[4] < 0.70
+        # Scaling the blink variance 100x must not alter detection on unrelated channels
+        vars_big_blink = copy(vars_cn)
+        vars_big_blink[1] *= 100.0
+        vars_big_blink ./= sum(vars_big_blink)
+        ica_cn_blink = EegFun.InfoIca(
+            "test_cn_blink",
+            ica_cn.unmixing,
+            ica_cn.mixing,
+            ica_cn.sphere,
+            vars_big_blink,
+            1.0,
+            zeros(n_cn),
+            ica_cn.ica_label,
+            Dict{Int,Matrix{Float64}}(),
+            lay_cn,
+            falses(8),
+        )
+        cn_found_blink, _ = EegFun.identify_channel_noise_components(ica_cn_blink)
+        @test cn_found_blink == cn_found
+        # Input validation
+        @test_throws Exception EegFun.identify_channel_noise_components(ica_cn; min_focal_energy = 1.5)
+        @test_throws Exception EegFun.identify_channel_noise_components(ica_cn; min_channel_variance = -0.1)
 
         art_skip, met_skip = EegFun.identify_components(cont_6, ica_6; eog = false, ecg = false, line_noise = false, channel_noise = false)
         @test isempty(EegFun.get_all_ica_components(art_skip))

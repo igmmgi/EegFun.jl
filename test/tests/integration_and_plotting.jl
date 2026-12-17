@@ -300,6 +300,8 @@ using LinearAlgebra
             vEOG_zscore = [3.5, 0.2, -0.4],
             hEOG_zscore = [0.1, -3.2, 0.3],
             z_spatial_kurtosis = [0.5, 0.2, 4.1],
+            focal_energy = [0.20, 0.35, 0.96],
+            channel_variance_fraction = [0.15, 0.22, 0.85],
             power_ratio_zscore = [0.2, 3.8, -0.1],
             harmonic_ratio = [1.0, 6.0, 1.2],
             mean_ibi_s = [0.85, NaN, 0.90],
@@ -309,6 +311,7 @@ using LinearAlgebra
         @test EegFun.plot_eog_component_features(Dict(:vEOG => [1], :hEOG => [2]), metrics_df; display_plot = false).fig isa Makie.Figure
         @test EegFun.plot_eog_component_features(Dict(:vEOG => Int[], :hEOG => Int[]), DataFrame(); display_plot = false).fig isa
               Makie.Figure
+        @test EegFun.plot_channel_noise_components([3], metrics_df; display_plot = false).fig isa Makie.Figure
         @test EegFun.plot_spatial_kurtosis_components([3], metrics_df; display_plot = false).fig isa Makie.Figure
         @test EegFun.plot_line_noise_components([2], metrics_df; legend = true, display_plot = false).fig isa Makie.Figure
         @test EegFun.plot_ecg_component_features([1], metrics_df; legend = true, display_plot = false).fig isa Makie.Figure

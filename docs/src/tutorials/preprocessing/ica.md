@@ -6,7 +6,7 @@ Independent Component Analysis (ICA) separates multi-channel EEG into statistica
 
 1. Preprocess continuous data before fitting ICA: apply a high-pass filter (≥1 Hz recommended to remove slow drifts), flag and exclude extreme amplitude excursions, remove or repair bad channels, and derive vEOG/hEOG channels to aid component identification.
 2. Run `run_ica()` on continuous or concatenated epoched data while excluding extreme artifact segments. EegFun provides `:infomax` (default; fast and tuned for super-Gaussian sources such as most artifacts), `:infomax_extended` (models both super- and sub-Gaussian sources), `:picard` / `:picard_extended` (faster quasi-Newton convergence), and `:amica` (adaptive mixture ICA). Subsampling to 20–50% of samples can speed up decomposition on long recordings.
-3. Flag candidate artifact components automatically with `identify_components()`, or target individual artifact classes with `identify_eog_components()`, `identify_ecg_components()`, `identify_line_noise_components()`, and `identify_spatial_kurtosis_components()`.
+3. Flag candidate artifact components automatically with `identify_components()`, or target individual artifact classes with `identify_eog_components()`, `identify_ecg_components()`, `identify_line_noise_components()`, and `identify_channel_noise_components()`.
 4. Inspect components visually using `plot_topography()` (scalp maps), `plot_ica_component_activation()` (time courses), `plot_ica_component_spectrum()` (power spectra), and `plot_databrowser()` (interactive overlay).
 5. Subtract confirmed artifact components with `EegFun.subtract_ica_components!`. Use `EegFun.add_ica_components!` to restore components when validating before/after reconstruction quality.
 
@@ -149,7 +149,7 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 # 
 # line_noise_comps, line_noise_comps_metrics_df = EegFun.identify_line_noise_components(dat, ica_result);
 # 
-# channel_noise_comps, channel_noise_comps_metrics_df = EegFun.identify_spatial_kurtosis_components(ica_result);
+# channel_noise_comps, channel_noise_comps_metrics_df = EegFun.identify_channel_noise_components(ica_result);
 # 
 # 
 # # Get all identified component artifacts
@@ -168,7 +168,7 @@ EegFun.plot_ica_component_activation(dat, ica_result)
 # EegFun.plot_eog_component_features(eog_comps, eog_comps_metrics_df)
 # EegFun.plot_ecg_component_features(ecg_comps, ecg_comps_metrics_df)
 # EegFun.plot_line_noise_components(line_noise_comps, line_noise_comps_metrics_df)
-# EegFun.plot_spatial_kurtosis_components(channel_noise_comps, channel_noise_comps_metrics_df)
+# EegFun.plot_channel_noise_components(channel_noise_comps, channel_noise_comps_metrics_df)
 # 
 # 
 # #################################

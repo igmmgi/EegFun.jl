@@ -307,6 +307,7 @@ public detect_eog_onsets!
 public get_all_ica_components
 public get_eog_channels
 public get_selected_components
+public identify_channel_noise_components
 public identify_components
 public identify_ecg_components
 public identify_eog_components
@@ -395,6 +396,7 @@ public plot_artifact_components
 public plot_artifact_detection
 public plot_artifact_rejection
 public plot_artifact_repair
+public plot_channel_noise_components
 public plot_channel_spectrum
 public plot_channel_summary
 public plot_channel_summary!

@@ -98,7 +98,7 @@ ICA decomposition and artifact component identification settings for preprocessi
 - `remove_eog::Bool = true`: Automatically identify and remove ocular (vEOG/hEOG) ICA components
 - `remove_ecg::Bool = true`: Automatically identify and remove cardiac (ECG) ICA components
 - `remove_line_noise::Bool = true`: Automatically identify and remove line-noise ICA components
-- `remove_channel_noise::Bool = true`: Automatically identify and remove focal channel-noise (spatial kurtosis) ICA components
+- `remove_channel_noise::Bool = true`: Automatically identify and remove focal single-channel noise ICA components (focal energy + peak-channel variance)
 """
 @kwdef struct IcaConfig <: _AbstractPipelineConfig
     apply::Bool = true

@@ -51,6 +51,57 @@ function plot_eog_component_features(identified_comps::Dict, metrics_df::DataFra
 end
 
 """
+    plot_channel_noise_components(channel_noise_comps::AbstractVector{<:Integer}, metrics_df::DataFrame; kwargs...) -> NamedTuple
+
+Plot peak-electrode focal energy and peak-channel variance fraction across ICA components and highlight
+identified channel-noise components.
+
+$(_generate_kwargs_doc(PLOT_ICA_QUALITY_KWARGS))
+"""
+function plot_channel_noise_components(channel_noise_comps::AbstractVector{<:Integer}, metrics_df::DataFrame; kwargs...)
+    plot_kwargs = _merge_plot_kwargs(PLOT_ICA_QUALITY_KWARGS, kwargs)
+    show_title = plot_kwargs[:show_title]
+    show_legend = plot_kwargs[:legend]
+
+    fig = _eegfun_figure(size = (1000, 400))
+    ax1 = Axis(fig[1, 1], xlabel = "Component", ylabel = "Focal Energy Fraction", title = show_title ? "Peak-Electrode Focal Energy" : "")
+    _plot_component_metric!(
+        ax1,
+        metrics_df,
+        :focal_energy,
+        channel_noise_comps;
+        threshold = [Float64(plot_kwargs[:min_focal_energy])],
+        threshold_color = plot_kwargs[:threshold_color],
+        threshold_style = plot_kwargs[:threshold_style],
+        threshold_label = "Min Focal Energy",
+        add_legend = show_legend,
+        label_highlight = "Channel Noise Components",
+    )
+
+    ax2 = Axis(
+        fig[1, 2],
+        xlabel = "Component",
+        ylabel = "Peak-Channel Variance Fraction",
+        title = show_title ? "Peak-Channel Variance Explained" : "",
+    )
+    _plot_component_metric!(
+        ax2,
+        metrics_df,
+        :channel_variance_fraction,
+        channel_noise_comps;
+        threshold = [Float64(plot_kwargs[:min_channel_variance])],
+        threshold_color = plot_kwargs[:threshold_color],
+        threshold_style = plot_kwargs[:threshold_style],
+        threshold_label = "Min Channel Variance",
+        add_legend = show_legend,
+        label_highlight = "Channel Noise Components",
+    )
+
+    plot_kwargs[:display_plot] && _display_figure(fig)
+    return (fig = fig, axes = [ax1, ax2])
+end
+
+"""
     plot_spatial_kurtosis_components(kurtosis_comps::AbstractVector{<:Integer}, metrics_df::DataFrame; kwargs...) -> NamedTuple
 
 Plot spatial kurtosis z-scores across ICA components and highlight focal channel-noise components.
