@@ -23,6 +23,7 @@ const MEASUREMENT_TYPE_LABELS = [
     "Negative Area" => "negative_area",
     "Fractional Area Latency" => "fractional_area_latency",
     "Fractional Peak Latency" => "fractional_peak_latency",
+    "Criterion Latency" => "criterion_latency",
 ]
 
 """
@@ -46,6 +47,16 @@ const ERP_MEASUREMENTS_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :fractional_peak_direction => (:onset, "Direction for fractional peak latency: :onset (before peak) or :offset (after peak)"),
     :peak_polarity =>
         (:abs, "Peak polarity for fractional peak latency: :abs (default, largest absolute peak), :positive, or :negative"),
+    :criterion =>
+        (nothing, "Amplitude criterion (in μV) for criterion_latency (required when using criterion_latency, e.g. -1.0 or 2.0)."),
+    :criterion_polarity => (
+        :auto,
+        "Crossing polarity for criterion_latency: :auto (default; <= criterion when criterion < 0, >= criterion when criterion > 0), :positive (>= criterion), or :negative (<= criterion).",
+    ),
+    :criterion_search => (
+        :forward,
+        "Search direction for criterion_latency: :forward (default; first crossing from window start) or :backward (walking backward from the component peak).",
+    ),
 )
 
 struct _MeasurementSpec
@@ -56,6 +67,9 @@ struct _MeasurementSpec
     fractional_peak_fraction::Float64
     fractional_peak_direction::Symbol
     peak_polarity::Symbol
+    criterion::Union{Float64,Nothing}
+    criterion_polarity::Symbol
+    criterion_search::Symbol
 end
 
 struct _ValidRowSpec
@@ -91,6 +105,7 @@ Supported `analysis_type` values:
 - `"peak_to_peak_amplitude"` / `"peak_to_peak_latency"` — difference between max and min peaks
 - `"integral"` / `"rectified_area"` / `"positive_area"` / `"negative_area"` — trapezoidal area in µV·s
 - `"fractional_area_latency"` / `"fractional_peak_latency"` — interpolated onset/offset latencies
+- `"criterion_latency"` — interpolated latency where amplitude crosses a fixed µV `criterion` (e.g. LRP onset)
 """
 function erp_measurements(
     dat::Union{ErpData,EpochData},
@@ -284,7 +299,24 @@ function _MeasurementSpec(analysis_type::Union{AbstractString,Symbol}, measureme
     pp = measurement_kwargs[:peak_polarity]
     pp ∈ (:abs, :positive, :negative) || @minimal_error "peak_polarity must be :abs, :positive, or :negative, got: $pp"
 
-    return _MeasurementSpec(Symbol(t_str), Int(local_interval), Float64(faf), ab, Float64(fpf), fpd, pp)
+    crit = measurement_kwargs[:criterion]
+    (isnothing(crit) || (crit isa Real && isfinite(crit))) || @minimal_error "criterion must be a finite Real or nothing, got: $crit"
+
+    cp = measurement_kwargs[:criterion_polarity]
+    cp ∈ (:auto, :positive, :negative) || @minimal_error "criterion_polarity must be :auto, :positive, or :negative, got: $cp"
+
+    cs = measurement_kwargs[:criterion_search]
+    cs ∈ (:forward, :backward) || @minimal_error "criterion_search must be :forward or :backward, got: $cs"
+
+    if t_str == "criterion_latency"
+        isnothing(crit) && @minimal_error "criterion must be specified for criterion_latency (e.g., criterion = -1.0)"
+        crit == 0.0 &&
+            cp === :auto &&
+            @minimal_error "criterion_polarity must be explicitly set to :positive or :negative when criterion == 0.0"
+    end
+
+    crit_f = isnothing(crit) ? nothing : Float64(crit)
+    return _MeasurementSpec(Symbol(t_str), Int(local_interval), Float64(faf), ab, Float64(fpf), fpd, pp, crit_f, cp, cs)
 end
 
 function _validate_measurement_params(
@@ -501,6 +533,52 @@ function _fractional_peak_latency(data::AbstractVector, time_col::AbstractVector
     return clamp_t
 end
 
+function _criterion_latency(
+    data::AbstractVector,
+    time_col::AbstractVector,
+    criterion::Float64,
+    polarity::Symbol,
+    search::Symbol,
+    local_interval::Int,
+    channel_name::Symbol,
+)::Float64
+    (isempty(data) || isempty(time_col)) && return NaN
+    n = min(length(data), length(time_col))
+    is_neg = polarity === :negative || (polarity === :auto && criterion < 0.0)
+    crossed(y::Float64) = is_neg ? (y <= criterion) : (y >= criterion)
+
+    if search === :forward
+        y_first = Float64(data[1])
+        crossed(y_first) && return Float64(time_col[1])
+        @inbounds for i = 2:n
+            yi = Float64(data[i])
+            if crossed(yi)
+                y0 = Float64(data[i-1])
+                x0, x1 = Float64(time_col[i-1]), Float64(time_col[i])
+                return abs(yi - y0) < 1e-14 ? x1 : x0 + (criterion - y0) * (x1 - x0) / (yi - y0)
+            end
+        end
+        @minimal_warning "Channel $channel_name: waveform did not cross criterion ($criterion) within analysis interval; returning NaN"
+        return NaN
+    else
+        peak_type = is_neg ? :min : :max
+        peak_val, peak_idx = _compute_peak_measurement(data, peak_type, local_interval, channel_name)
+        if !crossed(peak_val)
+            @minimal_warning "Channel $channel_name: peak ($(round(peak_val; digits = 4))) did not reach criterion ($criterion) within analysis interval; returning NaN"
+            return NaN
+        end
+        @inbounds for i = (peak_idx-1):-1:1
+            yi = Float64(data[i])
+            if !crossed(yi)
+                y1 = Float64(data[i+1])
+                x0, x1 = Float64(time_col[i]), Float64(time_col[i+1])
+                return abs(y1 - yi) < 1e-14 ? x1 : x0 + (criterion - yi) * (x1 - x0) / (y1 - yi)
+            end
+        end
+        return Float64(time_col[1])
+    end
+end
+
 function _eval_channel_measurement(
     chan_data::AbstractVector,
     selected_times::AbstractVector,
@@ -556,6 +634,16 @@ function _eval_channel_measurement(
             abs(max_v) >= abs(min_v) ? max_i : min_i
         end
         return _fractional_peak_latency(chan_data, selected_times, peak_idx, spec.fractional_peak_fraction, spec.fractional_peak_direction)
+    elseif m === :criterion_latency
+        return _criterion_latency(
+            chan_data,
+            selected_times,
+            spec.criterion::Float64,
+            spec.criterion_polarity,
+            spec.criterion_search,
+            spec.local_interval,
+            channel_name,
+        )
     end
     @minimal_error "Unknown analysis_type: '$(spec.mode)'. Valid types: $(join(VALID_MEASUREMENT_TYPES, ", "))"
 end

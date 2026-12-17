@@ -134,6 +134,10 @@ function plot_erp_measurement_gui(
     fraction_slider = Slider(controls_grid[16, 1], range = 0.05:0.05:0.95, startvalue = 0.5)
     frac_lbl2 = Label(controls_grid[17, 1], lift(v -> @sprintf("%.2f", v), fraction_slider.value), halign = :left)
 
+    crit_lbl1 = Label(controls_grid[15, 1], "Criterion (μV):", halign = :left)
+    criterion_slider = Slider(controls_grid[16, 1], range = -10.0:0.25:10.0, startvalue = -1.0)
+    crit_lbl2 = Label(controls_grid[17, 1], lift(v -> @sprintf("%.2f μV", v), criterion_slider.value), halign = :left)
+
     function update_param_sliders_visibility!(atype)
         is_peak = atype in (
             "max_peak_amplitude",
@@ -145,6 +149,7 @@ function plot_erp_measurement_gui(
             "fractional_peak_latency",
         )
         is_frac = atype in ("fractional_area_latency", "fractional_peak_latency")
+        is_crit = atype == "criterion_latency"
 
         peak_lbl1.blockscene.visible[] = is_peak
         local_interval_slider.blockscene.visible[] = is_peak
@@ -152,6 +157,9 @@ function plot_erp_measurement_gui(
         frac_lbl1.blockscene.visible[] = is_frac
         fraction_slider.blockscene.visible[] = is_frac
         frac_lbl2.blockscene.visible[] = is_frac
+        crit_lbl1.blockscene.visible[] = is_crit
+        criterion_slider.blockscene.visible[] = is_crit
+        crit_lbl2.blockscene.visible[] = is_crit
     end
     update_param_sliders_visibility!(analysis_type)
 
@@ -437,6 +445,9 @@ function plot_erp_measurement_gui(
             measurement_kwargs[:local_interval] = local_interval_slider.value[]
             measurement_kwargs[:fractional_area_fraction] = frac
             measurement_kwargs[:fractional_peak_fraction] = frac
+            crit_val = criterion_slider.value[]
+            measurement_kwargs[:criterion] = crit_val
+            crit_val == 0.0 && (measurement_kwargs[:criterion_polarity] = :positive)
 
             results = NamedTuple[]
             for erp in erp_vec
@@ -587,6 +598,7 @@ function plot_erp_measurement_gui(
 
     on(_ -> recalculate_and_update!(), local_interval_slider.value)
     on(_ -> recalculate_and_update!(), fraction_slider.value)
+    on(_ -> recalculate_and_update!(), criterion_slider.value)
     on(update_analysis_band!, analysis_interval_obs)
     on(update_baseline_band!, baseline_interval_obs)
 
@@ -644,7 +656,8 @@ function _compute_gui_measurement(
                (value = value, points = [(selected_times[max_idx], max_val), (selected_times[min_idx], min_val)]) : (value = value,)
     elseif analysis_type in ("rectified_area", "integral", "positive_area", "negative_area")
         return (value = value, curve = collect(selected_data), x = collect(selected_times))
-    elseif analysis_type in ("fractional_area_latency", "fractional_peak_latency")
+    elseif analysis_type in ("fractional_area_latency", "fractional_peak_latency", "criterion_latency")
+        isnan(value) && return (value = NaN,)
         idx = argmin(abs.(time_data .- value))
         return (value = value, point = (value, channel_data[idx]))
     end

@@ -273,7 +273,8 @@ function _draw_measurement_overlay!(
             fontsize = 14,
             visible = marker_visible,
         )
-    elseif analysis_type in ("max_peak_latency", "min_peak_latency", "fractional_area_latency", "fractional_peak_latency")
+    elseif analysis_type in
+           ("max_peak_latency", "min_peak_latency", "fractional_area_latency", "fractional_peak_latency", "criterion_latency")
         if time_min <= value <= time_max
             vlines!(ax, value, color = marker_color, linewidth = 2, linestyle = :solid, visible = marker_visible)
             latency_amp = channel_data[clamp(searchsortedfirst(time_data, value), 1, length(channel_data))]
@@ -281,6 +282,8 @@ function _draw_measurement_overlay!(
                 Printf.@sprintf("Frac Area: %.3f s", value)
             elseif analysis_type == "fractional_peak_latency"
                 Printf.@sprintf("Frac Peak: %.3f s", value)
+            elseif analysis_type == "criterion_latency"
+                Printf.@sprintf("Criterion: %.3f s", value)
             else
                 Printf.@sprintf("%.3f s", value)
             end

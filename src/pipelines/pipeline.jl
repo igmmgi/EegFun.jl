@@ -5,12 +5,13 @@
 ######################################
 
 """
-    preprocess(config::AbstractString; base_dir = nothing, log_level = :info, skip_existing = false, dry_run = false, report = nothing)
+    preprocess(config::AbstractString; base_dir = nothing, epoch_conditions = nothing, log_level = :info, skip_existing = false, dry_run = false, report = nothing)
 
 Run the EEG preprocessing pipeline defined by TOML file `config`.
 
 # Keyword Arguments
 - `base_dir::Union{String,Nothing} = nothing`: Base directory for relative paths in `config` (defaults to `dirname(abspath(config))`).
+- `epoch_conditions::Union{Nothing,AbstractVector{EpochCondition},Function} = nothing`: Optional override for `files.input.epoch_condition_file`. Pass either a `Vector{EpochCondition}` or a callback function called per file (receiving `participant::Int`, `(participant::Int, file::String)`, or `file::String`) returning a `Vector{EpochCondition}` or a path to an epoch TOML file.
 - `log_level::Symbol = :info`: Logging verbosity (`:debug`, `:info`, `:warn`, `:error`).
 - `skip_existing::Bool = false`: Skip files whose final `_epochs.jld2` already exists.
 - `dry_run::Bool = false`: Validate configuration, paths, and input files without writing outputs or processing data.
@@ -19,6 +20,7 @@ Run the EEG preprocessing pipeline defined by TOML file `config`.
 function preprocess(
     config::AbstractString;
     base_dir::Union{AbstractString,Nothing} = nothing,
+    epoch_conditions::Union{Nothing,AbstractVector{EpochCondition},Function} = nothing,
     log_level::Symbol = :info,
     skip_existing::Bool = false,
     dry_run::Bool = false,
@@ -35,7 +37,7 @@ function preprocess(
     all_epoch_counts = DataFrame[]
 
     try
-        setup = _pipeline_setup(config_s, base_dir_s, dry_run, output_directory_ref)
+        setup = _pipeline_setup(config_s, base_dir_s, dry_run, output_directory_ref, epoch_conditions)
         output_directory = setup.output_directory
         raw_data_files = setup.raw_data_files
         should_report = something(report, setup.files_cfg.output.save_report)
@@ -46,8 +48,8 @@ function preprocess(
                 output_directory,
                 setup.layout_file_path,
                 setup.layout,
-                setup.epoch_condition_file,
-                setup.epoch_cfgs,
+                setup.epoch_source,
+                setup.epoch_cfgs_by_file,
                 raw_data_files,
                 setup.preprocess_cfg,
                 setup.files_cfg,
@@ -82,7 +84,7 @@ function preprocess(
                     setup.layout,
                     setup.preprocess_cfg,
                     setup.files_cfg,
-                    setup.epoch_cfgs,
+                    setup.epoch_cfgs_by_file[data_file],
                     output_directory,
                     log_level,
                     all_epoch_counts,
@@ -116,12 +118,16 @@ function preprocess(
 end
 
 """
-    validate_config(config::AbstractString; base_dir::Union{AbstractString,Nothing} = nothing)
+    validate_config(config::AbstractString; base_dir = nothing, epoch_conditions = nothing)
 
 Validate a preprocessing pipeline configuration file (`dry_run = true`) without processing data or writing output files.
 """
-function validate_config(config::AbstractString; base_dir::Union{AbstractString,Nothing} = nothing)
-    preprocess(config; base_dir = base_dir, log_level = :info, dry_run = true)
+function validate_config(
+    config::AbstractString;
+    base_dir::Union{AbstractString,Nothing} = nothing,
+    epoch_conditions::Union{Nothing,AbstractVector{EpochCondition},Function} = nothing,
+)
+    preprocess(config; base_dir = base_dir, epoch_conditions = epoch_conditions, log_level = :info, dry_run = true)
 end
 
 ######################################
@@ -141,7 +147,38 @@ end
     jldsave(_make_output_filename(output_directory, data_file, suffix); data = obj, format_version = EEGFUN_FORMAT_VERSION)
 end
 
-function _pipeline_setup(config::String, base_dir::String, dry_run::Bool, output_directory_ref::Ref{String})
+function _resolve_file_epoch_conditions(fn::Function, data_file::String, base_dir::String)::Vector{EpochCondition}
+    pid = _extract_participant_id(basename(data_file))
+    raw_result = if applicable(fn, pid, data_file) && !applicable(fn, pid)
+        fn(pid, data_file)
+    elseif applicable(fn, pid)
+        fn(pid)
+    elseif applicable(fn, data_file)
+        fn(data_file)
+    else
+        @minimal_error("epoch_conditions callback must accept (participant::Int), (participant::Int, file::String), or (file::String)",)
+    end
+
+    if raw_result isa AbstractVector{EpochCondition}
+        return collect(EpochCondition, raw_result)
+    elseif raw_result isa AbstractString
+        toml_path = isabspath(raw_result) ? String(raw_result) : joinpath(base_dir, String(raw_result))
+        !isfile(toml_path) && @minimal_error "Epoch condition file returned by callback does not exist: $toml_path"
+        return condition_parse_epoch(TOML.parsefile(toml_path))
+    else
+        @minimal_error(
+            "epoch_conditions callback for $(basename(data_file)) must return Vector{EpochCondition} or a TOML path String, got $(typeof(raw_result))",
+        )
+    end
+end
+
+function _pipeline_setup(
+    config::String,
+    base_dir::String,
+    dry_run::Bool,
+    output_directory_ref::Ref{String},
+    epoch_conditions::Union{Nothing,AbstractVector{EpochCondition},Function} = nothing,
+)
     @info section("Setup")
     @info "Configuration Files:"
     cfg = read_config(config)
@@ -168,8 +205,6 @@ function _pipeline_setup(config::String, base_dir::String, dry_run::Bool, output
     !isfile(layout_file_path) && @minimal_error "Layout file not found: $layout_file_path"
     layout = read_layout(layout_file_path)
 
-    epoch_condition_file = resolve_path(files_cfg.input.epoch_condition_file)
-
     raw_data_files = get_files(input_directory, files_cfg.input.raw_data_files; recursive = files_cfg.input.recursive)
     !check_files_exist(raw_data_files) && @minimal_error "Missing raw data files requested within TOML file!"
     isempty(raw_data_files) &&
@@ -181,9 +216,32 @@ function _pipeline_setup(config::String, base_dir::String, dry_run::Bool, output
     end
     @info "Found $(length(raw_data_files)) files: $(_print_vector(basename.(raw_data_files)))"
 
-    !isfile(epoch_condition_file) && @minimal_error "File missing: $epoch_condition_file"
-    epoch_cfgs = condition_parse_epoch(TOML.parsefile(epoch_condition_file))
-    @info "Loading/parsing epoch file: $epoch_condition_file"
+    epoch_cfgs_by_file = Dict{String,Vector{EpochCondition}}()
+    epoch_source = if isnothing(epoch_conditions)
+        isempty(strip(files_cfg.input.epoch_condition_file)) &&
+            @minimal_error "Either files.input.epoch_condition_file or the epoch_conditions keyword argument must be specified"
+        epoch_condition_file = resolve_path(files_cfg.input.epoch_condition_file)
+        !isfile(epoch_condition_file) && @minimal_error "File missing: $epoch_condition_file"
+        static_cfgs = condition_parse_epoch(TOML.parsefile(epoch_condition_file))
+        for f in raw_data_files
+            epoch_cfgs_by_file[f] = static_cfgs
+        end
+        @info "Loading/parsing epoch file: $epoch_condition_file"
+        epoch_condition_file
+    elseif epoch_conditions isa AbstractVector{EpochCondition}
+        static_cfgs = collect(EpochCondition, epoch_conditions)
+        for f in raw_data_files
+            epoch_cfgs_by_file[f] = static_cfgs
+        end
+        @info "Using provided epoch_conditions ($(length(static_cfgs)) condition(s))"
+        "custom Vector{EpochCondition}"
+    else
+        for f in raw_data_files
+            epoch_cfgs_by_file[f] = _resolve_file_epoch_conditions(epoch_conditions, f, base_dir)
+        end
+        @info "Resolved per-file epoch_conditions via $(nameof(epoch_conditions)) for $(length(raw_data_files)) file(s)"
+        "callback ($(nameof(epoch_conditions)))"
+    end
     @info "Output directory: $output_directory"
 
     !dry_run && print_config(cfg, joinpath(output_directory, "config.toml"))
@@ -201,8 +259,8 @@ function _pipeline_setup(config::String, base_dir::String, dry_run::Bool, output
         output_directory,
         layout_file_path,
         layout,
-        epoch_condition_file,
-        epoch_cfgs,
+        epoch_source,
+        epoch_cfgs_by_file,
         raw_data_files,
     )
 end
@@ -326,8 +384,8 @@ function _pipeline_dry_run_summary(
     output_directory,
     layout_file_path,
     layout,
-    epoch_condition_file,
-    epoch_cfgs,
+    epoch_source,
+    epoch_cfgs_by_file::Dict{String,Vector{EpochCondition}},
     raw_data_files,
     preprocess_cfg::PreprocessConfig,
     files_cfg::FilesConfig,
@@ -338,7 +396,9 @@ function _pipeline_dry_run_summary(
     @info "Input directory: $input_directory"
     @info "Output directory: $output_directory"
     @info "Layout file: $layout_file_path ($(length(layout.data.label)) channels)"
-    @info "Epoch condition file: $epoch_condition_file ($(length(epoch_cfgs)) condition(s))"
+    cond_counts = unique(length(epoch_cfgs_by_file[f]) for f in raw_data_files)
+    cond_str = length(cond_counts) == 1 ? "$(cond_counts[1]) condition(s)" : "$(minimum(cond_counts))–$(maximum(cond_counts)) condition(s)"
+    @info "Epoch conditions: $epoch_source ($cond_str)"
     @info "Found $(length(raw_data_files)) file(s) to process:"
     for (i, f) in enumerate(raw_data_files)
         status = isfile(_make_output_filename(output_directory, f, "_epochs")) ? "(already processed)" : "(pending)"

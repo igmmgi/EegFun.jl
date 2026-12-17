@@ -616,6 +616,72 @@ sample_rate = 128
         end
     end
 
+    @testset "preprocess - dynamic epoch_conditions kwarg" begin
+        test_file = EegFun.example_path("data/bdf/example1.bdf")
+        mktempdir() do temp_dir
+            raw_dir = joinpath(temp_dir, "raw")
+            _write_short_bdf_pipe(test_file, joinpath(raw_dir, "pt_1.bdf"), 20)
+            _write_short_bdf_pipe(test_file, joinpath(raw_dir, "pt_2.bdf"), 20)
+
+            toml_even = joinpath(temp_dir, "epochs_even.toml")
+            write(toml_even, "[epochs]\n[[epochs.conditions]]\nname = \"EvenCond\"\ntrigger_sequences = [2]\n")
+            toml_odd = joinpath(temp_dir, "epochs_odd.toml")
+            write(toml_odd, "[epochs]\n[[epochs.conditions]]\nname = \"OddCond\"\ntrigger_sequences = [1]\n")
+
+            pipeline_file = joinpath(temp_dir, "pipeline.toml")
+            bdf_dir = replace(raw_dir, '\\' => '/')
+            write(
+                pipeline_file,
+                """
+[files.input]
+directory = "$bdf_dir"
+layout_file = "biosemi72.csv"
+
+[files.output]
+directory = "output"
+""",
+            )
+
+            # 1. Static Vector{EpochCondition} override (no epoch_condition_file in TOML)
+            static_conds = [EegFun.EpochCondition(name = "C1", trigger_sequences = [1])]
+            @test_nowarn redirect_stdio(stdout = devnull, stderr = devnull) do
+                EegFun.validate_config(pipeline_file; base_dir = temp_dir, epoch_conditions = static_conds)
+            end
+
+            # 2. 1-arg participant::Int callback returning Vector{EpochCondition}
+            seen_ids = Int[]
+            per_pid_fn(pid) = (push!(seen_ids, pid); [EegFun.EpochCondition(name = "P$(pid)", trigger_sequences = [iseven(pid) ? 2 : 1])])
+            @test_nowarn redirect_stdio(stdout = devnull, stderr = devnull) do
+                EegFun.validate_config(pipeline_file; base_dir = temp_dir, epoch_conditions = per_pid_fn)
+            end
+            @test sort(seen_ids) == [1, 2]
+
+            # 3. 2-arg (participant, file) callback returning relative TOML path
+            seen_files = String[]
+            per_file_fn(pid, f) = (push!(seen_files, basename(f)); iseven(pid) ? "epochs_even.toml" : "epochs_odd.toml")
+            @test_nowarn redirect_stdio(stdout = devnull, stderr = devnull) do
+                EegFun.validate_config(pipeline_file; base_dir = temp_dir, epoch_conditions = per_file_fn)
+            end
+            @test sort(seen_files) == ["pt_1.bdf", "pt_2.bdf"]
+
+            # 4. 1-arg typed file::String callback
+            file_only_fn(f::String) = [EegFun.EpochCondition(name = basename(f), trigger_sequences = [1])]
+            @test_nowarn redirect_stdio(stdout = devnull, stderr = devnull) do
+                EegFun.validate_config(pipeline_file; base_dir = temp_dir, epoch_conditions = file_only_fn)
+            end
+
+            # 5. Missing both epoch_condition_file and epoch_conditions -> error
+            @test_throws Exception redirect_stdio(stdout = devnull, stderr = devnull) do
+                EegFun.validate_config(pipeline_file; base_dir = temp_dir)
+            end
+
+            # 6. Invalid callback return type -> error
+            @test_throws Exception redirect_stdio(stdout = devnull, stderr = devnull) do
+                EegFun.validate_config(pipeline_file; base_dir = temp_dir, epoch_conditions = _ -> 42)
+            end
+        end
+    end
+
     for f in filter(f -> startswith(f, "preprocess_log_") && endswith(f, ".txt"), readdir())
         rm(f, force = true)
     end

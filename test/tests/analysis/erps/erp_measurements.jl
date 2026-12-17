@@ -471,4 +471,145 @@ using EegFun
         ) isa EegFun.ErpMeasurementsResult
         @test EegFun.erp_measurements(mut_c1, "mean_amplitude"; analysis_interval = EegFun.times(0.1234)) isa EegFun.ErpMeasurementsResult
     end
+
+    @testset "criterion_latency" begin
+        # Positive triangle: 0 -> 4 uV at t=0.5 -> 0 at t=1.0
+        erp_pos = create_known_signal_erp(1, 1, t -> 4.0 * (1.0 - abs(2.0 * t - 1.0)); fs = 200, t_start = 0.0, t_end = 1.0)
+        res_pos = EegFun.erp_measurements(erp_pos, "criterion_latency"; analysis_interval = (0.0, 1.0), criterion = 2.0)
+        @test isapprox(res_pos.data[1, :Ch1], 0.25; atol = 1e-3)
+
+        # Negative LRP-like triangle: 0 -> -4 uV at t=0.5 -> 0 at t=1.0
+        erp_neg = create_known_signal_erp(1, 1, t -> -4.0 * (1.0 - abs(2.0 * t - 1.0)); fs = 200, t_start = 0.0, t_end = 1.0)
+        res_neg1 = EegFun.erp_measurements(erp_neg, "criterion_latency"; analysis_interval = (0.0, 1.0), criterion = -1.0)
+        res_neg2 = EegFun.erp_measurements(erp_neg, "criterion_latency"; analysis_interval = (0.0, 1.0), criterion = -2.0)
+        @test isapprox(res_neg1.data[1, :Ch1], 0.125; atol = 1e-3)
+        @test isapprox(res_neg2.data[1, :Ch1], 0.25; atol = 1e-3)
+
+        # Forward vs backward search with early noise dip before main negative peak
+        dip_fn(t) = -1.5 * exp(-((t - 0.15) / 0.02)^2) - 4.0 * exp(-((t - 0.70) / 0.10)^2)
+        erp_dip = create_known_signal_erp(1, 1, dip_fn; fs = 200, t_start = 0.0, t_end = 1.0)
+        lat_fwd = EegFun.erp_measurements(
+            erp_dip,
+            "criterion_latency";
+            analysis_interval = (0.0, 1.0),
+            criterion = -1.0,
+            criterion_search = :forward,
+        ).data[
+            1,
+            :Ch1,
+        ]
+        lat_bwd = EegFun.erp_measurements(
+            erp_dip,
+            "criterion_latency";
+            analysis_interval = (0.0, 1.0),
+            criterion = -1.0,
+            criterion_search = :backward,
+        ).data[
+            1,
+            :Ch1,
+        ]
+        @test 0.10 < lat_fwd < 0.16
+        @test 0.55 < lat_bwd < 0.62
+
+        # Zero crossing requires explicit polarity
+        erp_zc = create_known_signal_erp(1, 1, t -> -2.0 + 4.0 * t; fs = 200, t_start = 0.0, t_end = 1.0)
+        @test_throws Exception EegFun.erp_measurements(erp_zc, "criterion_latency"; analysis_interval = (0.0, 1.0), criterion = 0.0)
+        res_zc = EegFun.erp_measurements(
+            erp_zc,
+            "criterion_latency";
+            analysis_interval = (0.0, 1.0),
+            criterion = 0.0,
+            criterion_polarity = :positive,
+        )
+        @test isapprox(res_zc.data[1, :Ch1], 0.5; atol = 1e-3)
+
+        # Already crossed at window start -> returns window start
+        erp_already = create_known_signal_erp(1, 1, t -> -3.0 - t; fs = 100, t_start = 0.0, t_end = 1.0)
+        @test isapprox(
+            EegFun.erp_measurements(
+                erp_already,
+                "criterion_latency";
+                analysis_interval = (0.2, 0.8),
+                criterion = -1.0,
+                criterion_search = :forward,
+            ).data[
+                1,
+                :Ch1,
+            ],
+            0.2;
+            atol = 1e-3,
+        )
+        @test isapprox(
+            EegFun.erp_measurements(
+                erp_already,
+                "criterion_latency";
+                analysis_interval = (0.2, 0.8),
+                criterion = -1.0,
+                criterion_search = :backward,
+            ).data[
+                1,
+                :Ch1,
+            ],
+            0.2;
+            atol = 1e-3,
+        )
+
+        # Never crosses criterion -> returns NaN for both :forward and :backward
+        erp_flat = create_known_signal_erp(1, 1, t -> -0.2; fs = 100, t_start = 0.0, t_end = 1.0)
+        @test isnan(
+            EegFun.erp_measurements(
+                erp_flat,
+                "criterion_latency";
+                analysis_interval = (0.0, 1.0),
+                criterion = -1.0,
+                criterion_search = :forward,
+            ).data[
+                1,
+                :Ch1,
+            ],
+        )
+        @test isnan(
+            EegFun.erp_measurements(
+                erp_flat,
+                "criterion_latency";
+                analysis_interval = (0.0, 1.0),
+                criterion = -1.0,
+                criterion_search = :backward,
+            ).data[
+                1,
+                :Ch1,
+            ],
+        )
+
+        # Parameter validation
+        @test_throws Exception EegFun.erp_measurements(erp_neg, "criterion_latency"; analysis_interval = (0.0, 1.0))
+        @test_throws Exception EegFun.erp_measurements(erp_neg, "criterion_latency"; analysis_interval = (0.0, 1.0), criterion = NaN)
+        @test_throws Exception EegFun.erp_measurements(
+            erp_neg,
+            "criterion_latency";
+            analysis_interval = (0.0, 1.0),
+            criterion = -1.0,
+            criterion_polarity = :invalid,
+        )
+        @test_throws Exception EegFun.erp_measurements(
+            erp_neg,
+            "criterion_latency";
+            analysis_interval = (0.0, 1.0),
+            criterion = -1.0,
+            criterion_search = :invalid,
+        )
+
+        # Plotting and GUI integration
+        plt = EegFun.plot_erp_measurements(
+            [erp_neg],
+            "criterion_latency";
+            analysis_interval = (0.0, 1.0),
+            criterion = -1.0,
+            channel_selection = :Ch1,
+            display_plot = false,
+        )
+        @test (plt isa Figure) || (plt isa NamedTuple && plt.fig isa Figure)
+        gui_c = EegFun.plot_erp_measurement_gui(erp_neg; analysis_type = "criterion_latency", display_plot = false)
+        @test gui_c.fig isa Figure
+    end
 end
