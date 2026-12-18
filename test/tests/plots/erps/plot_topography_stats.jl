@@ -76,4 +76,51 @@ using EegFun
         @test any(sc -> length(sc[1][]) == 6, scatters)
         @test !any(sc -> length(sc[1][]) == 7, scatters)
     end
+
+    @testset "plot_topography_stats!, clip_to_head, and to_data_frame(::PermutationResult)" begin
+        fig = Figure(size = (600, 300))
+        ax1 = Axis(fig[1, 1], aspect = DataAspect())
+        ax2 = Axis(fig[1, 2], aspect = DataAspect())
+
+        out1 = EegFun.plot_topography_stats!(
+            fig,
+            ax1,
+            perm_res;
+            interval_selection = (0.0, 0.2),
+            colorrange = (-4.0, 4.0),
+            clip_to_head = true,
+            highlight_electrodes = [:Ch1, :Ch2],
+            plot_title = "Cluster T-map",
+        )
+        @test out1.fig === fig
+        @test out1.ax === ax1
+        @test ax1.title[] == "Cluster T-map"
+
+        out2 = EegFun.plot_topography_stats!(
+            fig,
+            ax2,
+            analytic_res;
+            topo_data = :difference,
+            interval_selection = (0.0, 0.2),
+            clip_to_head = true,
+        )
+        @test out2.ax === ax2
+
+        # Direct plot_topography! with clip_to_head = true
+        fig_t = Figure(size = (300, 300))
+        ax_t = Axis(fig_t[1, 1], aspect = DataAspect())
+        EegFun.plot_topography!(fig_t, ax_t, dats[1]; interval_selection = (0.0, 0.2), clip_to_head = true, colorbar_plot = false)
+        @test any(p -> p isa Makie.Contourf, ax_t.scene.plots)
+
+        # to_data_frame(::PermutationResult)
+        cdf_all = EegFun.to_data_frame(perm_res)
+        @test cdf_all isa DataFrame
+        for col in (:polarity, :cluster_id, :t_start, :t_end, :n_electrodes, :cluster_stat, :p_value, :is_significant, :electrodes)
+            @test col in propertynames(cdf_all)
+        end
+        @test nrow(cdf_all) == length(perm_res.clusters.positive) + length(perm_res.clusters.negative)
+
+        cdf_sig = EegFun.to_data_frame(perm_res; significant_only = true)
+        @test all(cdf_sig.is_significant)
+    end
 end

@@ -393,6 +393,7 @@ function _plot_erp_on_existing_axis!(ax::Axis, datasets::AbstractVector{<:ErpDat
     selected_channels = get_selected_channels(first(dat_subset), updated_channel_selection; include_meta = false, include_extra = true)
     all_plot_channels = _order_plot_channels(selected_channels, all_channels, channel_plot_order)
 
+    !isnothing(plot_kwargs[:highlight_regions]) && _draw_highlight_regions!(ax, plot_kwargs[:highlight_regions])
     _plot_erp!(ax, dat_subset, all_plot_channels, plot_kwargs; user_provided_color = user_provided_color, variances_dict = variances_dict)
     return ax
 end

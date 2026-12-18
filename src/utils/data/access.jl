@@ -372,6 +372,47 @@ function to_data_frame(dat::Vector{<:MultiDataFrameEeg})
     return isempty(all_dfs) ? DataFrame() : reduce(vcat, all_dfs)
 end
 
+"""
+    to_data_frame(result::PermutationResult; significant_only::Bool = false) -> DataFrame
+
+Convert clusters in a `PermutationResult` into a summary `DataFrame` with columns
+`:polarity`, `:cluster_id`, `:t_start`, `:t_end`, `:n_electrodes`, `:cluster_stat`,
+`:p_value`, `:is_significant`, and `:electrodes`.
+"""
+function to_data_frame(result::PermutationResult; significant_only::Bool = false)
+    rows = DataFrame(
+        polarity = Symbol[],
+        cluster_id = Int[],
+        t_start = Float64[],
+        t_end = Float64[],
+        n_electrodes = Int[],
+        cluster_stat = Float64[],
+        p_value = Float64[],
+        is_significant = Bool[],
+        electrodes = Vector{Symbol}[],
+    )
+    for (pol, clist) in ((:positive, result.clusters.positive), (:negative, result.clusters.negative))
+        for cl in clist
+            significant_only && !cl.is_significant && continue
+            push!(
+                rows,
+                (
+                    pol,
+                    cl.id,
+                    cl.time_range[1],
+                    cl.time_range[2],
+                    length(cl.electrodes),
+                    cl.cluster_stat,
+                    cl.p_value,
+                    cl.is_significant,
+                    copy(cl.electrodes),
+                ),
+            )
+        end
+    end
+    return rows
+end
+
 ######################################
 ######### Internal Functions #########
 ######################################

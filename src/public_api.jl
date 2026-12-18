@@ -442,6 +442,7 @@ public plot_topography
 public plot_topography!
 public plot_topography_3d
 public plot_topography_stats
+public plot_topography_stats!
 public plot_trigger_overview
 public plot_trigger_timing
 public theme_eegfun

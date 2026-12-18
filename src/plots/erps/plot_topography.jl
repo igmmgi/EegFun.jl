@@ -432,6 +432,7 @@ function _render_topo_surface!(
     colorrange = nothing,
     levels = nothing,
     num_levels::Int = 20,
+    clip_to_head::Bool = false,
     kwargs...,
 )
     gridscale <= 0 && @minimal_error("gridscale must be positive, got $gridscale")
@@ -462,7 +463,8 @@ function _render_topo_surface!(
     )
     co.colorrange = cr
 
-    _draw_smooth_circle_mask!(ax, x_bounds, y_bounds)
+    head_radius = Float64(get(kwargs, :head_radius, 1.0))
+    _draw_smooth_circle_mask!(ax, x_bounds, y_bounds; clip_to_head = clip_to_head, head_radius = head_radius)
     plot_layout_2d!(fig, ax, layout; kwargs...)
 
     return co, x_bounds, y_bounds
@@ -506,6 +508,7 @@ function _plot_topography!(
     colorbar_plot = pop!(plot_kwargs, :colorbar_plot)
     colorbar_label = pop!(plot_kwargs, :colorbar_label, "")
     highlight_channels = pop!(plot_kwargs, :highlight_channels, nothing)
+    clip_to_head = pop!(plot_kwargs, :clip_to_head, false)
 
     co, _, _ = _render_topo_surface!(
         fig,
@@ -520,6 +523,7 @@ function _plot_topography!(
         colormap = colormap,
         colorrange = colorrange,
         num_levels = num_levels,
+        clip_to_head = clip_to_head,
         plot_kwargs...,
     )
 
@@ -609,13 +613,26 @@ function _expand_topo_time_bins(
     return bins
 end
 
-function _draw_smooth_circle_mask!(ax::Axis, x_bounds::Tuple, y_bounds::Tuple)
+function _draw_smooth_circle_mask!(
+    ax::Axis,
+    x_bounds::Tuple,
+    y_bounds::Tuple;
+    clip_to_head::Bool = false,
+    head_radius::Float64 = 1.0,
+)
     x_radius = max(abs(x_bounds[1]), abs(x_bounds[2]))
     y_radius = max(abs(y_bounds[1]), abs(y_bounds[2]))
-    inner_x = Float32(x_radius * 0.97)
-    inner_y = Float32(y_radius * 0.97)
-    outer_x = Float32(x_radius + 0.05)
-    outer_y = Float32(y_radius + 0.05)
+    if clip_to_head
+        inner_x = Float32(head_radius)
+        inner_y = Float32(head_radius)
+        outer_x = Float32(max(x_radius, head_radius) + 0.25)
+        outer_y = Float32(max(y_radius, head_radius) + 0.25)
+    else
+        inner_x = Float32(x_radius * 0.97)
+        inner_y = Float32(y_radius * 0.97)
+        outer_x = Float32(x_radius + 0.05)
+        outer_y = Float32(y_radius + 0.05)
+    end
 
     n_points = length(_UNIT_CIRCLE_200)
     annulus = Vector{Point2f}(undef, 2 * n_points)
@@ -1320,7 +1337,13 @@ function _plot_topography_scrubber(dat::SingleDataFrameEeg; display_plot = true,
         nan_color = :transparent,
     )
 
-    _draw_smooth_circle_mask!(ax, x_bounds, y_bounds)
+    _draw_smooth_circle_mask!(
+        ax,
+        x_bounds,
+        y_bounds;
+        clip_to_head = get(plot_kwargs, :clip_to_head, false),
+        head_radius = Float64(get(plot_kwargs, :head_radius, 1.0)),
+    )
     plot_layout_2d!(fig, ax, layout; point_plot = true, label_plot = false)
     colorbar_plot && Colorbar(fig[1, 2], co; label = "μV", height = Relative(0.75), colorbar_kwargs...)
 

@@ -54,30 +54,7 @@ function plot_topography_stats(
     all_time_points = result.time_points
     bins, bin_time_labels = _select_topo_time_bins(all_time_points, interval_selection, n_topos)
     layout, layout_labels, layout_to_elec_idx = _prepare_stats_topo_layout(result.data[1].layout, result.electrodes)
-
-    sig_2d = result.masks.positive .| result.masks.negative
-    topo_values, sig_masks = if topo_data == :tvalues
-        _bin_2d_topo_stats(result.stat_matrix.t, sig_2d, layout_to_elec_idx, bins, highlight_threshold)
-    else
-        cond_A_df = result.data[1].data
-        cond_B_df = result.data[2].data
-        df_times = cond_A_df[!, :time]
-        df_row_map = Int[argmin(abs.(df_times .- t)) for t in all_time_points]
-        has_cols = Bool[hasproperty(cond_A_df, ch) && hasproperty(cond_B_df, ch) for ch in layout_labels]
-        n_bins = length(bins)
-        n_ch = length(layout_labels)
-        vals_vec = Vector{Vector{Float64}}(undef, n_bins)
-        for (i, bin_indices) in enumerate(bins)
-            df_rows = view(df_row_map, bin_indices)
-            vals = Vector{Float64}(undef, n_ch)
-            for (k, ch_sym) in enumerate(layout_labels)
-                vals[k] = has_cols[k] ? _mean_col_diff(cond_A_df[!, ch_sym], cond_B_df[!, ch_sym], df_rows) : NaN
-            end
-            vals_vec[i] = vals
-        end
-        _, masks_vec = _bin_2d_topo_stats(result.stat_matrix.t, sig_2d, layout_to_elec_idx, bins, highlight_threshold)
-        vals_vec, masks_vec
-    end
+    topo_values, sig_masks = _extract_stats_topo_bins(result, topo_data, layout_labels, layout_to_elec_idx, bins, highlight_threshold)
 
     test_type = result isa AnalyticResult ? "Analytic" : "Permutation"
     data_label = topo_data == :tvalues ? "t-statistic" : "Difference (μV)"
@@ -168,9 +145,265 @@ function plot_topography_stats(
     )
 end
 
+"""
+    plot_topography_stats!(fig::Figure, ax::Axis, result::StatsResult;
+                           interval_selection::Interval = times(),
+                           topo_data::Symbol = :tvalues,
+                           highlight_significant::Bool = true,
+                           highlight_color = :white,
+                           highlight_marker::Symbol = :circle,
+                           highlight_size::Real = 8,
+                           highlight_strokecolor = :black,
+                           highlight_strokewidth::Real = 1.0,
+                           highlight_threshold::Real = 0.5,
+                           highlight_electrodes = nothing,
+                           kwargs...)
+
+Mutating variant of [`plot_topography_stats`](@ref) that renders a single statistical
+topography averaged over `interval_selection` into an existing `Axis`.
+
+Pass `highlight_electrodes` (e.g., `cluster.electrodes`) to highlight an explicit channel
+subset instead of the thresholded `result.masks`. Colorbar drawing defaults to `false`
+(`colorbar_plot = false`) so multi-panel figures can attach a shared `Colorbar`.
+
+Returns `(fig, ax, contour, layout)`.
+"""
+function plot_topography_stats!(
+    fig::Figure,
+    ax::Axis,
+    result::StatsResult;
+    interval_selection::Interval = times(),
+    topo_data::Symbol = :tvalues,
+    highlight_significant::Bool = true,
+    highlight_color = :white,
+    highlight_marker::Symbol = :circle,
+    highlight_size::Real = 8,
+    highlight_strokecolor = :black,
+    highlight_strokewidth::Real = 1.0,
+    highlight_threshold::Real = 0.5,
+    highlight_electrodes::Union{Nothing,AbstractVector{Symbol}} = nothing,
+    kwargs...,
+)
+    topo_data in (:tvalues, :difference) || @minimal_error("topo_data must be :tvalues or :difference, got :$topo_data")
+
+    bins, bin_time_labels = _select_topo_time_bins(result.time_points, interval_selection, 1)
+    layout, layout_labels, layout_to_elec_idx = _prepare_stats_topo_layout(result.data[1].layout, result.electrodes)
+    topo_values, sig_masks = _extract_stats_topo_bins(result, topo_data, layout_labels, layout_to_elec_idx, bins, highlight_threshold)
+    sig_mask = isnothing(highlight_electrodes) ? sig_masks[1] : BitVector([lbl in highlight_electrodes for lbl in layout_labels])
+
+    data_label = topo_data == :tvalues ? "t-statistic" : "Difference (μV)"
+    return _render_single_stats_topo!(
+        fig,
+        ax,
+        layout,
+        topo_values[1],
+        bin_time_labels[1],
+        sig_mask,
+        kwargs;
+        colorbar_label = data_label,
+        highlight_significant = highlight_significant,
+        highlight_color = highlight_color,
+        highlight_marker = highlight_marker,
+        highlight_size = highlight_size,
+        highlight_strokecolor = highlight_strokecolor,
+        highlight_strokewidth = highlight_strokewidth,
+    )
+end
+
+"""
+    plot_topography_stats!(fig::Figure, ax::Axis, result::LmmStatsResult; coef = 2, ...)
+
+Mutating variant of [`plot_topography_stats`](@ref) for `LmmStatsResult` that renders a
+single averaged statistical topography over `interval_selection` into an existing `Axis`.
+"""
+function plot_topography_stats!(
+    fig::Figure,
+    ax::Axis,
+    result::LmmStatsResult;
+    coef = 2,
+    coef_idx::Union{Nothing,Int} = nothing,
+    topo_data::Symbol = :tvalues,
+    cluster_thresh::Real = 2.0,
+    threshold_p = nothing,
+    interval_selection::Interval = times(),
+    highlight_significant::Bool = true,
+    highlight_color = :white,
+    highlight_marker::Symbol = :circle,
+    highlight_size::Real = 8,
+    highlight_strokecolor = :black,
+    highlight_strokewidth::Real = 1.0,
+    highlight_threshold::Real = 0.5,
+    highlight_electrodes::Union{Nothing,AbstractVector{Symbol}} = nothing,
+    kwargs...,
+)
+    topo_data in (:tvalues, :beta, :difference) || @minimal_error("topo_data must be :tvalues, :beta, or :difference, got :$topo_data")
+    c_idx = _resolve_lmm_coef_idx(result, something(coef_idx, coef))
+    isnothing(result.layout) &&
+        @minimal_error("plot_topography_stats! needs a layout: pass `layout` to fit_mass_lmm or use the EpochData method.")
+
+    bins, bin_time_labels = _select_topo_time_bins(result.time_points, interval_selection, 1)
+    layout, layout_labels, layout_to_elec_idx = _prepare_stats_topo_layout(result.layout, result.channels)
+
+    z_matrix = _lmm_stat_slice(result, c_idx)
+    val_matrix = topo_data === :tvalues ? z_matrix : @view(result.beta[:, :, c_idx])
+    sig_combined_full = if !isnothing(threshold_p)
+        p = (!isnothing(result.p_corrected) && c_idx in result.tested) ? result.p_corrected : result.p_parametric
+        @view(p[:, :, c_idx]) .<= threshold_p
+    elseif !isnothing(result.p_corrected) && c_idx in result.tested
+        @view(result.p_corrected[:, :, c_idx]) .<= 0.05
+    else
+        abs.(z_matrix) .>= cluster_thresh
+    end
+
+    topo_values, sig_masks = _bin_2d_topo_stats(val_matrix, sig_combined_full, layout_to_elec_idx, bins, highlight_threshold)
+    sig_mask = isnothing(highlight_electrodes) ? sig_masks[1] : BitVector([lbl in highlight_electrodes for lbl in layout_labels])
+    data_label = topo_data === :tvalues ? "t-statistic" : "β (μV)"
+    return _render_single_stats_topo!(
+        fig,
+        ax,
+        layout,
+        topo_values[1],
+        bin_time_labels[1],
+        sig_mask,
+        kwargs;
+        colorbar_label = data_label,
+        highlight_significant = highlight_significant,
+        highlight_color = highlight_color,
+        highlight_marker = highlight_marker,
+        highlight_size = highlight_size,
+        highlight_strokecolor = highlight_strokecolor,
+        highlight_strokewidth = highlight_strokewidth,
+    )
+end
+
 ######################################
 ######### Internal Functions #########
 ######################################
+
+function _extract_stats_topo_bins(
+    result::StatsResult,
+    topo_data::Symbol,
+    layout_labels::AbstractVector{Symbol},
+    layout_to_elec_idx::Vector{Int},
+    bins::Vector{UnitRange{Int}},
+    highlight_threshold::Real,
+)
+    sig_2d = result.masks.positive .| result.masks.negative
+    if topo_data == :tvalues
+        return _bin_2d_topo_stats(result.stat_matrix.t, sig_2d, layout_to_elec_idx, bins, highlight_threshold)
+    end
+    cond_A_df = result.data[1].data
+    cond_B_df = result.data[2].data
+    df_times = cond_A_df[!, :time]
+    df_row_map = Int[argmin(abs.(df_times .- t)) for t in result.time_points]
+    has_cols = Bool[hasproperty(cond_A_df, ch) && hasproperty(cond_B_df, ch) for ch in layout_labels]
+    n_bins = length(bins)
+    n_ch = length(layout_labels)
+    vals_vec = Vector{Vector{Float64}}(undef, n_bins)
+    for (i, bin_indices) in enumerate(bins)
+        df_rows = view(df_row_map, bin_indices)
+        vals = Vector{Float64}(undef, n_ch)
+        for (k, ch_sym) in enumerate(layout_labels)
+            vals[k] = has_cols[k] ? _mean_col_diff(cond_A_df[!, ch_sym], cond_B_df[!, ch_sym], df_rows) : NaN
+        end
+        vals_vec[i] = vals
+    end
+    _, masks_vec = _bin_2d_topo_stats(result.stat_matrix.t, sig_2d, layout_to_elec_idx, bins, highlight_threshold)
+    return vals_vec, masks_vec
+end
+
+function _render_single_stats_topo!(
+    fig::Figure,
+    ax::Axis,
+    layout::Layout,
+    values::Vector{Float64},
+    default_panel_title::String,
+    sig_mask::BitVector,
+    raw_kwargs;
+    colorbar_label::String = "",
+    highlight_significant::Bool = true,
+    highlight_color = :white,
+    highlight_marker::Symbol = :circle,
+    highlight_size::Real = 8,
+    highlight_strokecolor = :black,
+    highlight_strokewidth::Real = 1.0,
+)
+    plot_kwargs = _merge_plot_kwargs(PLOT_TOPOGRAPHY_KWARGS, raw_kwargs)
+
+    method = pop!(plot_kwargs, :method)
+    gridscale = pop!(plot_kwargs, :gridscale)
+    colormap = pop!(plot_kwargs, :colormap)
+    colorrange = pop!(plot_kwargs, :colorrange)
+    num_levels = pop!(plot_kwargs, :num_levels)
+    show_title = pop!(plot_kwargs, :show_title, true)
+    plot_title = pop!(plot_kwargs, :plot_title, nothing)
+    plot_title_fontsize = pop!(plot_kwargs, :plot_title_fontsize, 16)
+    highlight_channels = pop!(plot_kwargs, :highlight_channels, nothing)
+    clip_to_head = pop!(plot_kwargs, :clip_to_head, false)
+    colorbar_plot = haskey(raw_kwargs, :colorbar_plot) ? pop!(plot_kwargs, :colorbar_plot) : (pop!(plot_kwargs, :colorbar_plot, false); false)
+    cb_pos = _get_colorbar_position(pop!(plot_kwargs, :colorbar_position), 1:1, 1:1)
+    colorbar_kwargs = pop!(plot_kwargs, :colorbar_kwargs, (;))
+    kw_cb_label = pop!(plot_kwargs, :colorbar_label, "")
+    eff_cb_label = !isempty(kw_cb_label) ? kw_cb_label : colorbar_label
+
+    for k in (:display_plot, :interactive, :use_global_scale, :component_selection, :dims, :figure_title, :figure_title_fontsize, :figure_padding, :theme_fontsize, :zoom_step, :time_unit, :colorbar_plot_numbers)
+        pop!(plot_kwargs, k, nothing)
+    end
+    plot_kwargs[:label_plot] = get(raw_kwargs, :label_plot, false)
+    plot_kwargs[:point_plot] = get(raw_kwargs, :point_plot, false)
+
+    if !show_title
+        ax.title = ""
+    else
+        ax.title = (!isnothing(plot_title) && !isempty(plot_title)) ? String(plot_title) : default_panel_title
+        ax.titlesize = plot_title_fontsize
+    end
+
+    co, _, _ = _render_topo_surface!(
+        fig,
+        ax,
+        values,
+        layout;
+        method = method,
+        gridscale = gridscale,
+        colormap = colormap,
+        colorrange = colorrange,
+        num_levels = num_levels,
+        clip_to_head = clip_to_head,
+        plot_kwargs...,
+    )
+
+    !isnothing(highlight_channels) && _draw_highlight_channels!(ax, highlight_channels, layout)
+
+    if highlight_significant && any(sig_mask)
+        x2_col = layout.data[!, :x2]
+        y2_col = layout.data[!, :y2]
+        head_radius = Float64(get(plot_kwargs, :head_radius, 1.0))
+        sig_idx = findall(sig_mask)
+        if clip_to_head
+            sig_idx = filter(k -> hypot(x2_col[k], y2_col[k]) <= head_radius * 1.01, sig_idx)
+        end
+        if !isempty(sig_idx)
+            scatter!(
+                ax,
+                x2_col[sig_idx],
+                y2_col[sig_idx];
+                color = highlight_color,
+                marker = highlight_marker,
+                markersize = highlight_size,
+                strokewidth = highlight_strokewidth,
+                strokecolor = highlight_strokecolor,
+            )
+        end
+    end
+
+    hidedecorations!(ax)
+    if colorbar_plot
+        cb_label_kw = (!isempty(eff_cb_label) && !haskey(colorbar_kwargs, :label)) ? (; label = eff_cb_label) : (;)
+        Colorbar(fig[cb_pos...], co; cb_label_kw..., colorbar_kwargs...)
+    end
+    return (fig = fig, ax = ax, contour = co, layout = layout)
+end
 
 function _mean_col_diff(col_a::AbstractVector, col_b::AbstractVector, r::AbstractVector{Int})
     s = 0.0
@@ -307,6 +540,7 @@ function _render_topo_grid!(
     num_levels = pop!(plot_kwargs, :num_levels)
     dims = pop!(plot_kwargs, :dims, nothing)
     highlight_channels = pop!(plot_kwargs, :highlight_channels, nothing)
+    clip_to_head = pop!(plot_kwargs, :clip_to_head, false)
 
     pop!(plot_kwargs, :interactive, nothing)
     pop!(plot_kwargs, :use_global_scale, nothing)
@@ -402,14 +636,19 @@ function _render_topo_grid!(
             colormap = actual_colormap,
             colorrange = colorrange,
             num_levels = num_levels,
+            clip_to_head = clip_to_head,
             plot_kwargs...,
         )
 
         !isnothing(highlight_channels) && _draw_highlight_channels!(ax, highlight_channels, layout)
 
         if highlight_significant && !isnothing(sig_masks) && any(sig_masks[i])
+            head_radius = Float64(get(plot_kwargs, :head_radius, 1.0))
             sig_idx = findall(sig_masks[i])
-            scatter!(
+            if clip_to_head
+                sig_idx = filter(k -> hypot(x2_col[k], y2_col[k]) <= head_radius * 1.01, sig_idx)
+            end
+            !isempty(sig_idx) && scatter!(
                 ax,
                 x2_col[sig_idx],
                 y2_col[sig_idx];

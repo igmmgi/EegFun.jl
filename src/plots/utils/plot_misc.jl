@@ -105,6 +105,7 @@ const PLOT_TOPOGRAPHY_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :head_color => (nothing, "Color of the head shape outline."),
     :head_linewidth => (2, "Line width of the head shape outline."),
     :head_radius => (1.0, "Radius of the head shape in mm."),
+    :clip_to_head => (false, "Clip the interpolated topography surface strictly inside the head circle (`head_radius`)."),
     :point_plot => (true, "Whether to plot electrode points."),
     :point_marker => (:circle, "Marker style for electrode points."),
     :point_markersize => (12, "Size of electrode point markers."),

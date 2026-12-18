@@ -12,10 +12,12 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 ### Added
 
 - Added `algorithm` (`:infomax`, `:infomax_extended`, `:picard`, `:picard_extended`, `:amica`), optional training-only `sample_rate`, and per-category artifact removal toggles (`remove_eog`, `remove_ecg`, `remove_line_noise`, `remove_channel_noise`, all defaulting to `true`) in `[preprocess.ica]`, plus `false` category skip support in `identify_components`.
+- Added `clip_to_head = true` to topographic plots (`plot_topography`, `plot_topography!`, `plot_topography_stats`, `plot_topography_stats!`), in-place `plot_topography_stats!(fig, ax, result; ...)` for multi-panel statistical topographies, and `to_data_frame(::PermutationResult)` for exporting cluster summaries.
 
 ### Fixed
 
 - Fixed false-positive brain-component removal in `identify_line_noise_components` (requiring `min_line_power_fraction = 0.25`, reported as `:line_power_fraction`), `identify_spatial_kurtosis_components` (requiring an absolute excess-kurtosis floor `min_kurtosis = 10.0`), and two-step `identify_eog_components` (requiring spatially matched secondary EOG components to also show direct or lagged temporal correlation `>= min_secondary_temporal` (default `0.25`) with `z > z_threshold`, preserving frontal cortical dipoles).
+- Fixed `plot_erp!` to render `highlight_regions` (matching `plot_erp`).
 
 ## [0.9.1] - 2026-12-11
 
