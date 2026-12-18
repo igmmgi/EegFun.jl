@@ -613,13 +613,7 @@ function _expand_topo_time_bins(
     return bins
 end
 
-function _draw_smooth_circle_mask!(
-    ax::Axis,
-    x_bounds::Tuple,
-    y_bounds::Tuple;
-    clip_to_head::Bool = false,
-    head_radius::Float64 = 1.0,
-)
+function _draw_smooth_circle_mask!(ax::Axis, x_bounds::Tuple, y_bounds::Tuple; clip_to_head::Bool = false, head_radius::Float64 = 1.0)
     x_radius = max(abs(x_bounds[1]), abs(x_bounds[2]))
     y_radius = max(abs(y_bounds[1]), abs(y_bounds[2]))
     if clip_to_head

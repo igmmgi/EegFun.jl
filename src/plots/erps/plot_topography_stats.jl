@@ -340,13 +340,27 @@ function _render_single_stats_topo!(
     plot_title_fontsize = pop!(plot_kwargs, :plot_title_fontsize, 16)
     highlight_channels = pop!(plot_kwargs, :highlight_channels, nothing)
     clip_to_head = pop!(plot_kwargs, :clip_to_head, false)
-    colorbar_plot = haskey(raw_kwargs, :colorbar_plot) ? pop!(plot_kwargs, :colorbar_plot) : (pop!(plot_kwargs, :colorbar_plot, false); false)
+    colorbar_plot =
+        haskey(raw_kwargs, :colorbar_plot) ? pop!(plot_kwargs, :colorbar_plot) : (pop!(plot_kwargs, :colorbar_plot, false); false)
     cb_pos = _get_colorbar_position(pop!(plot_kwargs, :colorbar_position), 1:1, 1:1)
     colorbar_kwargs = pop!(plot_kwargs, :colorbar_kwargs, (;))
     kw_cb_label = pop!(plot_kwargs, :colorbar_label, "")
     eff_cb_label = !isempty(kw_cb_label) ? kw_cb_label : colorbar_label
 
-    for k in (:display_plot, :interactive, :use_global_scale, :component_selection, :dims, :figure_title, :figure_title_fontsize, :figure_padding, :theme_fontsize, :zoom_step, :time_unit, :colorbar_plot_numbers)
+    for k in (
+        :display_plot,
+        :interactive,
+        :use_global_scale,
+        :component_selection,
+        :dims,
+        :figure_title,
+        :figure_title_fontsize,
+        :figure_padding,
+        :theme_fontsize,
+        :zoom_step,
+        :time_unit,
+        :colorbar_plot_numbers,
+    )
         pop!(plot_kwargs, k, nothing)
     end
     plot_kwargs[:label_plot] = get(raw_kwargs, :label_plot, false)
