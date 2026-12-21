@@ -65,7 +65,7 @@ EegFunMixedModelsExt = ["MixedModels", "StatsModels"]
 
 [compat]
 AMDGPU = "2"
-AnovaFun = "0.5"
+AnovaFun = "0.5, 0.6, 0.7"
 Base64 = "1"
 BiosemiDataFormat = "0.2, 0.3"
 BrainVisionDataFormat = "0.1"
