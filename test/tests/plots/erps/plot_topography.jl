@@ -81,4 +81,57 @@ using EegFun
             @test polys[end].color[] == Makie.to_color(Makie.RGBf(0.1, 0.1, 0.12))
         end
     end
+
+    @testset "Vector, Dict, and DataFrame + Layout overloads" begin
+        lay = copy(erp1.layout)
+        vals = [0.4, -0.2, 0.8, -0.6, 0.1, 0.5]
+
+        # AbstractVector standalone & mutating
+        res_v = EegFun.plot_topography(vals, lay; colorrange = (-1.0, 1.0), display_plot = false)
+        @test res_v.fig isa Figure && length(res_v.axes) == 1
+        cf_v = only(filter(p -> p isa Makie.Contourf, res_v.axes[1].scene.plots))
+        @test cf_v.colorrange[] == (-1.0, 1.0)
+
+        fig_m = Figure()
+        ax_m = Axis(fig_m[1, 1]; aspect = DataAspect(), titlesize = 11.0)
+        EegFun.plot_topography!(
+            fig_m,
+            ax_m,
+            vals,
+            lay;
+            channel_selection = EegFun.channels([:Ch1, :Ch2, :Ch3, :Ch4]),
+            plot_title = "Correlation r",
+            colorbar_plot = false,
+            clip_to_head = true,
+        )
+        @test ax_m.title[] == "Correlation r"
+        @test ax_m.titlesize[] == 11.0
+        @test any(p -> p isa Makie.Contourf, ax_m.scene.plots)
+        @test_throws EegFun.EegFunError EegFun.plot_topography(vals[1:3], lay; display_plot = false)
+
+        # AbstractDict (Symbol & String keys, including subset of layout)
+        d_sym = Dict(lay.data.label[i] => vals[i] for i = 1:5)
+        res_d = EegFun.plot_topography(d_sym, lay; colorbar_plot = false, display_plot = false)
+        @test res_d.fig isa Figure
+        d_str = Dict(String(lay.data.label[i]) => vals[i] for i = 1:6)
+        ax_d = Axis(fig_m[1, 2]; aspect = DataAspect())
+        EegFun.plot_topography!(fig_m, ax_d, d_str, lay; colorbar_plot = false)
+        @test any(p -> p isa Makie.Contourf, ax_d.scene.plots)
+        @test_throws EegFun.EegFunError EegFun.plot_topography(Dict(:NoSuchCh => 1.0), lay; display_plot = false)
+
+        # Wide DataFrame (multi-row average) + Long/tidy DataFrame (explicit & auto-detected value_col)
+        wide_df = DataFrame([lay.data.label[i] => [vals[i], vals[i] + 0.2] for i = 1:6])
+        res_wide = EegFun.plot_topography(wide_df, lay; display_plot = false)
+        @test res_wide.fig isa Figure
+
+        long_df = DataFrame(channel = lay.data.label, r = vals, p = fill(0.01, 6))
+        res_long = EegFun.plot_topography(long_df, lay; value_col = :r, colorbar_plot = false, display_plot = false)
+        @test res_long.fig isa Figure
+        @test_throws EegFun.EegFunError EegFun.plot_topography(long_df, lay; display_plot = false)
+
+        long_single = DataFrame(label = String.(lay.data.label), score = vals)
+        ax_l = Axis(fig_m[1, 3]; aspect = DataAspect())
+        EegFun.plot_topography!(fig_m, ax_l, long_single, lay; colorbar_plot = false)
+        @test any(p -> p isa Makie.Contourf, ax_l.scene.plots)
+    end
 end

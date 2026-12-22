@@ -25,8 +25,8 @@
 ::: details Show Code
 
 ```julia
-# Demo: ICA Visualisation
-# Shows how to visualise ICA component topographies, browse continuous data
+# Demo: ICA Visualization
+# Shows how to visualize ICA component topographies, browse continuous data
 # with ICA overlays in the databrowser, and inspect component activations
 # (time courses) with the interactive component activation viewer.
 
@@ -83,10 +83,10 @@ EegFun.plot_topography(ica, component_selection = EegFun.components(1:12), dims 
 # DISPLAY OPTIONS
 #######################################################################
 
-# shared colour scale across all components
+# shared color scale across all components
 EegFun.plot_topography(ica, component_selection = EegFun.components(1:10), use_global_scale = true)
 
-# adjust colour map
+# adjust color map
 EegFun.plot_topography(ica, component_selection = EegFun.components(1:6), colormap = :RdBu)
 
 #######################################################################
@@ -118,7 +118,7 @@ EegFun.plot_ica_component_activation(dat, ica, component_selection = EegFun.comp
 component_artifacts, _ = EegFun.identify_components(dat, ica, sample_selection = EegFun.samples_not(:is_extreme_value_200))
 
 # activation viewer with artifact category checkboxes
-# (components are labelled by type: EOG, ECG, line noise, channel noise)
+# (components are labeled by type: EOG, ECG, line noise, channel noise)
 EegFun.plot_ica_component_activation(dat, ica, artifacts = component_artifacts)
 ```
 

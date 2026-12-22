@@ -881,5 +881,35 @@ end
         @test all(isfinite, EegFun.analytic_test(prep_tf_bl).stat_matrix.t)
     end
 
+    @testset "permutation_test (TF) - neighbor_criterion override" begin
+        Random.seed!(62)
+        tfs_nb = _build_tf_test_data(n_participants = 6, offset_cond1 = 5.0, offset_cond2 = 3.0, noise = 0.05)
+        for tf in tfs_nb
+            tf.layout.data.inc = [20.0, 20.0, 70.0]
+            tf.layout.data.azi = [0.0, 90.0, 0.0]
+            EegFun.polar_to_cartesian_xy!(tf.layout)
+            EegFun.get_neighbors_xy!(tf.layout, 0.35)
+        end
+        prep_nb = EegFun.prepare_stats(tfs_nb; design = :paired)
+        orig_crit = prep_nb.data[1].layout.criterion
+
+        res_tf_nb = EegFun.permutation_test(
+            prep_nb;
+            n_permutations = 20,
+            cluster_type = :full,
+            neighbor_criterion = 1.5,
+            min_num_neighbors = 1,
+            show_progress = false,
+            rng = Random.Xoshiro(13),
+        )
+        @test res_tf_nb isa EegFun.TFClusterPermutationResult
+        @test prep_nb.data[1].layout.criterion == orig_crit
+        @test_throws EegFun.EegFunError EegFun.permutation_test(
+            prep_nb;
+            n_permutations = 10,
+            neighbor_criterion = 0.0,
+            show_progress = false,
+        )
+    end
 
 end # @testset "TF Statistics"

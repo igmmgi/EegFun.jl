@@ -393,6 +393,49 @@ function _apply_axis_properties!(ax::Axis; kwargs...)
     _draw_inner_title_if_requested!(ax; kwargs...)
 end
 
+function _apply_explicit_axis_properties!(ax::Axis, raw_kwargs, plot_kwargs; apply_time_unit_formatter::Bool = true)
+    if haskey(raw_kwargs, :show_title) && !plot_kwargs[:show_title]
+        ax.title = ""
+    elseif haskey(raw_kwargs, :plot_title) && !isnothing(plot_kwargs[:plot_title])
+        ax.title = plot_kwargs[:plot_title]
+    end
+    if haskey(raw_kwargs, :plot_title_fontsize) && !isnothing(plot_kwargs[:plot_title_fontsize])
+        ax.titlesize = plot_kwargs[:plot_title_fontsize]
+    end
+    haskey(raw_kwargs, :xlabel) && (ax.xlabel = plot_kwargs[:xlabel])
+    haskey(raw_kwargs, :ylabel) && (ax.ylabel = plot_kwargs[:ylabel])
+
+    if apply_time_unit_formatter && haskey(raw_kwargs, :time_unit) && plot_kwargs[:time_unit] == :ms
+        ax.xtickformat = values -> [string(round(Int, v * 1000)) for v in values]
+        if !haskey(raw_kwargs, :xlabel) && ax.xlabel[] == "Time (s)"
+            ax.xlabel = "Time (ms)"
+        end
+    end
+
+    haskey(raw_kwargs, :xlim) && !isnothing(plot_kwargs[:xlim]) && xlims!(ax, plot_kwargs[:xlim])
+    haskey(raw_kwargs, :ylim) && !isnothing(plot_kwargs[:ylim]) && ylims!(ax, plot_kwargs[:ylim])
+    haskey(raw_kwargs, :yreversed) && (ax.yreversed = plot_kwargs[:yreversed])
+
+    if haskey(raw_kwargs, :xticks) && !isnothing(plot_kwargs[:xticks])
+        ax.xticks = plot_kwargs[:xticks]
+    elseif haskey(raw_kwargs, :scale_x_value) && !isnothing(plot_kwargs[:scale_x_value])
+        ax.xticks = _make_step_ticks(plot_kwargs[:scale_x_value])
+    end
+    if haskey(raw_kwargs, :yticks) && !isnothing(plot_kwargs[:yticks])
+        ax.yticks = plot_kwargs[:yticks]
+    elseif haskey(raw_kwargs, :scale_y_value) && !isnothing(plot_kwargs[:scale_y_value])
+        ax.yticks = _make_step_ticks(plot_kwargs[:scale_y_value])
+    end
+
+    haskey(raw_kwargs, :xgrid) && (ax.xgridvisible = plot_kwargs[:xgrid])
+    haskey(raw_kwargs, :ygrid) && (ax.ygridvisible = plot_kwargs[:ygrid])
+    haskey(raw_kwargs, :xminorgrid) && (ax.xminorgridvisible = plot_kwargs[:xminorgrid])
+    haskey(raw_kwargs, :yminorgrid) && (ax.yminorgridvisible = plot_kwargs[:yminorgrid])
+
+    haskey(raw_kwargs, :plot_title_position) && _draw_inner_title_if_requested!(ax; plot_kwargs...)
+    return nothing
+end
+
 function _draw_inner_title_if_requested!(ax::Axis; kwargs...)
     pos = get(kwargs, :plot_title_position, nothing)
     isnothing(pos) && return

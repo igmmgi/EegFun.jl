@@ -1,4 +1,4 @@
-The Lateralised Readiness Potential (LRP) isolates lateralised motor preparation by contrasting EEG activity contralateral versus ipsilateral to the responding hand, cancelling symmetric non-motor potentials.
+The Lateralized Readiness Potential (LRP) isolates lateralized motor preparation by contrasting EEG activity contralateral versus ipsilateral to the responding hand, canceling symmetric non-motor potentials.
 
 ## Formula
 

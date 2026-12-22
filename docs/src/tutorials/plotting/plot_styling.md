@@ -59,7 +59,7 @@ erps = EegFun.average_epochs(epochs)
 # This is applied per figure, so `using EegFun` does not change your global Makie theme.
 EegFun.plot_erp(erps, layout = :single, channel_selection = EegFun.channels([:Fp1]))
 
-# Anything you customise yourself (via `with_theme`, `set_theme!` or `update_theme!`) takes
+# Anything you customize yourself (via `with_theme`, `set_theme!` or `update_theme!`) takes
 # precedence over the EegFun defaults. For example, apply a different theme to a specific block:
 with_theme(theme_ggplot2()) do
     # This ERP plot will have the ggplot2 grey background and default colors

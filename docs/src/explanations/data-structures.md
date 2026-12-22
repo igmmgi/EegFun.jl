@@ -15,12 +15,12 @@ EegFun.plot_erp(erp::EegFun.ErpData)         # plots a single ERP
 EegFun.plot_erp(erp::Vector{EegFun.ErpData}) # plots multiple ERPs overlaid
 ```
 
-Here `erp::EegFun.ErpData` means "an argument called `erp` of type `EegFun.ErpData`". Julia automatically selects the right function version based on what you pass in — you never need to call a different function name.
+Here `erp::EegFun.ErpData` means "an argument called `erp` of type `EegFun.ErpData`". Julia selects the matching method automatically based on what you pass in, so you do not need separate function names.
 
 More examples from EegFun.jl:
 
 ```julia
-# Same function, different input types → different behaviour
+# Same function, different input types → different behavior
 EegFun.plot_topography(erp::EegFun.ErpData, ...)          # plots ERP topography
 EegFun.plot_topography(tf::EegFun.TimeFreqData, ...)      # plots time-frequency topography
 
@@ -30,24 +30,22 @@ EegFun.average_epochs(dat::Vector{EegFun.EpochData})      # averages multiple co
 EegFun.extract_epochs(dat::EegFun.ContinuousData, ...)    # extracts from continuous recording
 ```
 
-Both are called `plot_erp` — Julia picks the right function version automatically based on what you pass in. You never need to call a different function name.
-
 If you're ever unsure what type a variable is, use `typeof()`:
 
 ```julia
 typeof(my_data)   # e.g. EegFun.ContinuousData
 ```
 
-This is useful when reading error messages — if Julia says *"no method matching `plot_erp(::ContinuousData)`"* it means you passed the wrong type, and `typeof()` can help you check what you actually have.
+This is useful when reading error messages: if Julia says *"no method matching `plot_erp(::ContinuousData)`"*, `typeof()` shows what type you actually passed.
 
 ### Abstract vs Concrete Types
 
 Julia also distinguishes between **concrete** and **abstract** types:
 
-- **Concrete types** are the actual data structures you create and work with — for example `ContinuousData`, `ErpData`, or `EpochData`. These hold real data.
-- **Abstract types** are categories or groupings — you can never create one directly, but they let functions accept a *family* of related types. For example, `EegData` is abstract; it simply says "any EEG data type".
+- **Concrete types** are the actual data structures you create and work with (for example `ContinuousData`, `ErpData`, or `EpochData`). These hold real data.
+- **Abstract types** are categories or groupings: you cannot instantiate one directly, but they let functions accept a *family* of related types. For example, `EegData` is abstract and represents any EEG data type.
 
-This matters in practice because a function written for `EegData` will work on *any* concrete EEG type — `ContinuousData`, `ErpData`, etc. — without needing a separate version for each one.
+In practice, a function written for `EegData` works on any concrete EEG type (`ContinuousData`, `ErpData`, etc.) without needing a separate method for each one.
 
 ---
 

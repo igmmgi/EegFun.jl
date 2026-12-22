@@ -7,7 +7,8 @@ Save and reload EegFun data structures (`ContinuousData`, `EpochData`, `ErpData`
 | `save_data` | Save an `EegFunData` object (or vector) to a `.jld2` file with format metadata |
 | `read_data` | Load a `.jld2` file with automatic EegFun type detection |
 | `read_all_data` | Batch-load all matching `.jld2` files from a directory (with optional participant selection) |
-| `group_by_condition` | Organise loaded data into an `OrderedDict` keyed by condition number |
+| `group_by_condition` | Organize loaded data into an `OrderedDict` keyed by condition number |
+| `batch_transform` | Apply a multi-step in-memory transform chain across matching `.jld2` files in a single read/write pass |
 | `JLD2.jldsave` / `JLD2.load` | Lower-level JLD2 access for multi-key custom bundles |
 
 ## Common Usage Patterns
@@ -19,7 +20,7 @@ EegFun.save_data("epochs.jld2", epochs)
 loaded_epochs = EegFun.read_data("epochs.jld2")
 ```
 
-Batch-load a cohort across participants and organise by condition for group-level analyses such as grand averaging:
+Batch-load a cohort across participants and organize by condition for group-level analyses such as grand averaging:
 
 ```julia
 all_erps = EegFun.read_all_data("./derivatives/erps/erps")
@@ -41,4 +42,13 @@ EegFun.plot_databrowser("continuous_data.jld2")
 EegFun.plot_databrowser("continuous_data.jld2", "ica.jld2")
 ```
 
-Keeping consistent file-naming patterns per processing stage (e.g., `erps`) allows `read_all_data` and batch analysis functions to discover participant files automatically, while avoiding holding all raw continuous recordings in memory at once.
+Keeping consistent file-naming patterns per processing stage (e.g., `erps`) allows `read_all_data` and batch analysis functions to discover participant files automatically, while avoiding holding all raw continuous recordings in memory at once. When you need to chain multiple follow-up steps (filter → re-reference → subset → resample → baseline) across all participant `.jld2` files without saving intermediate folders, use [`batch_transform`](../batch-processing.md#chaining-post-processing-steps-batch_transform):
+
+```julia
+EegFun.batch_transform("epochs"; input_dir = "./preprocessed", output_dir = "./epochs_128hz") do eps
+    eps = EegFun.lowpass_filter(eps, 30.0)
+    EegFun.resample!(eps, 128)
+    EegFun.baseline!(eps, (-0.2, 0.0))
+    return eps
+end
+```

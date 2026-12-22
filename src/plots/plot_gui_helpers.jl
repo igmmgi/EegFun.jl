@@ -279,7 +279,7 @@ end
 function _parse_gui_comp_sel(gui_state)
     comp_list = _parse_gui_int_field(gui_state.ica_components[])
     if isnothing(comp_list)
-        @minimal_warning "Invalid component selection — use integers or ranges (e.g. 1:10, 1 3 5)"
+        @minimal_warning "Invalid component selection: use integers or ranges (e.g. 1:10, 1 3 5)"
         return nothing
     end
     return isempty(comp_list) ? components() : components(comp_list)
@@ -300,7 +300,7 @@ function _plot_ica(gui_state)
                 _guarded("ICA Components ($file)") do
                     data = read_data(joinpath(input_dir, file))
                     isnothing(data) && return
-                    data isa InfoIca || (@minimal_warning "Skipping $file — not an InfoIca file"; return)
+                    data isa InfoIca || (@minimal_warning "Skipping $file: not an InfoIca file"; return)
                     _set_window_title("ICA Components — " * basename(file))
                     plot_topography(data; component_selection = comp_sel)
                 end
@@ -343,7 +343,7 @@ function _plot_one_ica_activation(ica_path::String, comp_sel, layout, gui_dir::S
     _guarded("Component Activation ($(basename(ica_path)))") do
         ica = read_data(ica_path)
         isnothing(ica) && return
-        ica isa InfoIca || (@minimal_warning "Skipping $(basename(ica_path)) — not an InfoIca file"; return)
+        ica isa InfoIca || (@minimal_warning "Skipping $(basename(ica_path)): not an InfoIca file"; return)
 
         source_basename = splitext(basename(ica.filename))[1]
         search_dirs =
@@ -393,7 +393,7 @@ end
 function _plot_channel_summary(gui_state)
     fname = gui_state.filename[]
     if fname == ""
-        @minimal_warning "No file selected — use 'Select File' to choose one."
+        @minimal_warning "No file selected: use 'Select File' to choose one."
         return
     end
     resolved = _gui_filepath(gui_state)

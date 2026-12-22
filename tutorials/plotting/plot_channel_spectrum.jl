@@ -1,5 +1,5 @@
 # Demo: Channel Power Spectrum Plotting
-# Shows how to visualise power spectra from both raw continuous data 
+# Shows how to visualize power spectra from both raw continuous data 
 # and pre-computed SpectrumData, featuring interactive controls for 
 # axis scaling, unit conversions, and frequency band overlays.
 

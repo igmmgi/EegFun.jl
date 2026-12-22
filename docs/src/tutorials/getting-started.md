@@ -22,7 +22,7 @@ Press `Backspace` to return to Julia mode from any other mode.
 
 ## IDE Workflows
 
-Most users pair the REPL with an editor that adds syntax highlighting and — most importantly — lets you send code directly into the live Julia REPL session.
+Most users pair the REPL with an editor that adds syntax highlighting and lets you send code directly to a live Julia REPL session.
 See [**IDE Workflows**](ide-workflows.md) for a comparison of VS Code/VSCodium, Positron, JetBrains, and the Neovim + Iron.nvim terminal workflow.
 
 ## Installing EegFun
@@ -88,16 +88,16 @@ EegFun.plot_databrowser(dat)
 ```
 
 > [!NOTE]
-> When you are ready to load your own data, simply replace `file_path` with the string path to your own file on disk (e.g., `EegFun.read_raw_data("C:/EEG/participant1.bdf")`).
+> To load your own data, replace `file_path` with the path to your file on disk (e.g., `EegFun.read_raw_data("C:/EEG/participant1.bdf")`).
 
 > [!TIP]
 > Functions ending with `!` (e.g. `highpass_filter!`) mutate their input in-place. Functions without `!` return a new copy. Functions starting with `_` are internal helpers and not part of the public API.
 
-## EegFun Philosophy
+## Design Approach
 
-EegFun.jl is designed with ease-of-use as a core principle, making it accessible even for those without extensive programming experience. However, whilst EegFun provides many interactive GUIs for data visualization and exploration, it is not a full GUI application — the package emphasises a code-based workflow that is intended to be simple and intuitive.
+EegFun.jl is designed to be usable without extensive programming experience. While it includes interactive GUIs for data browsing and inspection, it is not a point-and-click application; the core workflow is script-based so analyses stay reproducible.
 
-The package offers a mix of high-level and lower-level functions, including complete analysis pipelines that take you from raw data through to ERP analyses, while still allowing fine-grained control when needed. In practice, a complete EEG analysis can be accomplished with little to zero traditional "coding" — simply typing commands in the Julia REPL and/or combining them into small, readable/runnable scripts.
+The package mixes high-level batch pipelines (from raw files to cleaned ERPs) with lower-level functions for custom steps. Most day-to-day analyses consist of calling EegFun functions in the Julia REPL or chaining them in short, readable scripts.
 
 ## Supported Data Formats
 

@@ -202,11 +202,16 @@ function plot_erp_stats(result::LmmStatsResult; coef = 2, coef_idx::Union{Nothin
 end
 
 """
-    plot_stat_heatmap(result::StatsResult; kwargs...)
+    plot_stat_heatmap(result::StatsResult; sort_channels = :none, kwargs...)
 
 Plot a 2D heatmap of t-statistics (`Channels × Time`) from an analytic or permutation test.
+
+# Keyword Arguments
+- `sort_channels = :none`: Channel row ordering: `:none` (default), `:posterior_anterior` or
+  `:anterior_posterior` (sorted by layout `(y2, x2)` coordinates), or an explicit `Vector{Symbol}`
+  to select and reorder channels.
 """
-function plot_stat_heatmap(result::StatsResult; kwargs...)
+function plot_stat_heatmap(result::StatsResult; sort_channels = :none, kwargs...)
     result isa TFStatsResult &&
         @minimal_error("plot_stat_heatmap only supports 2D ERP statistical results; use plot_tf_stats for TFStatsResult.")
     plot_kwargs = _merge_plot_kwargs(PLOT_ERP_KWARGS, kwargs; validate = false)
@@ -215,9 +220,9 @@ function plot_stat_heatmap(result::StatsResult; kwargs...)
     ylabel = get(kwargs, :ylabel, "Channels")
 
     fig = _eegfun_figure(size = (850, 600), title = window_title, figure_padding = plot_kwargs[:figure_padding])
-    ax = Axis(fig[1, 1], xlabel = xlabel, ylabel = ylabel)
+    ax = Axis(fig[1, 1], xlabel = xlabel, ylabel = ylabel, xgridvisible = false, ygridvisible = false)
 
-    plot_stat_heatmap!(fig, ax, result; kwargs...)
+    plot_stat_heatmap!(fig, ax, result; sort_channels = sort_channels, kwargs...)
 
     if !isempty(plot_kwargs[:figure_title])
         Label(fig[0, :], plot_kwargs[:figure_title], fontsize = plot_kwargs[:figure_title_fontsize], font = :bold, tellwidth = false)
@@ -227,9 +232,10 @@ function plot_stat_heatmap(result::StatsResult; kwargs...)
 end
 
 """
-    plot_stat_heatmap(result::LmmStatsResult; coef = 2, cluster_thresh::Real = 2.0, threshold_p = nothing, kwargs...)
+    plot_stat_heatmap(result::LmmStatsResult; coef = 2, cluster_thresh::Real = 2.0, threshold_p = nothing, sort_channels = :none, kwargs...)
 
 Plot a 2D spatiotemporal heatmap (`Channels × Time`) of test statistics for a Linear Mixed-Effects Model predictor.
+Supports `sort_channels = :none`, `:posterior_anterior`, `:anterior_posterior`, or an explicit `Vector{Symbol}`.
 """
 function plot_stat_heatmap(
     result::LmmStatsResult;
@@ -237,6 +243,7 @@ function plot_stat_heatmap(
     coef_idx::Union{Nothing,Int} = nothing,
     cluster_thresh::Real = 2.0,
     threshold_p = nothing,
+    sort_channels = :none,
     kwargs...,
 )
     c_idx = _resolve_lmm_coef_idx(result, something(coef_idx, coef))
@@ -249,9 +256,18 @@ function plot_stat_heatmap(
     title_str = get(kwargs, :plot_title, "LMM Heatmap: $(coef_name)")
 
     fig = _eegfun_figure(size = (900, 600), title = window_title, figure_padding = plot_kwargs[:figure_padding])
-    ax = Axis(fig[1, 1], xlabel = xlabel, ylabel = ylabel, title = title_str)
+    ax = Axis(fig[1, 1], xlabel = xlabel, ylabel = ylabel, title = title_str, xgridvisible = false, ygridvisible = false)
 
-    plot_stat_heatmap!(fig, ax, result; coef_idx = c_idx, cluster_thresh = cluster_thresh, threshold_p = threshold_p, kwargs...)
+    plot_stat_heatmap!(
+        fig,
+        ax,
+        result;
+        coef_idx = c_idx,
+        cluster_thresh = cluster_thresh,
+        threshold_p = threshold_p,
+        sort_channels = sort_channels,
+        kwargs...,
+    )
 
     if !isempty(plot_kwargs[:figure_title])
         Label(fig[0, :], plot_kwargs[:figure_title], fontsize = plot_kwargs[:figure_title_fontsize], font = :bold, tellwidth = false)
@@ -262,21 +278,33 @@ function plot_stat_heatmap(
 end
 
 """
-    plot_stat_heatmap!(fig, ax, result::StatsResult; kwargs...)
+    plot_stat_heatmap!(fig, ax, result::StatsResult; sort_channels = :none, kwargs...)
 
-Mutating variant of `plot_stat_heatmap` to draw a 2D statistical heatmap into an existing `Axis`.
+Mutating variant of `plot_stat_heatmap` to draw a 2D statistical heatmap into an existing `Axis`,
+preserving caller-configured `Axis` styling unless explicitly overridden.
 """
-function plot_stat_heatmap!(fig::Union{Figure,Nothing}, ax::Axis, result::StatsResult; kwargs...)
+function plot_stat_heatmap!(fig::Union{Figure,Nothing}, ax::Axis, result::StatsResult; sort_channels = :none, kwargs...)
     t_values = result.stat_matrix.t
     has_masks = hasproperty(result, :masks) && !isnothing(result.masks)
     mask = has_masks ? (result.masks.positive .| result.masks.negative) : trues(size(t_values))
-    return _plot_stat_heatmap_core!(fig, ax, result.time_points, result.electrodes, t_values, mask; kwargs...)
+    layout = isempty(result.data) ? nothing : result.data[1].layout
+    return _plot_stat_heatmap_core!(
+        fig,
+        ax,
+        result.time_points,
+        result.electrodes,
+        t_values,
+        mask;
+        layout = layout,
+        sort_channels = sort_channels,
+        kwargs...,
+    )
 end
 
 """
-    plot_stat_heatmap!(fig, ax, result::LmmStatsResult; coef = 2, cluster_thresh::Real = 2.0, threshold_p = nothing, kwargs...)
+    plot_stat_heatmap!(fig, ax, result::LmmStatsResult; coef = 2, cluster_thresh::Real = 2.0, threshold_p = nothing, sort_channels = :none, kwargs...)
 
-Mutating variant of `plot_stat_heatmap` for `LmmStatsResult`.
+Mutating variant of `plot_stat_heatmap` for `LmmStatsResult`, preserving caller-configured `Axis` styling.
 """
 function plot_stat_heatmap!(
     fig::Union{Figure,Nothing},
@@ -286,6 +314,7 @@ function plot_stat_heatmap!(
     coef_idx::Union{Nothing,Int} = nothing,
     cluster_thresh::Real = 2.0,
     threshold_p = nothing,
+    sort_channels = :none,
     kwargs...,
 )
     c_idx = _resolve_lmm_coef_idx(result, something(coef_idx, coef))
@@ -302,7 +331,17 @@ function plot_stat_heatmap!(
         abs.(t_values) .>= cluster_thresh
     end
 
-    return _plot_stat_heatmap_core!(fig, ax, time_points, electrodes, t_values, mask; kwargs...)
+    return _plot_stat_heatmap_core!(
+        fig,
+        ax,
+        time_points,
+        electrodes,
+        t_values,
+        mask;
+        layout = result.layout,
+        sort_channels = sort_channels,
+        kwargs...,
+    )
 end
 
 ######################################
@@ -539,6 +578,46 @@ function _transpose_masked_f32(t_values::AbstractMatrix{<:Real}, mask::AbstractM
     return out
 end
 
+function _resolve_heatmap_channel_order(electrodes::AbstractVector{Symbol}, layout::Union{Layout,Nothing}, sort_channels)::Vector{Int}
+    n = length(electrodes)
+    sort_channels === :none && return collect(1:n)
+    if sort_channels === :posterior_anterior || sort_channels === :anterior_posterior
+        if isnothing(layout) ||
+           !(has_valid_coordinates(layout) || (has_2d_coords(layout) && (_any_nonzero(layout.data.x2) || _any_nonzero(layout.data.y2))))
+            @minimal_error("sort_channels = :$sort_channels requires a Layout with valid spatial coordinates.")
+        end
+        lay = _with_2d_coords(layout)
+        lbls = lay.data.label
+        x2 = lay.data.x2
+        y2 = lay.data.y2
+        coord_map = Dict{Symbol,Tuple{Float64,Float64}}(Symbol(lbls[i]) => (Float64(x2[i]), Float64(y2[i])) for i in eachindex(lbls))
+        missing_chs = Symbol[ch for ch in electrodes if !haskey(coord_map, ch)]
+        !isempty(missing_chs) && @minimal_warning("Channels missing from layout coordinates placed at end: $(missing_chs)")
+        sign_y = sort_channels === :posterior_anterior ? 1.0 : -1.0
+        return sort(collect(1:n); by = i -> begin
+            ch = electrodes[i]
+            if haskey(coord_map, ch)
+                x, y = coord_map[ch]
+                (0, round(sign_y * y; digits = 5), x)
+            else
+                (1, Inf, Float64(i))
+            end
+        end)
+    elseif sort_channels isa AbstractVector{<:Union{Symbol,AbstractString}}
+        req = unique(Symbol.(sort_channels))
+        elec_idx = Dict{Symbol,Int}(ch => i for (i, ch) in enumerate(electrodes))
+        missing_chs = Symbol[ch for ch in req if !haskey(elec_idx, ch)]
+        !isempty(missing_chs) && @minimal_warning("Channels in sort_channels not found in result: $(missing_chs)")
+        perm = Int[elec_idx[ch] for ch in req if haskey(elec_idx, ch)]
+        isempty(perm) && @minimal_error("No channels in sort_channels matched result electrodes: $(electrodes)")
+        return perm
+    else
+        @minimal_error(
+            "sort_channels must be :none, :posterior_anterior, :anterior_posterior, or a Vector{Symbol}, got: $(repr(sort_channels))",
+        )
+    end
+end
+
 function _plot_stat_heatmap_core!(
     fig::Union{Figure,Nothing},
     ax::Axis,
@@ -546,28 +625,36 @@ function _plot_stat_heatmap_core!(
     electrodes::AbstractVector,
     t_values::AbstractMatrix{<:Real},
     mask::AbstractMatrix{Bool};
+    layout::Union{Layout,Nothing} = nothing,
+    sort_channels = :none,
     kwargs...,
 )
     plot_kwargs = _merge_plot_kwargs(PLOT_ERP_KWARGS, kwargs; validate = false)
+
+    elec_syms = electrodes isa Vector{Symbol} ? electrodes : Symbol.(electrodes)
+    perm = _resolve_heatmap_channel_order(elec_syms, layout, sort_channels)
+    if perm != 1:length(elec_syms)
+        elec_syms = elec_syms[perm]
+        t_values = t_values[perm, :]
+        mask = mask[perm, :]
+    end
 
     time_unit = get(kwargs, :time_unit, :s)
     t_scale = time_unit == :ms ? 1000.0 : 1.0
     x_times = time_points .* t_scale
 
-    n_chans = length(electrodes)
-    plot_kwargs[:ylabel] = get(kwargs, :ylabel, "Electrode (1 to $(n_chans))")
-    plot_kwargs[:xlabel] = get(kwargs, :xlabel, time_unit == :ms ? "Time (ms)" : "Time (s)")
+    n_chans = length(elec_syms)
     pop!(plot_kwargs, :time_unit, nothing)
 
-    if isnothing(get(kwargs, :yticks, nothing))
+    if !haskey(kwargs, :yticks) && ax.yticks[] === Makie.automatic
         if n_chans > 40
             step = max(1, div(n_chans, 14))
             y_indices = [1; step:step:n_chans]
-            plot_kwargs[:yticks] = (y_indices, ["$(i): $(electrodes[i])" for i in y_indices])
+            ax.yticks = (y_indices, ["$(i): $(elec_syms[i])" for i in y_indices])
             ax.yminorticks = IntervalsBetween(step)
             ax.yminorticksvisible = true
         else
-            plot_kwargs[:yticks] = (1:n_chans, String.(electrodes))
+            ax.yticks = (1:n_chans, String.(elec_syms))
         end
     end
 
@@ -604,14 +691,21 @@ function _plot_stat_heatmap_core!(
         heatmap!(ax, x_times, 1:n_chans, _transpose_f32(t_values), colormap = cmap, colorrange = clims)
     end
 
-    xlims!(ax, extrema(x_times))
-    ylims!(ax, 0.5, n_chans + 0.5)
+    cur_lims = ax.limits[]
+    has_user_xlim =
+        (cur_lims isa Tuple{Any,Any} && !isnothing(cur_lims[1])) ||
+        (cur_lims isa NTuple{4,Any} && (!isnothing(cur_lims[1]) || !isnothing(cur_lims[2])))
+    has_user_ylim =
+        (cur_lims isa Tuple{Any,Any} && !isnothing(cur_lims[2])) ||
+        (cur_lims isa NTuple{4,Any} && (!isnothing(cur_lims[3]) || !isnothing(cur_lims[4])))
+    !haskey(kwargs, :xlim) && !has_user_xlim && xlims!(ax, extrema(x_times))
+    !haskey(kwargs, :ylim) && !has_user_ylim && ylims!(ax, 0.5, n_chans + 0.5)
 
     if get(kwargs, :colorbar_plot, true) && !isnothing(fig)
         Colorbar(fig[1, 2], hm, label = get(kwargs, :colorbar_label, "t-value"))
     end
 
-    _apply_axis_properties!(ax; plot_kwargs...)
+    _apply_explicit_axis_properties!(ax, kwargs, plot_kwargs; apply_time_unit_formatter = false)
     return (hm = hm, ax = ax)
 end
 

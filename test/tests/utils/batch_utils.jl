@@ -655,6 +655,88 @@ using EegFun
             )
             @test lmm_modern.file == "modern_lmm" && isnothing(lmm_modern.layout)
         end
+
+        @testset "batch_transform single-pass pipeline & overwrite semantics" begin
+            bt_in = joinpath(test_dir, "bt_in")
+            bt_out = joinpath(test_dir, "bt_out")
+            mkpath(bt_in)
+
+            for p = 1:2
+                ep1 = EegFun._create_test_epoch_data(condition = 1, n = 256, fs = 256, n_epochs = 4, n_channels = 4, seed = 10 * p + 1)
+                ep2 = EegFun._create_test_epoch_data(condition = 2, n = 256, fs = 256, n_epochs = 4, n_channels = 4, seed = 10 * p + 2)
+                EegFun.save_data(joinpath(bt_in, "sub0$(p)_epochs_good.jld2"), [ep1, ep2])
+            end
+
+            calls = Ref(0)
+            res1 = with_logger(NullLogger()) do
+                EegFun.batch_transform("epochs_good"; input_dir = bt_in, output_dir = bt_out, overwrite = false) do eps
+                    calls[] += 1
+                    eps = EegFun.lowpass_filter(eps, 30.0)
+                    EegFun.rereference!(eps, :avg)
+                    eps = EegFun.subset(eps; channel_selection = EegFun.channels([:Ch1, :Ch2, :Ch3]))
+                    EegFun.resample!(eps, 128)
+                    EegFun.baseline!(eps, (0.0, 0.1))
+                    return eps
+                end
+            end
+            @test res1 == (success = 2, skipped = 0, errors = 0)
+            @test calls[] == 2
+            @test isfile(joinpath(bt_out, "sub01_epochs_good.jld2"))
+            @test isfile(joinpath(bt_out, "batch_transform.log"))
+
+            loaded = EegFun.read_data(joinpath(bt_out, "sub01_epochs_good.jld2"))
+            @test loaded isa Vector{EegFun.EpochData}
+            @test length(loaded) == 2
+            @test loaded[1].sample_rate == 128
+            @test EegFun.channel_labels(loaded[1]) == [:Ch1, :Ch2, :Ch3]
+
+            # overwrite = false skips existing files without invoking fn
+            calls[] = 0
+            res_skip = with_logger(NullLogger()) do
+                EegFun.batch_transform("epochs_good"; input_dir = bt_in, output_dir = bt_out, overwrite = false) do eps
+                    calls[] += 1
+                    return eps
+                end
+            end
+            @test res_skip == (success = 0, skipped = 2, errors = 0)
+            @test calls[] == 0
+
+            # overwrite = true re-runs fn on existing outputs
+            res_ov = with_logger(NullLogger()) do
+                EegFun.batch_transform(
+                    "epochs_good";
+                    input_dir = bt_in,
+                    output_dir = bt_out,
+                    participant_selection = EegFun.participants([1]),
+                    condition_selection = EegFun.conditions([2]),
+                    overwrite = true,
+                ) do eps
+                    calls[] += 1
+                    return eps
+                end
+            end
+            @test res_ov == (success = 1, skipped = 0, errors = 0)
+            @test calls[] == 1
+            @test length(EegFun.read_data(joinpath(bt_out, "sub01_epochs_good.jld2"))) == 1
+
+            # Returning nothing is caught as an error and does not write a corrupt file
+            bt_err = joinpath(test_dir, "bt_err")
+            res_err = with_logger(NullLogger()) do
+                EegFun.batch_transform("epochs_good"; input_dir = bt_in, output_dir = bt_err) do _
+                    return nothing
+                end
+            end
+            @test res_err == (success = 0, skipped = 0, errors = 2)
+            @test !isfile(joinpath(bt_err, "sub01_epochs_good.jld2"))
+
+            # No matching files returns nothing
+            res_none = with_logger(NullLogger()) do
+                EegFun.batch_transform("nonexistent_pattern"; input_dir = bt_in, output_dir = bt_out) do eps
+                    return eps
+                end
+            end
+            @test isnothing(res_none)
+        end
     end
 
     try

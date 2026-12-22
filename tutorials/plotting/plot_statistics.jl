@@ -1,5 +1,5 @@
 # Demo: Plotting Statistical Test Results
-# Shows how to visualise analytic and permutation test results with
+# Shows how to visualize analytic and permutation test results with
 # ERP waveforms, difference waves, t-values, and significance markers.
 
 # Note: EegFun.example_path() resolves bundled example data paths.
@@ -112,7 +112,7 @@ EegFun.plot_erp_stats(result, channel_selection = EegFun.channels([:Cz, :Pz, :Oz
 EegFun.plot_erp_stats(result, layout = :topo, plot_significance = true)
 
 #######################################################################
-# 11. CAPTURE RETURN VALUE for further customisation
+# 11. CAPTURE RETURN VALUE for further customization
 #######################################################################
 
 (; fig, axes) = EegFun.plot_erp_stats(

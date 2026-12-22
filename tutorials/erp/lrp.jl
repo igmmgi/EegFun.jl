@@ -1,4 +1,4 @@
-# Demo: Lateralised Readiness Potential (LRP)
+# Demo: Lateralized Readiness Potential (LRP)
 # Shows how to calculate the LRP from left-hand and right-hand ERP conditions
 # and perform batch processing across participants.
 
@@ -20,7 +20,7 @@ mkpath(DEMO_OUTPUT)
 erps = EegFun.read_data(EegFun.example_path("data/julia/erps/example1_erps.jld2"))
 
 #######################################################################
-# LATERALISED READINESS POTENTIAL (IN-MEMORY)
+# LATERALIZED READINESS POTENTIAL (IN-MEMORY)
 #######################################################################
 
 # Calculate LRP from two conditions (e.g., Left response vs Right response)

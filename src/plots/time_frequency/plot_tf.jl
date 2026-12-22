@@ -43,7 +43,7 @@ const PLOT_TF_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :yticks => (nothing, "Custom y-axis ticks (e.g., [2, 10, 20, 40, 80])"),
     :time_unit => (
         :s,
-        "Time unit for x-axis display (:s or :ms). Only affects axis labels and tick formatting — all intervals remain in seconds.",
+        "Time unit for x-axis display (:s or :ms). Only affects axis labels and tick formatting; all intervals remain in seconds.",
     ),
 
     # Baseline

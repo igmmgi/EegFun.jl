@@ -366,10 +366,15 @@ function _render_single_stats_topo!(
     plot_kwargs[:label_plot] = get(raw_kwargs, :label_plot, false)
     plot_kwargs[:point_plot] = get(raw_kwargs, :point_plot, false)
 
-    if !show_title
+    if !show_title && haskey(raw_kwargs, :show_title)
         ax.title = ""
-    else
-        ax.title = (!isnothing(plot_title) && !isempty(plot_title)) ? String(plot_title) : default_panel_title
+    elseif !isnothing(plot_title) && !isempty(plot_title)
+        ax.title = String(plot_title)
+        haskey(raw_kwargs, :plot_title_fontsize) && (ax.titlesize = plot_title_fontsize)
+    elseif show_title && isempty(ax.title[])
+        ax.title = default_panel_title
+        haskey(raw_kwargs, :plot_title_fontsize) && (ax.titlesize = plot_title_fontsize)
+    elseif haskey(raw_kwargs, :plot_title_fontsize)
         ax.titlesize = plot_title_fontsize
     end
 

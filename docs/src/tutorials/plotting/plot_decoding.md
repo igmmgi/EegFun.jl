@@ -17,7 +17,7 @@
 
 ```julia
 # Demo: Plotting Decoding Results
-# Shows how to visualise MVPA decoding accuracy over time,
+# Shows how to visualize MVPA decoding accuracy over time,
 # compare individual subjects, and overlay statistical significance.
 
 # Note: EegFun.example_path() resolves bundled example data paths.

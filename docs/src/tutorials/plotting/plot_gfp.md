@@ -26,7 +26,7 @@
 
 ```julia
 # Demo: Plotting Global Field Power
-# Shows how to visualise GFP (Global Field Power) and Global Dissimilarity
+# Shows how to visualize GFP (Global Field Power) and Global Dissimilarity
 # across conditions, with optional ERP trace overlay.
 
 # Note: EegFun.example_path() resolves bundled example data paths.

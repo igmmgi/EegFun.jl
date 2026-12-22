@@ -97,4 +97,58 @@ using EegFun
         @test gui_res.axes isa Vector{Axis}
         @test haskey(gui_res, :screen)
     end
+
+    @testset "plot_stat_heatmap sort_channels and caller Axis styling preservation" begin
+        # Assign distinct anterior-to-posterior coordinates: Ch1 frontal (+y2), Ch2 central (0), Ch3 occipital (-y2)
+        d_sorted = [copy(d) for d in all_dat]
+        for d in d_sorted
+            d.layout.data.inc = [90.0, 0.0, 90.0]
+            d.layout.data.azi = [90.0, 0.0, -90.0]
+            EegFun.polar_to_cartesian_xy!(d.layout)
+        end
+        prep_s = EegFun.prepare_stats(d_sorted; design = :paired)
+        res_s = EegFun.analytic_test(prep_s)
+
+        hm_pa = EegFun.plot_stat_heatmap(res_s; sort_channels = :posterior_anterior, display_plot = false)
+        @test hm_pa.axes[1].yticks[][2] == ["Ch3", "Ch2", "Ch1"]
+
+        hm_ap = EegFun.plot_stat_heatmap(res_s; sort_channels = :anterior_posterior, display_plot = false)
+        @test hm_ap.axes[1].yticks[][2] == ["Ch1", "Ch2", "Ch3"]
+
+        hm_vec = EegFun.plot_stat_heatmap(res_s; sort_channels = [:Ch2, :Ch3], display_plot = false)
+        @test hm_vec.axes[1].yticks[][2] == ["Ch2", "Ch3"]
+
+        @test_throws EegFun.EegFunError EegFun.plot_stat_heatmap(res_s; sort_channels = :bogus, display_plot = false)
+        @test_throws EegFun.EegFunError EegFun.plot_stat_heatmap(res_s; sort_channels = [:NoSuchCh], display_plot = false)
+
+        # Caller Axis styling preserved in plot_stat_heatmap!
+        fig = Figure()
+        ax = Axis(
+            fig[1, 1];
+            title = "Panel D",
+            titlesize = 16.5,
+            titlefont = :bold,
+            xlabel = "",
+            ylabel = "",
+            xlabelsize = 18.5,
+            ylabelsize = 17.5,
+            xticklabelsize = 17.0,
+            yticklabelsize = 15.5,
+            yticks = ([1, 3], ["Post", "Ant"]),
+            limits = ((-0.1, 0.5), nothing),
+            ygridvisible = true,
+        )
+        EegFun.plot_stat_heatmap!(nothing, ax, res_s; sort_channels = :posterior_anterior, colorbar_plot = false)
+        @test ax.title[] == "Panel D"
+        @test ax.titlesize[] == 16.5
+        @test ax.xlabel[] == ""
+        @test ax.ylabel[] == ""
+        @test ax.xlabelsize[] == 18.5
+        @test ax.ylabelsize[] == 17.5
+        @test ax.xticklabelsize[] == 17.0
+        @test ax.yticklabelsize[] == 15.5
+        @test ax.yticks[] == ([1, 3], ["Post", "Ant"])
+        @test ax.ygridvisible[] == true
+        @test ax.limits[][1] == (-0.1, 0.5)
+    end
 end

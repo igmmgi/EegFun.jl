@@ -587,8 +587,8 @@ using LinearAlgebra
         @test size(X_contig) == (10, 2)
     end
 
-    @testset "Pre-1.0 Bug Fix Regressions" begin
-        # 1.1 & 1.3: Spherical spline max_repair_perc all-or-nothing, adjacent noisy neighbors, and repair_artifacts! -> reject_epochs!
+    @testset "Repair, Artifact, ROI, Resample, Stats, and Plotting Edge Cases" begin
+        # Spherical spline max_repair_perc all-or-nothing, adjacent noisy neighbors, and repair_artifacts! -> reject_epochs!
         lay10 = EegFun.read_layout("biosemi16.csv")
         ep16 = EegFun._create_test_epoch_data(n = 60, n_epochs = 4, n_channels = 16)
         ep16.layout = copy(lay10)
@@ -612,7 +612,7 @@ using LinearAlgebra
         cleaned16 = EegFun.reject_epochs(ep16, rej16)
         @test EegFun.n_epochs(cleaned16) == 3 # Epoch 1 (repaired) is KEPT; only Epoch 2 (skipped) is rejected!
 
-        # 1.2: NaN / Inf flagged across continuous and epoch detectors
+        # NaN / Inf flagged across continuous and epoch detectors
         sig_nan = [0.0, 0.0, NaN, 0.0, Inf, 0.0]
         @test EegFun._is_extreme_value(sig_nan, 100.0) == [false, false, true, false, true, false]
         @test EegFun._is_step_value(sig_nan, 100.0)[3] && EegFun._is_step_value(sig_nan, 100.0)[4]
@@ -621,14 +621,14 @@ using LinearAlgebra
         ep_nan.data[3][10, :Ch1] = NaN
         @test 3 in EegFun.unique_epochs(EegFun.detect_bad_epochs_automatic(ep_nan; abs_criterion = 0.0, z_criterion = 3.0))
 
-        # 1.5: channel_average ROI polar coordinates not distorted by 3D bounding-box shift
+        # channel_average ROI polar coordinates not distorted by 3D bounding-box shift
         lay_b72 = EegFun.read_layout("biosemi72.csv")
         fz_idx = findfirst(==(:Fz), lay_b72.data.label)
         fz_inc_orig = lay_b72.data[fz_idx, :inc]
         roi_lay = EegFun._layout_from_groups(lay_b72, [[:Fz]], [:ROI_Fz]; reduce = true)
         @test isapprox(roi_lay.data[1, :inc], fz_inc_orig; atol = 1e-6)
 
-        # 1.7: resample preserves colliding & adjacent identical onset triggers; InfoIca reusable across datasets
+        # resample preserves colliding & adjacent identical onset triggers; InfoIca reusable across datasets
         c_trig = EegFun._create_test_continuous_data(n = 200, fs = 1000, n_channels = 2)
         fill!(c_trig.data.trigger, 0)
         c_trig.data.trigger[10] = 7
@@ -672,7 +672,7 @@ using LinearAlgebra
         ln_found, _ = EegFun.identify_line_noise_components(dat_ln, ica_ln; line_freq = 50.0, z_threshold = 1.5)
         @test 1 in ln_found
 
-        # 1.8: pipeline_report handles epoch_summary.jld2 fallback and ignores grand_average_erps.jld2
+        # pipeline_report handles epoch_summary.jld2 fallback and ignores grand_average_erps.jld2
         mktempdir() do rep_dir
             e_sub = [EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100)]
             JLD2.jldsave(joinpath(rep_dir, "sub01_erps.jld2"); data = e_sub)
@@ -694,7 +694,7 @@ using LinearAlgebra
             @test csv_df.participant == ["sub01"] && csv_df.epochs_original[1] == 40 && csv_df.epochs_kept[1] == 36
         end
 
-        # 1.9: erp_measurements(average_channels = true) pools waveforms first & preserves single-trial covariates
+        # erp_measurements(average_channels = true) pools waveforms first & preserves single-trial covariates
         t_roi = collect(range(0.0, 1.0; step = 0.01))
         df_roi = DataFrame(
             time = t_roi,
@@ -713,7 +713,7 @@ using LinearAlgebra
         meas_cov = EegFun.erp_measurements(ep_cov, "mean_amplitude")
         @test :rt in propertynames(meas_cov.data) && meas_cov.data.rt ≈ [0.42, 0.58]
 
-        # 1.10 & 1.11: jackknife Ulrich & Miller analytic_test correction, permutation_test guard, and Bonferroni critical_t
+        # jackknife Ulrich & Miller analytic_test correction, permutation_test guard, and Bonferroni critical_t
         jk_c1 = EegFun.ErpData[]
         jk_c2 = EegFun.ErpData[]
         for (p, v1, v2) in ((1, 5.0, 1.0), (2, 8.0, 2.0), (3, 11.0, 4.0), (4, 16.0, 3.0))
@@ -734,7 +734,7 @@ using LinearAlgebra
         an_bonf = EegFun.analytic_test(raw_prep; correction_method = :bonferroni)
         @test an_bonf.critical_t > an_none.critical_t
 
-        # 1.14 & 1.15: Leading/interleaved extra channels never dropped or misclassified; print_config(::PipelineConfig)
+        # Leading/interleaved extra channels never dropped or misclassified; print_config(::PipelineConfig)
         df_inter =
             DataFrame(time = [0.0, 0.1], sample = [1, 2], VEOG = [1.0, 2.0], Ch1 = [3.0, 4.0], mid_aux = [5.0, 6.0], Ch2 = [7.0, 8.0])
         c_inter = EegFun.ContinuousData("inter", df_inter, lay_roi, 10, EegFun.AnalysisInfo())
@@ -745,7 +745,7 @@ using LinearAlgebra
         EegFun.print_config(EegFun.PipelineConfig(), io_cfg)
         @test occursin("[preprocess]", String(take!(io_cfg)))
 
-        # 1.16: Plotting crashes fixed (axis_type = :origin, polar-only measurement GUI, xscale = :log10, one-sided critical_t)
+        # Plotting edge cases (axis_type = :origin, polar-only measurement GUI, xscale = :log10, one-sided critical_t)
         erp_polar = EegFun._create_test_erp_data(participant = 1, condition = 1, fs = 100)
         erp_polar.layout = EegFun.Layout(
             DataFrame(label = EegFun.channel_labels(erp_polar), inc = [30.0, 45.0, 60.0], azi = [0.0, 90.0, -90.0]),
@@ -763,8 +763,8 @@ using LinearAlgebra
         @test EegFun.plot_erp_stats(an_left; plot_tvalues = true, plot_critical_t = true, display_plot = false).fig isa Figure
     end
 
-    @testset "SemVer 1.0 Section 2 API & JLD2 Regressions" begin
-        # 2.2: Non-integer Float64 sample_rate across EegData and RsaData
+    @testset "API Accessors, RIDE, Tables.jl, and JLD2 Round-Trips" begin
+        # Non-integer Float64 sample_rate across EegData and RsaData
         c_frac = EegFun._create_test_continuous_data(n = 100, fs = 600.615, n_channels = 2, seed = 1)
         @test EegFun.sample_rate(c_frac) === 600.615
         ep_frac = EegFun._create_test_epoch_data(n = 40, fs = 600.615, n_epochs = 3, n_channels = 2, seed = 1)
@@ -772,7 +772,7 @@ using LinearAlgebra
         erp_frac = EegFun.average_epochs(ep_frac)
         @test EegFun.sample_rate(erp_frac) === 600.615
 
-        # 2.3: time_vector on TimeFreqData & TimeFreqEpochData returns unique sorted times (matching frequency_vector)
+        # time_vector on TimeFreqData & TimeFreqEpochData returns unique sorted times (matching frequency_vector)
         tf_d = EegFun._create_test_tf_data(frequencies = [4.0, 8.0, 12.0], time_points = [-0.1, 0.0, 0.1, 0.2], n_channels = 2)
         @test EegFun.time_vector(tf_d) == [-0.1, 0.0, 0.1, 0.2]
         @test length(EegFun.time_vector(tf_d)) == 4 && length(EegFun.frequency_vector(tf_d)) == 3
@@ -780,7 +780,7 @@ using LinearAlgebra
         @test EegFun.time_vector(tf_ep) == [0.0, 0.1, 0.2]
         @test EegFun.time_vector(tf_ep, 2) == [0.0, 0.1, 0.2]
 
-        # 2.4: FilterInfo tuple cutoff_freq & aligned default orders (LP = 3, HP = 1)
+        # FilterInfo tuple cutoff_freq & aligned default orders (LP = 3, HP = 1)
         fi_lp_def = EegFun.create_lowpass_filter(30.0, 256.0)
         fi_hp_def = EegFun.create_highpass_filter(0.1, 256.0)
         @test fi_lp_def.order == 3 && fi_hp_def.order == 1
@@ -788,7 +788,7 @@ using LinearAlgebra
         @test fi_bp.cutoff_freq === (1.0, 30.0)
         @test EegFun.plot_filter_response(fi_bp; display_plot = false).fig isa Figure
 
-        # 2.5: RideResult <: EegFunData, extract_ride, dim_order, save_data/read_data, and plot_erp
+        # RideResult <: EegFunData, extract_ride, dim_order, save_data/read_data, and plot_erp
         ep_ride = EegFun._create_test_epoch_data(n = 30, fs = 100, n_epochs = 4, n_channels = 2, seed = 9)
         comps_ride = [EegFun.RideComponent(:S, zeros(Int, 4)), EegFun.RideComponent(:C, 3)]
         ride_res = EegFun.extract_ride(ep_ride, comps_ride; outer_iters = 1, inner_iters = 3, rng = MersenneTwister(1))
@@ -806,7 +806,7 @@ using LinearAlgebra
         )
         @test arr_ride.templates ≈ ride_res.templates
 
-        # 2.1 & 2.6: Silent JLD2 loading/upgrading, Tables.jl on ErpMeasurementsResult, and MVPA/RSA accessors
+        # Silent JLD2 loading/upgrading, Tables.jl on ErpMeasurementsResult, and MVPA/RSA accessors
         mktempdir() do d
             ride_path = EegFun.save_data(joinpath(d, "ride_test"), ride_res)
             loaded_ride = EegFun.read_data(ride_path)

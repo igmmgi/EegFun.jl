@@ -15,31 +15,31 @@ All core EEG containers subtype `EegData <: EegFunData` and bundle tabular signa
 
 `src/EegFun.jl` defines the public API via `src/public_api.jl` and includes subsystem hubs (`src/<subsystem>.jl`), mirrored 1-to-1 by `test/tests/`:
 
-- `src/public_api.jl` — Alphabetized, categorized `public` symbol declarations (Julia 1.11+ `public` API; nothing is `export`ed by default except when explicitly imported).
-- `src/types/` (`src/types.jl`) — Core EEG containers (`core.jl`), pipeline configs (`pipeline.jl`), statistics (`statistics.jl`), decoding (`decoding.jl`), and RSA (`rsa.jl`) types.
-- `src/utils/` (`src/utils.jl`) — Error handling (`error.jl`), data access/subsetting (`data/`), JLD2 batch processing (`batch.jl`), logging, printing, GPU kernels, and synthetic test-data generators.
-- `src/layouts/` — Electrode layout loading, coordinate projections, and spatial neighbor graphs.
-- `src/io/` (`src/io.jl`) — Raw EEG readers (`read_data.jl`: BioSemi `.bdf`, `.edf`, BrainVision, `.fif`), EEGLAB, FieldTrip, XDF, and BIDS import/export.
-- `src/config/` — Typed `PARAMETERS` registry, TOML validation, and template generation.
-- `src/analysis/` — Analytical subsystems:
+- `src/public_api.jl`: Alphabetized, categorized `public` symbol declarations (Julia 1.11+ `public` API; nothing is `export`ed by default except when explicitly imported).
+- `src/types/` (`src/types.jl`): Core EEG containers (`core.jl`), pipeline configs (`pipeline.jl`), statistics (`statistics.jl`), decoding (`decoding.jl`), and RSA (`rsa.jl`) types.
+- `src/utils/` (`src/utils.jl`): Error handling (`error.jl`), data access/subsetting (`data/`), JLD2 batch processing (`batch.jl`), logging, printing, GPU kernels, and synthetic test-data generators.
+- `src/layouts/`: Electrode layout loading, coordinate projections, and spatial neighbor graphs.
+- `src/io/` (`src/io.jl`): Raw EEG readers (`read_data.jl`: BioSemi `.bdf`, `.edf`, BrainVision, `.fif`), EEGLAB, FieldTrip, XDF, and BIDS import/export.
+- `src/config/`: Typed `PARAMETERS` registry, TOML validation, and template generation.
+- `src/analysis/`: Analytical subsystems:
   - `processing/` (`src/analysis/processing.jl`):
-    - `artifact_detection/` — EOG onset, extreme/step/flatline/peak-to-peak detectors, bridged channels, epoch rejection, channel repair, and cross-validated Autoreject.
-    - `signal/` — Baseline correction, detrending, IIR/FIR filtering, CleanLine, mirroring, and polyphase resampling.
-    - `channels/` — Channel averaging, deletion, bipolar differences, metrics/z-scores, spherical-spline & neighbor repair, summaries, rereferencing, and surface Laplacian (CSD).
-    - `epochs/` — Trigger inspection, sequence-matched epoch extraction, and per-epoch transforms.
-    - `conditions/` — Condition combination, difference waves, condition averaging, and grand averaging.
-    - `ica/` — Infomax, Extended Infomax, Picard, and AMICA decomposition plus automated EOG/ECG/line-noise/channel-noise IC identification.
-  - `erps/` (`src/analysis/erps.jl`) — Amplitude/area/fractional-latency measurements, GFP, leave-one-out jackknifing & pseudovalues, LRP, and trial realignment.
-  - `ride/` (`src/analysis/ride.jl`) — Residue Iteration Decomposition (RIDE) and Woody filtering.
-  - `time_frequency/` (`src/analysis/time_frequency.jl`) — Morlet wavelets, multitaper (DPSS), STFT, ITPC, Welch/FFT spectra, and TF baseline normalization.
-  - `statistics/` (`src/analysis/statistics.jl`) — Analytic tests, spatiotemporal cluster-mass & TFCE permutation tests, and mass-univariate linear mixed models (`fit_mass_lmm`).
-  - `decoding/` (`src/analysis/decoding.jl`) — Time-resolved and temporal-generalization MVPA (LIBLINEAR/LIBSVM) and cluster statistics.
-  - `rsa/` (`src/analysis/rsa.jl`) — Representational dissimilarity matrices, cross-nobis/Mahalanobis distances, noise ceilings, and model comparisons.
-- `src/pipelines/` (`src/pipelines.jl`) — Configurable end-to-end preprocessing pipelines, repair tracking, summaries, and script template generation.
-- `src/plots/` (`src/plots.jl`) — Makie visualization and interactive GUIs (`utils/`, `processing/`, `erps/`, `time_frequency/`, `decoding/`, `rsa/`, `plot_gui.jl`).
-- `src/demos/` (`src/demos.jl`) — Interactive Makie teaching simulations (signal processing, ICA, ERP averaging, MVPA, EOG, EMG, ECG, and EDA).
-- `ext/` — Package extensions: `EegFunCUDAExt` (GPU acceleration), `EegFunDimensionalDataExt` (`DimArray`/`DimStack`), and `EegFunMixedModelsExt` (mass-univariate LMMs with Bell–McCaffrey CR2 + Freedman–Lane block sign-flip inference).
-- `test/` — Self-contained unit/integration suites under `test/tests/` mirroring `src/` and `ext/`, orchestrated by `test/runtests.jl` and guarded by structural invariant checks in `test/tests/code_organization.jl`.
+    - `artifact_detection/`: EOG onset, extreme/step/flatline/peak-to-peak detectors, bridged channels, epoch rejection, channel repair, and cross-validated Autoreject.
+    - `signal/`: Baseline correction, detrending, IIR/FIR filtering, CleanLine, mirroring, and polyphase resampling.
+    - `channels/`: Channel averaging, deletion, bipolar differences, metrics/z-scores, spherical-spline & neighbor repair, summaries, rereferencing, and surface Laplacian (CSD).
+    - `epochs/`: Trigger inspection, sequence-matched epoch extraction, and per-epoch transforms.
+    - `conditions/`: Condition combination, difference waves, condition averaging, and grand averaging.
+    - `ica/`: Infomax, Extended Infomax, Picard, and AMICA decomposition plus automated EOG/ECG/line-noise/channel-noise IC identification.
+  - `erps/` (`src/analysis/erps.jl`): Amplitude/area/fractional-latency measurements, GFP, leave-one-out jackknifing & pseudovalues, LRP, and trial realignment.
+  - `ride/` (`src/analysis/ride.jl`): Residue Iteration Decomposition (RIDE) and Woody filtering.
+  - `time_frequency/` (`src/analysis/time_frequency.jl`): Morlet wavelets, multitaper (DPSS), STFT, ITPC, Welch/FFT spectra, and TF baseline normalization.
+  - `statistics/` (`src/analysis/statistics.jl`): Analytic tests, spatiotemporal cluster-mass & TFCE permutation tests, and mass-univariate linear mixed models (`fit_mass_lmm`).
+  - `decoding/` (`src/analysis/decoding.jl`): Time-resolved and temporal-generalization MVPA (LIBLINEAR/LIBSVM) and cluster statistics.
+  - `rsa/` (`src/analysis/rsa.jl`): Representational dissimilarity matrices, cross-nobis/Mahalanobis distances, noise ceilings, and model comparisons.
+- `src/pipelines/` (`src/pipelines.jl`): Configurable end-to-end preprocessing pipelines, repair tracking, summaries, and script template generation.
+- `src/plots/` (`src/plots.jl`): Makie visualization and interactive GUIs (`utils/`, `processing/`, `erps/`, `time_frequency/`, `decoding/`, `rsa/`, `plot_gui.jl`).
+- `src/demos/` (`src/demos.jl`): Interactive Makie teaching simulations (signal processing, ICA, ERP averaging, MVPA, EOG, EMG, ECG, and EDA).
+- `ext/`: Package extensions: `EegFunCUDAExt` (GPU acceleration), `EegFunDimensionalDataExt` (`DimArray`/`DimStack`), and `EegFunMixedModelsExt` (mass-univariate LMMs with Bell–McCaffrey CR2 + Freedman–Lane block sign-flip inference).
+- `test/`: Self-contained unit/integration suites under `test/tests/` mirroring `src/` and `ext/`, orchestrated by `test/runtests.jl` and guarded by structural invariant checks in `test/tests/code_organization.jl`.
 
 ## 3. Code Organization & API Conventions
 

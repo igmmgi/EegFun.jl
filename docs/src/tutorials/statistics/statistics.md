@@ -169,15 +169,18 @@ all_epochs = [
     EegFun.create_synthetic_epochs(p, c, "Cond$c", 20; n_timepoints = 101, channels = [:Fz, :Cz, :Pz], sample_rate = 100) for p = 1:6
     for c = 1:2
 ]
-lmm_result = EegFun.fit_mass_lmm(
+lmm_results = EegFun.fit_mass_lmm(
     all_epochs,
     @formula(y ~ 1 + condition + (1 | participant));
     condition_selection = EegFun.conditions([1, 2]),
     n_permutations = 100,
-    correction_method = :cluster,
+    correction_method = (:cluster, :tfce), # compute multiple corrections in one pass
+    neighbor_criterion = 0.4,              # optional non-mutating neighbor radius override
+    # metadata = trial_df,                 # optional trial-level DataFrame (joined or row-aligned)
 )
-lmm_cond_stats = EegFun.extract_predictor_stats(lmm_result, 2)
+lmm_cond_stats = EegFun.extract_predictor_stats(lmm_results.cluster, 2)
 EegFun.plot_erp_stats(lmm_cond_stats, channel_selection = EegFun.channels(:Pz))
+EegFun.plot_stat_heatmap(lmm_results.cluster; coef = 2, sort_channels = :posterior_anterior)
 ```
 
 :::

@@ -11,7 +11,7 @@ Both:         [E D C B A | A B C D E | E D C B A]
 
 `mirror()` supports three modes for both `EpochData` and `ErpData`:
 
-| Mode | Behaviour |
+| Mode | Behavior |
 | --- | --- |
 | `:pre` | Reflect samples before the start of the segment |
 | `:post` | Reflect samples after the end of the segment |
