@@ -42,7 +42,7 @@ EegFun.plot_databrowser("continuous_data.jld2")
 EegFun.plot_databrowser("continuous_data.jld2", "ica.jld2")
 ```
 
-Keeping consistent file-naming patterns per processing stage (e.g., `erps`) allows `read_all_data` and batch analysis functions to discover participant files automatically, while avoiding holding all raw continuous recordings in memory at once. When you need to chain multiple follow-up steps (filter → re-reference → subset → resample → baseline) across all participant `.jld2` files without saving intermediate folders, use [`batch_transform`](../batch-processing.md#chaining-post-processing-steps-batch_transform):
+Keeping consistent file-naming patterns per processing stage (e.g., `erps`) allows `read_all_data` and batch analysis functions to discover participant files automatically, while avoiding holding all raw continuous recordings in memory at once. When you need to chain multiple follow-up steps (filter → re-reference → subset → resample → baseline) across all participant `.jld2` files without saving intermediate folders, use `batch_transform` (see [Batch Processing](../batch-processing.md)):
 
 ```julia
 EegFun.batch_transform("epochs"; input_dir = "./preprocessed", output_dir = "./epochs_128hz") do eps
