@@ -113,9 +113,12 @@ end
 function fit_mass_lmm(
     epochs::EegFun.EpochData,
     f::FormulaTerm;
-    correction_method::Symbol = :maxt,
-    correction::Union{Nothing,Symbol} = nothing,
+    metadata::Union{Nothing,DataFrame} = nothing,
+    metadata_on::Union{Nothing,Symbol,AbstractVector{Symbol}} = nothing,
+    correction_method = :maxt,
+    correction = nothing,
     spatial_connectivity = nothing,
+    neighbor_criterion::Union{Nothing,Real} = nothing,
     kwargs...,
 )
     isempty(epochs) && @minimal_error "EpochData is empty."
@@ -128,6 +131,17 @@ function fit_mass_lmm(
     meta_cols = setdiff(EegFun.all_labels(epochs), EegFun.channel_labels(epochs))
     meta_df = DataFrame([col => [df[1, col] for df in dfs] for col in meta_cols])
 
+    n_ep = length(dfs)
+    hasproperty(meta_df, :participant) || (meta_df[!, :participant] = fill(_resolve_epoch_participant_label(epochs), n_ep))
+    hasproperty(meta_df, :condition) ||
+        (meta_df[!, :condition] = fill(isempty(epochs.condition_name) ? string(epochs.condition) : epochs.condition_name, n_ep))
+    hasproperty(meta_df, :condition_num) || (meta_df[!, :condition_num] = fill(Int(epochs.condition), n_ep))
+    hasproperty(meta_df, :condition_name) || (meta_df[!, :condition_name] = fill(String(epochs.condition_name), n_ep))
+    hasproperty(meta_df, :file) || (meta_df[!, :file] = fill(String(epochs.file), n_ep))
+    hasproperty(meta_df, :epoch) || (meta_df[!, :epoch] = collect(1:n_ep))
+
+    !isnothing(metadata) && (meta_df = _merge_lmm_metadata(meta_df, metadata, metadata_on, true))
+
     return _fit_mass_lmm_from_dfs(
         dfs,
         meta_df,
@@ -136,6 +150,7 @@ function fit_mass_lmm(
         correction_method = correction_method,
         correction = correction,
         spatial_connectivity = spatial_connectivity,
+        neighbor_criterion = neighbor_criterion,
         kwargs...,
     )
 end
@@ -144,9 +159,12 @@ function fit_mass_lmm(
     epochs_vec::AbstractVector{<:EegFun.EpochData},
     f::FormulaTerm;
     condition_selection = EegFun.conditions(),
-    correction_method::Symbol = :maxt,
-    correction::Union{Nothing,Symbol} = nothing,
+    metadata::Union{Nothing,DataFrame} = nothing,
+    metadata_on::Union{Nothing,Symbol,AbstractVector{Symbol}} = nothing,
+    correction_method = :maxt,
+    correction = nothing,
     spatial_connectivity = nothing,
+    neighbor_criterion::Union{Nothing,Real} = nothing,
     kwargs...,
 )
     isempty(epochs_vec) && @minimal_error "EpochData vector is empty."
@@ -192,6 +210,9 @@ function fit_mass_lmm(
     hasproperty(meta_df, :condition_name) ||
         (meta_df[!, :condition_name] = String[ep.condition_name for ep in nonempty_sets for _ in ep.data])
     hasproperty(meta_df, :file) || (meta_df[!, :file] = String[ep.file for ep in nonempty_sets for _ in ep.data])
+    hasproperty(meta_df, :epoch) || (meta_df[!, :epoch] = Int[ep_i for ep in nonempty_sets for ep_i = 1:length(ep.data)])
+
+    !isnothing(metadata) && (meta_df = _merge_lmm_metadata(meta_df, metadata, metadata_on, false))
 
     return _fit_mass_lmm_from_dfs(
         all_dfs,
@@ -201,6 +222,7 @@ function fit_mass_lmm(
         correction_method = correction_method,
         correction = correction,
         spatial_connectivity = spatial_connectivity,
+        neighbor_criterion = neighbor_criterion,
         kwargs...,
     )
 end
@@ -411,14 +433,200 @@ end
     end
 end
 
+function _normalize_correction_methods(corr)
+    if corr isa Symbol
+        corr in (:maxt, :cluster, :tfce) || @minimal_error "correction_method must be :maxt, :cluster or :tfce (got :$corr)"
+        return Symbol[corr], false
+    elseif corr isa Union{Tuple,AbstractVector}
+        isempty(corr) && @minimal_error "correction_method cannot be empty."
+        methods = Symbol[]
+        for m in corr
+            (m isa Symbol && m in (:maxt, :cluster, :tfce)) ||
+                @minimal_error "Each entry in correction_method must be :maxt, :cluster or :tfce (got $(repr(m)))"
+            push!(methods, m)
+        end
+        allunique(methods) || @minimal_error "correction_method contains duplicate entries: $(methods)"
+        return methods, true
+    else
+        @minimal_error "correction_method must be a Symbol (:maxt, :cluster, :tfce) or a Tuple/Vector of Symbols (got $(typeof(corr)))"
+    end
+end
+
+function _norm_join_val(val, col::Symbol)
+    ismissing(val) && return missing
+    if col === :participant
+        val isa Integer && return string(Int(val))
+        if val isa Union{AbstractString,Symbol}
+            s = strip(String(val))
+            !isempty(s) && all(isdigit, s) && return string(parse(Int, s))
+            return s
+        end
+        return string(val)
+    end
+    val isa Integer && return Int(val)
+    val isa Union{AbstractString,Symbol} && return String(val)
+    return val
+end
+
+function _resolve_left_join_col(meta_df::DataFrame, metadata::DataFrame, col::Symbol)
+    hasproperty(metadata, col) || return nothing
+    if col === :condition
+        r_el = nonmissingtype(eltype(metadata[!, :condition]))
+        if r_el <: Integer && hasproperty(meta_df, :condition_num)
+            return :condition_num
+        elseif hasproperty(meta_df, :condition)
+            l_el = nonmissingtype(eltype(meta_df[!, :condition]))
+            if !(r_el <: Integer) && l_el <: Integer && hasproperty(meta_df, :condition_name)
+                return :condition_name
+            end
+            return :condition
+        elseif hasproperty(meta_df, :condition_num)
+            return :condition_num
+        elseif hasproperty(meta_df, :condition_name)
+            return :condition_name
+        end
+        return nothing
+    end
+    return hasproperty(meta_df, col) ? col : nothing
+end
+
+function _resolve_join_cols_pair(meta_df::DataFrame, metadata::DataFrame, join_cols::Vector{Symbol})
+    l_cols = Symbol[]
+    for c in join_cols
+        lc = _resolve_left_join_col(meta_df, metadata, c)
+        isnothing(lc) && return nothing
+        push!(l_cols, lc)
+    end
+    return l_cols
+end
+
+function _build_metadata_key_vec(df::DataFrame, cols::Vector{Symbol}, norm_cols::Vector{Symbol})
+    n = nrow(df)
+    k = length(cols)
+    if k == 1
+        c1, nc1 = cols[1], norm_cols[1]
+        col_data = df[!, c1]
+        return [_norm_join_val(col_data[i], nc1) for i = 1:n]
+    end
+    col_vecs = [df[!, c] for c in cols]
+    return [Tuple(_norm_join_val(col_vecs[j][i], norm_cols[j]) for j = 1:k) for i = 1:n]
+end
+
+function _attach_positional_metadata!(meta_df::DataFrame, metadata::DataFrame)
+    nrow(metadata) == nrow(meta_df) ||
+        @minimal_error("Positional metadata alignment requires nrow(metadata) ($(nrow(metadata))) == n_trials ($(nrow(meta_df))).",)
+    for col in propertynames(metadata)
+        meta_df[!, col] = copy(metadata[!, col])
+    end
+    return meta_df
+end
+
+function _attach_keyed_metadata!(meta_df::DataFrame, metadata::DataFrame, join_cols::Vector{Symbol}, l_cols::Vector{Symbol})
+    r_keys = _build_metadata_key_vec(metadata, join_cols, join_cols)
+    allunique(r_keys) || @minimal_error "Metadata contains duplicate rows for join key(s) $(join_cols)."
+    lookup = Dict{Any,Int}()
+    sizehint!(lookup, length(r_keys))
+    for (r, k) in enumerate(r_keys)
+        lookup[k] = r
+    end
+
+    l_keys = _build_metadata_key_vec(meta_df, l_cols, join_cols)
+    n_trials = length(l_keys)
+    match_idx = Vector{Int}(undef, n_trials)
+    n_unmatched = 0
+    for i = 1:n_trials
+        r = get(lookup, l_keys[i], 0)
+        match_idx[i] = r
+        r == 0 && (n_unmatched += 1)
+    end
+    n_unmatched > 0 &&
+        @minimal_warning("$n_unmatched of $n_trials trial(s) had no matching row in metadata on $(join_cols) (filled with `missing`).",)
+
+    cols_to_attach = setdiff(propertynames(metadata), join_cols)
+    for col in cols_to_attach
+        src = metadata[!, col]
+        if n_unmatched == 0
+            meta_df[!, col] = src[match_idx]
+        else
+            T = Union{Missing,nonmissingtype(eltype(src))}
+            out_col = Vector{T}(undef, n_trials)
+            for i = 1:n_trials
+                r = match_idx[i]
+                out_col[i] = r > 0 ? src[r] : missing
+            end
+            meta_df[!, col] = out_col
+        end
+    end
+    return meta_df
+end
+
+function _merge_lmm_metadata(meta_df::DataFrame, metadata::DataFrame, metadata_on, is_single::Bool)
+    out_df = copy(meta_df)
+    if !isnothing(metadata_on)
+        if metadata_on === :row || metadata_on === :none
+            return _attach_positional_metadata!(out_df, metadata)
+        end
+        join_cols = metadata_on isa Symbol ? Symbol[metadata_on] : Symbol[Symbol(c) for c in metadata_on]
+        isempty(join_cols) && @minimal_error "metadata_on cannot be empty."
+        l_cols = _resolve_join_cols_pair(out_df, metadata, join_cols)
+        isnothing(l_cols) && @minimal_error(
+            "metadata_on = $(join_cols) could not be resolved against metadata columns $(propertynames(metadata)) and epoch metadata columns $(propertynames(out_df)).",
+        )
+        return _attach_keyed_metadata!(out_df, metadata, join_cols, l_cols)
+    end
+
+    n_trials = nrow(out_df)
+    n_meta = nrow(metadata)
+    n_single_unit =
+        hasproperty(out_df, :participant) &&
+        hasproperty(out_df, :condition_num) &&
+        length(unique(out_df[!, :participant])) == 1 &&
+        length(unique(out_df[!, :condition_num])) == 1
+
+    # Trial-level keyed joins (error on duplicate keys rather than silently falling back)
+    trial_candidates = Vector{Symbol}[[:participant, :condition, :epoch], [:participant, :trial]]
+    if is_single || n_single_unit
+        push!(trial_candidates, [:epoch], [:trial])
+    end
+    for cand in trial_candidates
+        l_cols = _resolve_join_cols_pair(out_df, metadata, cand)
+        if !isnothing(l_cols)
+            return _attach_keyed_metadata!(out_df, metadata, cand, l_cols)
+        end
+    end
+
+    # Group-level keyed joins (condition or participant metadata with unique keys)
+    for cand in ([:participant, :condition], [:participant])
+        l_cols = _resolve_join_cols_pair(out_df, metadata, cand)
+        if !isnothing(l_cols)
+            r_keys = _build_metadata_key_vec(metadata, cand, cand)
+            if allunique(r_keys)
+                return _attach_keyed_metadata!(out_df, metadata, cand, l_cols)
+            end
+        end
+    end
+
+    # Positional row-alignment fallback
+    if n_meta == n_trials
+        return _attach_positional_metadata!(out_df, metadata)
+    end
+
+    @minimal_error(
+        "Could not align `metadata` ($n_meta rows) with epochs ($n_trials trials): no recognized join keys " *
+        "([:participant, :condition, :epoch], [:participant, :trial], etc.) matched and row counts differ. " *
+        "Pass `metadata_on` to specify join key column(s) explicitly.",
+    )
+end
+
 function _fit_mass_lmm_from_dfs(
     dfs::Vector{DataFrame},
     meta_df::DataFrame,
     ref_ep::EegFun.EpochData,
     f::FormulaTerm;
-    correction_method::Symbol = :maxt,
-    correction::Union{Nothing,Symbol} = nothing,
+    correction_method = :maxt,
+    correction = nothing,
     spatial_connectivity = nothing,
+    neighbor_criterion::Union{Nothing,Real} = nothing,
     kwargs...,
 )
     eff_corr = isnothing(correction) ? correction_method : correction
@@ -429,13 +637,6 @@ function _fit_mass_lmm_from_dfs(
     eeg_data = Array{Float64,3}(undef, n_channels, n_timepoints, length(dfs))
     for (i, df) in enumerate(dfs), (c_idx, c_name) in enumerate(all_channels)
         _fill_lmm_epoch_slice!(eeg_data, c_idx, i, df[!, c_name], n_timepoints)
-    end
-
-    if isnothing(spatial_connectivity) &&
-       eff_corr in (:cluster, :tfce) &&
-       !isnothing(ref_ep.layout) &&
-       (!isnothing(ref_ep.layout.neighbors) || EegFun.has_valid_coordinates(ref_ep.layout))
-        spatial_connectivity = EegFun._build_connectivity_matrix(all_channels, ref_ep.layout, :spatiotemporal)
     end
 
     tvec = EegFun.time_vector(ref_ep)
@@ -450,6 +651,7 @@ function _fit_mass_lmm_from_dfs(
         time_points = time_pts,
         correction_method = eff_corr,
         spatial_connectivity = spatial_connectivity,
+        neighbor_criterion = neighbor_criterion,
         kwargs...,
     )
 end
@@ -1070,7 +1272,8 @@ function _commit_pixel!(scr::LmmScratch, out, c_idx::Int, t_idx::Int, slot::Int,
             for p = 1:ctx.n_flips
                 out.zperm[c_idx, t_idx, p, j] = Float32(scr.znull[p, j])
             end
-        else
+        end
+        if ctx.store_maxabs
             for p = 1:ctx.n_flips
                 a = abs(scr.znull[p, j])
                 a > out.maxabs[slot, p, j] && (out.maxabs[slot, p, j] = a)
@@ -1234,13 +1437,14 @@ function _fit_mass_lmm(
     tested_coefs = nothing,
     test_intercept::Bool = false,
     flip_by = nothing,
-    correction_method::Symbol = :maxt,
-    correction::Union{Nothing,Symbol} = nothing,
+    correction_method = :maxt,
+    correction = nothing,
     cluster_threshold::Real = 2.0,
     tfce_E::Real = 0.5,
     tfce_H::Real = 2.0,
     tfce_dh::Real = 0.1,
     spatial_connectivity = nothing,
+    neighbor_criterion::Union{Nothing,Real} = nothing,
     channel_names = nothing,
     time_points = nothing,
     layout::Union{EegFun.Layout,Nothing} = nothing,
@@ -1254,8 +1458,13 @@ function _fit_mass_lmm(
     eff_n_perms = isnothing(n_perms) ? n_permutations : n_perms
     eff_corr = isnothing(correction) ? correction_method : correction
     eff_progress = isnothing(progress) ? show_progress : progress
-    eff_corr in (:maxt, :cluster, :tfce) || @minimal_error "correction_method must be :maxt, :cluster or :tfce (got :$eff_corr)"
+    corr_methods, is_multi = _normalize_correction_methods(eff_corr)
+    needs_spatial = any(m -> m in (:cluster, :tfce), corr_methods)
     eff_n_perms >= 0 || @minimal_error "n_permutations must be ≥ 0"
+    if !isnothing(neighbor_criterion)
+        neighbor_criterion > 0 || @minimal_error "neighbor_criterion must be positive, got $neighbor_criterion"
+        !isnothing(spatial_connectivity) && @minimal_error "Cannot specify both `spatial_connectivity` and `neighbor_criterion`."
+    end
     n_channels, n_timepoints, n_epochs = size(eeg_data)
     nrow(meta_df) == n_epochs ||
         @minimal_error "Number of rows in meta_df ($(nrow(meta_df))) must match number of epochs in eeg_data ($n_epochs)."
@@ -1271,6 +1480,16 @@ function _fit_mass_lmm(
     channel_names = isnothing(channel_names) ? [Symbol("Ch$i") for i = 1:n_channels] : Symbol.(channel_names)
     time_points = Float64.(isnothing(time_points) ? (1:n_timepoints) : time_points)
 
+    eff_layout = !isnothing(epochs) ? epochs.layout : layout
+    user_provided_spatial_conn = !isnothing(spatial_connectivity)
+    if isnothing(spatial_connectivity) &&
+       needs_spatial &&
+       !isnothing(eff_layout) &&
+       (!isnothing(eff_layout.neighbors) || EegFun.has_valid_coordinates(eff_layout))
+        spatial_connectivity =
+            EegFun._build_connectivity_matrix(channel_names, eff_layout, :spatiotemporal; neighbor_criterion = neighbor_criterion)
+    end
+
     # Many tiny BLAS calls per model: single-threaded BLAS avoids oversubscription across Julia threads.
     blas_threads = LinearAlgebra.BLAS.get_num_threads()
     LinearAlgebra.BLAS.set_num_threads(1)
@@ -1284,7 +1503,7 @@ function _fit_mass_lmm(
 
         do_perm = eff_n_perms > 0 && !isempty(tested)
         do_perm &&
-            eff_corr !== :maxt &&
+            needs_spatial &&
             isnothing(spatial_connectivity) &&
             n_channels > 1 &&
             @minimal_warning "No spatial connectivity or layout available: clusters/TFCE will form across time only."
@@ -1340,13 +1559,15 @@ function _fit_mass_lmm(
             else
                 H, exhaustive = _sign_flip_matrix(n_blocks, eff_n_perms, rng)
                 _warn_small_n_perms(size(H, 2), exhaustive)
+                corr_label = is_multi ? "(" * join([":$m" for m in corr_methods], ", ") * ")" : ":$(corr_methods[1])"
                 @info "Permutation inference: whole-block sign flipping by :$flip_col ($n_blocks blocks, " *
                       (exhaustive ? "all $(size(H, 2)) distinct patterns" : "$(size(H, 2)) random patterns") *
-                      "), correction = :$eff_corr, testing $(join(coef_names[tested], ", "))"
+                      "), correction = $corr_label, testing $(join(coef_names[tested], ", "))"
             end
         end
         n_flips = size(H, 2)
-        store_maps = do_perm && eff_corr !== :maxt
+        store_maps = do_perm && needs_spatial
+        store_maxabs = do_perm && (:maxt in corr_methods)
         store_maps && _check_zperm_memory(n_channels, n_timepoints, n_flips, length(tested))
         tested_pos = Int[findfirst(==(c), est_cols)::Int for c in tested]
 
@@ -1365,7 +1586,7 @@ function _fit_mass_lmm(
             singular = fill(false, n_channels, n_timepoints),
             status = fill(STATUS_FLAT, n_channels, n_timepoints),
             zperm = store_maps ? zeros(Float32, n_channels, n_timepoints, n_flips, length(tested)) : zeros(Float32, 0, 0, 0, 0),
-            maxabs = (do_perm && !store_maps) ? zeros(Float64, n_slots, n_flips, length(tested)) : zeros(0, 0, 0),
+            maxabs = store_maxabs ? zeros(Float64, n_slots, n_flips, length(tested)) : zeros(0, 0, 0),
         )
 
         eeg = eeg_data isa Array{Float64,3} ? eeg_data : Array{Float64,3}(eeg_data)
@@ -1376,6 +1597,7 @@ function _fit_mass_lmm(
             tested_pos = tested_pos,
             H = H,
             store_maps = store_maps,
+            store_maxabs = store_maxabs,
             est_cols = est_cols,
             df_bw = df_bw,
         )
@@ -1413,70 +1635,9 @@ function _fit_mass_lmm(
             arr[:, :, dropped] .= NaN
         end
 
-        # 4. Null distributions & corrected p-values
-        null_max = fill(NaN, n_flips, n_coefs)
-        p_corrected = nothing
-        spatial_conn = nothing
-        z_perm_obs_out = nothing
-        if do_perm
-            z_perm_obs_out = out.z_perm_obs
-            for c = 1:size(z_perm_obs_out, 3)
-                view(z_perm_obs_out, :, :, c)[ineligible] .= NaN
-            end
-            z_perm_obs_out[:, :, dropped] .= NaN
-
-            spatial_conn =
-                isnothing(spatial_connectivity) ? sparse(Int[], Int[], Bool[], n_channels, n_channels) :
-                SparseMatrixCSC{Bool}(spatial_connectivity)
-            spatial_conn = issymmetric(spatial_conn) ? spatial_conn : (spatial_conn .| copy(transpose(spatial_conn)))
-            ctx = (
-                correction = eff_corr,
-                cluster_threshold = Float64(cluster_threshold),
-                tfce_E = tfce_E,
-                tfce_H = tfce_H,
-                tfce_dh = tfce_dh,
-                channel_names = channel_names,
-                time_points = time_points,
-                spatial_conn = spatial_conn,
-                exhaustive = exhaustive,
-            )
-            if store_maps
-                @info eff_corr === :tfce ? "Computing TFCE null distribution..." :
-                      "Computing cluster-mass null distribution (threshold = $cluster_threshold)..."
-                _map_null!(null_max, out.zperm, tested, ctx)
-            else
-                for (j, c) in enumerate(tested)
-                    null_max[:, c] .= vec(maximum(view(out.maxabs, :, :, j); dims = 1))
-                end
-            end
-            p_corrected = _compute_p_corrected(z_perm_obs_out, null_max, tested, ctx, ineligible)
-        end
-
-        inference = (
-            correction = do_perm ? eff_corr : :none,
-            n_perms = n_flips,
-            exhaustive = exhaustive,
-            p_value_convention = exhaustive ? :exhaustive_hypercube : :monte_carlo_phipson_smyth,
-            n_unique_classes = isnothing(block_ids) ? 0 : (maximum(block_ids) - 1 < 62 ? 2^(maximum(block_ids) - 1) : -1),
-            flip_by = flip_col,
-            n_blocks = isnothing(block_ids) ? 0 : maximum(block_ids),
-            cluster_threshold = Float64(cluster_threshold),
-            tfce = (E = Float64(tfce_E), H = Float64(tfce_H), dh = Float64(tfce_dh)),
-            spatial_connectivity = spatial_conn,
-            REML = REML,
-            contrasts = contrasts,
-            n_obs = n_epochs,
-            formula = f,
-            df_parametric = df_bw,
-            z_perm_obs = z_perm_obs_out,
-            prespecified_field_size = (n_channels, n_timepoints),
-            field_mask_policy = :intersection_of_valid_pixels,
-            n_valid_pixels = count(_is_inference_eligible, fit_status),
-            n_ineligible_pixels = count(!_is_inference_eligible, fit_status),
-            n_total_pixels = length(fit_status),
-        )
+        # 4. Null distributions & corrected p-values (computed once per requested correction method)
         res_file = !isnothing(epochs) ? epochs.file : "LMM"
-        res_layout = !isnothing(epochs) ? copy(epochs.layout) : (isnothing(layout) ? nothing : copy(layout))
+        res_layout = !isnothing(eff_layout) ? copy(eff_layout) : nothing
         res_sr =
             !isnothing(epochs) ? Float64(epochs.sample_rate) :
             (
@@ -1484,25 +1645,113 @@ function _fit_mass_lmm(
                 (length(time_points) > 1 && time_points[2] > time_points[1] ? 1.0 / (time_points[2] - time_points[1]) : 100.0)
             )
         res_ainfo = !isnothing(epochs) ? copy(epochs.analysis_info) : nothing
-        return EegFun.LmmStatsResult(
-            res_file,
-            coef_names,
-            channel_names,
-            time_points,
-            beta,
-            se,
-            z,
-            p_param,
-            p_corrected,
-            null_max,
-            tested,
-            out.singular,
-            fit_status,
-            inference,
-            res_layout,
-            res_sr,
-            res_ainfo,
-        )
+        eff_neighbor_crit =
+            !isnothing(neighbor_criterion) ? Float64(neighbor_criterion) : (isnothing(res_layout) ? nothing : res_layout.criterion)
+
+        z_perm_obs_out = nothing
+        spatial_conn_shared = nothing
+        empty_spatial_conn = sparse(Int[], Int[], Bool[], n_channels, n_channels)
+        if do_perm
+            z_perm_obs_out = out.z_perm_obs
+            for c = 1:size(z_perm_obs_out, 3)
+                view(z_perm_obs_out, :, :, c)[ineligible] .= NaN
+            end
+            z_perm_obs_out[:, :, dropped] .= NaN
+
+            spatial_conn_shared = isnothing(spatial_connectivity) ? empty_spatial_conn : SparseMatrixCSC{Bool}(spatial_connectivity)
+            spatial_conn_shared =
+                issymmetric(spatial_conn_shared) ? spatial_conn_shared : (spatial_conn_shared .| copy(transpose(spatial_conn_shared)))
+        end
+
+        n_valid_pix = count(_is_inference_eligible, fit_status)
+        n_inelig_pix = count(!_is_inference_eligible, fit_status)
+        n_tot_pix = length(fit_status)
+        n_blk = isnothing(block_ids) ? 0 : maximum(block_ids)
+        n_uniq_cls = isnothing(block_ids) ? 0 : (n_blk - 1 < 62 ? 2^(n_blk - 1) : -1)
+
+        function _assemble_result(corr_sym::Symbol, null_max_m::Matrix{Float64}, p_corr_m, sc_m)
+            inference_m = (
+                correction = corr_sym,
+                n_perms = n_flips,
+                exhaustive = exhaustive,
+                p_value_convention = exhaustive ? :exhaustive_hypercube : :monte_carlo_phipson_smyth,
+                n_unique_classes = n_uniq_cls,
+                flip_by = flip_col,
+                n_blocks = n_blk,
+                cluster_threshold = Float64(cluster_threshold),
+                tfce = (E = Float64(tfce_E), H = Float64(tfce_H), dh = Float64(tfce_dh)),
+                spatial_connectivity = sc_m,
+                neighbor_criterion = eff_neighbor_crit,
+                REML = REML,
+                contrasts = contrasts,
+                n_obs = n_epochs,
+                formula = f,
+                df_parametric = df_bw,
+                z_perm_obs = z_perm_obs_out,
+                prespecified_field_size = (n_channels, n_timepoints),
+                field_mask_policy = :intersection_of_valid_pixels,
+                n_valid_pixels = n_valid_pix,
+                n_ineligible_pixels = n_inelig_pix,
+                n_total_pixels = n_tot_pix,
+            )
+            return EegFun.LmmStatsResult(
+                res_file,
+                coef_names,
+                channel_names,
+                time_points,
+                beta,
+                se,
+                z,
+                p_param,
+                p_corr_m,
+                null_max_m,
+                tested,
+                out.singular,
+                fit_status,
+                inference_m,
+                isnothing(res_layout) ? nothing : copy(res_layout),
+                res_sr,
+                isnothing(res_ainfo) ? nothing : copy(res_ainfo),
+            )
+        end
+
+        if !do_perm
+            if !is_multi
+                return _assemble_result(:none, fill(NaN, n_flips, n_coefs), nothing, nothing)
+            end
+            res_list = [_assemble_result(:none, fill(NaN, n_flips, n_coefs), nothing, nothing) for _ in corr_methods]
+            return NamedTuple{Tuple(corr_methods)}(Tuple(res_list))
+        end
+
+        results = Vector{EegFun.LmmStatsResult}(undef, length(corr_methods))
+        for (m_idx, m) in enumerate(corr_methods)
+            null_max_m = fill(NaN, n_flips, n_coefs)
+            sc_m = (m === :maxt && !user_provided_spatial_conn) ? empty_spatial_conn : spatial_conn_shared
+            ctx_m = (
+                correction = m,
+                cluster_threshold = Float64(cluster_threshold),
+                tfce_E = tfce_E,
+                tfce_H = tfce_H,
+                tfce_dh = tfce_dh,
+                channel_names = channel_names,
+                time_points = time_points,
+                spatial_conn = sc_m,
+                exhaustive = exhaustive,
+            )
+            if m === :maxt
+                for (j, c) in enumerate(tested)
+                    null_max_m[:, c] .= vec(maximum(view(out.maxabs, :, :, j); dims = 1))
+                end
+            else
+                @info m === :tfce ? "Computing TFCE null distribution..." :
+                      "Computing cluster-mass null distribution (threshold = $cluster_threshold)..."
+                _map_null!(null_max_m, out.zperm, tested, ctx_m)
+            end
+            p_corr_m = _compute_p_corrected(z_perm_obs_out, null_max_m, tested, ctx_m, ineligible)
+            results[m_idx] = _assemble_result(m, null_max_m, p_corr_m, sc_m)
+        end
+
+        return is_multi ? NamedTuple{Tuple(corr_methods)}(Tuple(results)) : only(results)
     finally
         LinearAlgebra.BLAS.set_num_threads(blas_threads)
     end

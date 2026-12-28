@@ -334,7 +334,7 @@ function plot_databrowser(; example::Bool = false, launcher::Bool = false, scree
 end
 
 function plot_databrowser(data::Vector{<:EegData}, ica = nothing; screen = nothing, kwargs...)
-    @info "Vector of $(length(data)) datasets provided — opening a browser for each"
+    @info "Vector of $(length(data)) datasets provided; opening a browser for each"
     results = NamedTuple[]
     display_plot = get(kwargs, :display_plot, true)
     for dat in data

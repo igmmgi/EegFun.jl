@@ -74,7 +74,7 @@ function export_bids(;
             layout = read_layout(resolved_layout)
             @info "Loaded layout: $(resolved_layout) ($(nrow(layout.data)) electrodes)"
         else
-            @minimal_warning "Layout file not found: $layout_file — electrode files will be skipped"
+            @minimal_warning "Layout file not found: $layout_file; electrode files will be skipped"
         end
     end
 
@@ -137,7 +137,7 @@ function export_bids(;
             end
             @info "  $sub_id: wrote sidecar files"
         catch e
-            @minimal_warning "  $sub_id: could not read raw data for metadata — $(sprint(showerror, e))"
+            @minimal_warning "  $sub_id: could not read raw data for metadata: $(sprint(showerror, e))"
         end
     end
 

@@ -56,7 +56,7 @@ pages = [
             "Global Field Power" => "tutorials/erp/gfp.md",
             "Grand Average" => "tutorials/erp/grand_average.md",
             "Jackknife Average" => "tutorials/erp/jackknife_average.md",
-            "Lateralised Readiness Potential" => "tutorials/erp/lrp.md",
+            "Lateralized Readiness Potential" => "tutorials/erp/lrp.md",
             "Realignment" => "tutorials/erp/realign.md",
             "Condition Operations" => "tutorials/erp/condition_operations.md",
         ],

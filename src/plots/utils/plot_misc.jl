@@ -101,7 +101,7 @@ const PLOT_TOPOGRAPHY_KWARGS = Dict{Symbol,Tuple{Any,String}}(
     :show_title => (true, "Whether to show the plot title"),
     :plot_title_fontsize => (16, "Font size for the title"),
     :time_unit =>
-        (:s, "Time unit for display labels (:s or :ms). Only affects title strings — all intervals and selections remain in seconds."),
+        (:s, "Time unit for display labels (:s or :ms). Only affects title strings; all intervals and selections remain in seconds."),
     :head_color => (nothing, "Color of the head shape outline."),
     :head_linewidth => (2, "Line width of the head shape outline."),
     :head_radius => (1.0, "Radius of the head shape in mm."),
@@ -208,7 +208,7 @@ const PLOT_ERP_KWARGS = merge(
         :yticks => (nothing, "Y-axis tick positions (e.g., -4:2:4 or [-2, 0, 2]). If nothing, automatically determined"),
         :time_unit => (
             :s,
-            "Time unit for x-axis display (:s or :ms). Only affects axis labels and tick formatting — all intervals remain in seconds.",
+            "Time unit for x-axis display (:s or :ms). Only affects axis labels and tick formatting; all intervals remain in seconds.",
         ),
         :linestyle => (nothing, "Line style for ERPs (single style or a vector of styles, one per dataset)"),
         :error_bars => (:none, "Error bars type to plot: :none, :sem, :within_sem, :ci95"),
@@ -526,6 +526,21 @@ end
 function _symmetric_colorrange(min_val::Real, max_val::Real; fallback::Float64 = 1.0)::Tuple{Float64,Float64}
     max_abs = Float64(max(abs(min_val), abs(max_val)))
     (!isfinite(max_abs) || max_abs == 0.0) && return (-fallback, fallback)
+    return (-max_abs, max_abs)
+end
+
+function _symmetric_colorrange(A::AbstractArray)
+    max_abs = 0.0
+    has_valid = false
+    @inbounds for x in A
+        v = Float64(x)
+        if !isnan(v)
+            has_valid = true
+            av = abs(v)
+            av > max_abs && (max_abs = av)
+        end
+    end
+    (!has_valid || max_abs ≈ 0.0) && return (-1.0, 1.0)
     return (-max_abs, max_abs)
 end
 

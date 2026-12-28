@@ -959,4 +959,45 @@ end
         @test EegFun.plot_erp_stats(perm_one; plot_significance = true, display_plot = false).fig isa Makie.Figure
     end
 
+    @testset "neighbor_criterion override in _build_connectivity_matrix and permutation_test" begin
+        erps_nb = _build_erp_test_data(n_participants = 6, n_channels = 4, offset_cond1 = 2.0, offset_cond2 = 0.0, noise = 0.05)
+        for erp in erps_nb
+            erp.layout.data.inc = [20.0, 20.0, 70.0, 70.0]
+            erp.layout.data.azi = [0.0, 90.0, 0.0, 90.0]
+            EegFun.polar_to_cartesian_xy!(erp.layout)
+            EegFun.get_neighbors_xy!(erp.layout, 0.35)
+        end
+        prep_nb = EegFun.prepare_stats(erps_nb; design = :paired)
+        orig_crit = prep_nb.data[1].layout.criterion
+        orig_nb = deepcopy(prep_nb.data[1].layout.neighbors)
+
+        elecs = EegFun.channel_labels(prep_nb.data[1])
+        conn_tight = EegFun._build_connectivity_matrix(elecs, prep_nb.data[1].layout, :spatiotemporal; neighbor_criterion = 0.1)
+        conn_wide = EegFun._build_connectivity_matrix(elecs, prep_nb.data[1].layout, :spatiotemporal; neighbor_criterion = 2.0)
+        @test nnz(conn_tight) < nnz(conn_wide)
+        @test prep_nb.data[1].layout.criterion == orig_crit
+        @test keys(prep_nb.data[1].layout.neighbors) == keys(orig_nb)
+        for k in keys(orig_nb)
+            @test prep_nb.data[1].layout.neighbors[k].channels == orig_nb[k].channels
+        end
+
+        res_nb = EegFun.permutation_test(
+            prep_nb;
+            n_permutations = 20,
+            cluster_type = :spatiotemporal,
+            neighbor_criterion = 1.5,
+            min_num_neighbors = 1,
+            show_progress = false,
+            rng = Random.Xoshiro(7),
+        )
+        @test res_nb isa EegFun.PermutationResult
+        @test prep_nb.data[1].layout.criterion == orig_crit
+        @test_throws EegFun.EegFunError EegFun.permutation_test(
+            prep_nb;
+            n_permutations = 10,
+            neighbor_criterion = -0.2,
+            show_progress = false,
+        )
+    end
+
 end # @testset "ERP Statistics"

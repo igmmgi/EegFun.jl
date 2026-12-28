@@ -10,7 +10,7 @@ Re-referencing shifts the voltage reference across all electrodes by subtracting
 
 ## Practical Notes
 
-`rereference!` operates on `ContinuousData`, `EpochData`, and `ErpData`, and can be re-applied cleanly at any stage because EegFun tracks the active reference.
+`rereference!` operates on `ContinuousData`, `EpochData`, and `ErpData`, and can be re-applied at any stage because EegFun tracks the active reference.
 
 Interpolate or exclude bad channels **before** applying an average reference, because noisy electrodes contaminate the mean across the entire montage. Keep the reference scheme identical across all conditions and participants and report it in publications.
 

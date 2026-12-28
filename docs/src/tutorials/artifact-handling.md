@@ -36,7 +36,7 @@ EegFun.n_values(dat, :is_step_value_50)
 > [!TIP]
 > Both functions also have non-mutating versions (`is_extreme_value`, `is_step_value`) that return a boolean mask without modifying the data.
 
-Once flagged, these artifact columns can be visualised in `EegFun.plot_databrowser`: select the relevant column from the **Extra Channels** dropdown menu to highlight flagged samples on the EEG traces.
+Once flagged, these artifact columns can be visualized in `EegFun.plot_databrowser`: select the relevant column from the **Extra Channels** dropdown menu to highlight flagged samples on the EEG traces.
 
 ## Continuous Data: Bad Channel Detection
 
@@ -65,7 +65,7 @@ cjp = EegFun.channel_joint_probability(dat)
 ```
 
 > [!TIP]
-> Blink artefacts can inflate variance and joint probability for frontal channels (e.g. Fp1, Fp2), causing them to be falsely identified as bad. If you have already detected EOG onsets with `detect_eog_onsets!`, you can mark an interval around each onset and exclude those samples when computing channel metrics:
+> Blink artifacts can inflate variance and joint probability for frontal channels (e.g. Fp1, Fp2), causing them to be falsely identified as bad. If you have already detected EOG onsets with `detect_eog_onsets!`, you can mark an interval around each onset and exclude those samples when computing channel metrics:
 >
 > ```julia
 > # Mark a −100 to +300 ms interval around each vEOG onset
@@ -79,7 +79,7 @@ cjp = EegFun.channel_joint_probability(dat)
 
 ### Identifying Bad Channels
 
-`identify_bad_channels` combines both measures. Channels exceeding the z-variance criterion **or** flagged by joint probability are labelled as bad:
+`identify_bad_channels` combines both measures. Channels exceeding the z-variance criterion **or** flagged by joint probability are labeled as bad:
 
 ```julia
 bad = EegFun.identify_bad_channels(summary_df, cjp)
@@ -180,7 +180,7 @@ state = EegFun.detect_bad_epochs_interactive(epochs, artifact_info = artifacts)
 
 If only one or two channels are noisy in an otherwise clean trial, you can repair them rather than discarding the whole epoch.
 
-### Analyse Repairability
+### Analyze Repairability
 
 Before repairing with neighbor interpolation, use `channel_repairable!` to check if bad channels have enough clean neighbors:
 

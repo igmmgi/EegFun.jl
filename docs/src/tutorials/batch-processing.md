@@ -93,40 +93,40 @@ max_interval = 1.5
 
 ### Phase 2: Continuous Processing (per file)
 
-- **Filtering**: high-pass to remove drift, optional low-pass
-- **EOG & artifact detection**: computes EOG channels, marks extreme values, and identifies bad channels via channel joint probability and z-score variance
-- **Channel repair**: interpolates bad scalp channels using neighbor weights
-- **Rereferencing**: standardises electrode voltages (e.g. average reference)
-- **ICA**: optionally runs ICA on a separately filtered copy of the data, identifies artifact components (eye blinks, muscle, line noise), and removes them from the original
+- Filtering: high-pass to remove drift, optional low-pass
+- EOG and artifact detection: computes EOG channels, marks extreme values, and flags bad channels via channel joint probability and z-score variance
+- Channel repair: interpolates bad scalp channels using neighbor weights
+- Rereferencing: standardizes electrode voltages (e.g. average reference)
+- ICA: optionally runs ICA on a separately filtered copy of the data, identifies artifact components (eye blinks, muscle, line noise), and removes them from the original
 
 ### Phase 3: Epoching and Cleanup
 
-- **Epoch extraction**: cuts the continuous data around triggers
-- **Baseline correction**: subtracts the pre-stimulus mean
-- **Per-epoch artifact detection**: flags epochs exceeding amplitude thresholds
-- **Per-epoch repair**: interpolates channels that are only bad in specific epochs
-- **Epoch rejection**: removes epochs that cannot be repaired
+- Epoch extraction: cuts the continuous data around triggers
+- Baseline correction: subtracts the pre-stimulus mean
+- Per-epoch artifact detection: flags epochs exceeding amplitude thresholds
+- Per-epoch repair: interpolates channels that are only bad in specific epochs
+- Epoch rejection: removes epochs that cannot be repaired
 
 ### Phase 4: Cohort Consolidation
 
 After all files are processed:
 
-- **Epoch count summary**: how many trials survived per participant and condition
-- **Channel reliability**: which electrodes were frequently repaired
-- **ICA statistics**: average components removed per participant
+- Epoch count summary: how many trials survived per participant and condition
+- Channel reliability: which electrodes were frequently repaired
+- ICA statistics: average components removed per participant
 
 ## Logging and Error Isolation
 
 Each run writes structured log files so preprocessing decisions can be reviewed after the fact.
 
-If a single file fails (corrupt data, missing triggers, etc.), the pipeline logs the error and continues with the remaining files. As part of the output, you receive:
+If a single file fails (corrupt data, missing triggers, etc.), the pipeline logs the error and continues with the remaining files. Output logs include:
 
-- A **study-level log** summarising the entire cohort run, including aggregate statistics.
-- **Per-file logs** detailing every warning, decision, and step taken for an individual participant, including:
-  - The number and percentage of trials removed/remaining per condition.
-  - The number of ICA components identified and removed.
+- A study-level log summarizing the entire cohort run and aggregate statistics.
+- Per-file logs recording warnings, decisions, and per-participant metrics:
+  - Number and percentage of trials removed and remaining per condition.
+  - Number of ICA components identified and removed.
   - Channels that were repaired or interpolated.
-- **Traceability**: output files record the pipeline version and configuration used.
+- Traceability metadata recording the pipeline version and configuration used.
 
 ## Output Files
 
@@ -145,13 +145,13 @@ The pipeline saves intermediate and final outputs as JLD2 files (controlled by `
 
 ## Custom Pipelines
 
-We provide a dedicated function that creates a skeleton template so researchers can piece together their own tailored preprocessing pipelines. If the built-in pipelines don't perfectly match your workflow, this command generates a template with the standard boilerplate (config loading, logging, error handling) already wired up:
+If the built-in pipeline does not match your workflow, generate a starter script with config loading, logging, and error handling already wired up:
 
 ```julia
 EegFun.generate_pipeline_template("my_pipeline.jl", "my_preprocess")
 ```
 
-This creates a Julia file with a complete pipeline skeleton. You can then edit the specific processing steps to suit your experiment, and run it just like the default pipeline:
+Edit the processing steps inside `my_pipeline.jl`, then run it like the default pipeline:
 
 ```julia
 include("my_pipeline.jl")
@@ -189,14 +189,67 @@ Use `subset_bad_data` to move participants below a retention threshold to an `"e
 EegFun.subset_bad_data("preprocessed_files", 70.0)
 ```
 
-## Philosophy
+### Chaining Post-Processing Steps (`batch_transform`)
 
-The pipeline follows a **pragmatic, minimal-intervention** approach to preprocessing. While guided by the principle that excessive cleaning can distort the signal (Delorme, 2023), our approach sits slightly above "EEG is better left alone." We actively remove clear artifacts and by default use ICA to remove standard artifact components. Rather than applying an exhaustive sequence of transformations, the pipeline focuses on:
+After `preprocess()` saves cleaned `.jld2` files (such as `*_epochs.jld2`), you often want to run several follow-up steps across all participants (for example, low-pass filtering, re-referencing, dropping non-scalp channels, downsampling for mass-univariate LMMs, and baseline correction).
 
-- **Filtering conservatively**: a gentle high-pass to remove drift, with optional low-pass
-- **Using ICA primarily for clear EOG artifacts**: eye blinks and saccades are the main targets for component removal, rather than attempting to classify and remove every possible source of noise
-- **Repairing rather than rejecting where possible**: interpolating isolated bad channels preserves trial counts
-- **Rejecting only clearly contaminated epochs**: using statistical thresholds rather than overly aggressive criteria
+Calling individual batch functions one by one (`lowpass_filter(...)`, then `rereference(...)`, then `resample(...)`, …) writes a full intermediate folder to disk after every step. For high-sampling-rate epochs across a cohort, that produces tens of gigabytes of throwaway copies.
+
+`EegFun.batch_transform` avoids intermediate copies by loading **one participant file at a time**, running your chain of normal in-memory EegFun calls, and saving the final result once:
+
+#### Minimal Example
+
+Put the steps you would run on a single participant's `data` inside a `do data ... end` block (Julia's syntax for passing an anonymous function as the first argument) and **return** the result at the end:
+
+```julia
+EegFun.batch_transform(
+    "erps";
+    input_dir = "./preprocessed_files",
+    output_dir = "./erps_30hz",
+) do erps
+    erps = EegFun.lowpass_filter(erps, 30.0)
+    EegFun.baseline!(erps, (-0.2, 0.0))
+    return erps
+end
+```
+
+*(You can also pass a regular named function instead of a `do`-block: `EegFun.batch_transform(my_steps, "erps"; input_dir = ..., output_dir = ...)`.)*
+
+#### Multi-Step Chain with Automatic Caching
+
+```julia
+res = EegFun.batch_transform(
+    "epochs";
+    input_dir = "./preprocessed_files",
+    output_dir = "./epochs_128hz",
+    participant_selection = EegFun.participants_not([33]),
+    overwrite = false,  # default: skip files already in output_dir
+) do eps
+    eps = EegFun.lowpass_filter(eps, 30.0)
+    EegFun.rereference!(eps, [:M1, :M2])
+    eps = EegFun.subset(eps; channel_selection = EegFun.channels_not([:M1, :M2, :hEOG, :vEOG]))
+    EegFun.resample!(eps, 128)
+    EegFun.baseline!(eps, (-0.2, 0.0))
+    return eps
+end
+# First run:  (success = 47, skipped = 0, errors = 0)
+# Re-run:     (success = 0, skipped = 47, errors = 0)
+```
+
+#### Behavior Notes
+
+- **Return value:** Your function receives whatever `read_data` loads from each `.jld2` file (typically `Vector{EpochData}` or `Vector{ErpData}`) and must return an `EegFunData` or vector of `EegFunData`. Returning `nothing` is logged in `res.errors` and writes nothing.
+- **Caching (`overwrite = false`):** By default, existing outputs in `output_dir` are skipped *before* reading the input file, so re-running an analysis script only processes newly added participants. Pass `overwrite = true` to rebuild existing outputs.
+- **Options:** Use `participant_selection` or `condition_selection` to filter inputs, `filename_modifier = f -> replace(f, "_epochs" => "_epochs_128hz")` to rename outputs, or `parallel = true` (with `julia -t auto`) to process participants concurrently. A log file (`batch_transform.log`) is saved inside `output_dir`.
+
+## Preprocessing Approach
+
+The pipeline follows a minimal-intervention approach to preprocessing. Guided by the principle that excessive cleaning can distort the signal (Delorme, 2023), we sit slightly above "EEG is better left alone": clear artifacts are removed and ICA is enabled by default for standard artifact components, focusing on:
+
+- Conservative filtering: a gentle high-pass to remove drift, with optional low-pass
+- Targeted ICA: primarily removing clear eye blinks, saccades, and line/channel noise
+- Repair over rejection: interpolating isolated bad channels preserves trial counts
+- Moderate epoch thresholds: rejecting clearly contaminated epochs without aggressive pruning
 
 Several processing steps draw on the statistical thresholding approach described in FASTER (Nolan, Whelan, & Reilly, 2010), and the practical workflow has been influenced by Dudschig, Mackenzie, Strozyk, Kaup, & Leuthold (2016).
 

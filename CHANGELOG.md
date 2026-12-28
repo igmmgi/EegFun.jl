@@ -7,15 +7,29 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 
 ## [Unreleased]
 
-## [0.9.2] - 2026-12-11
+## [0.10.0] - 2026-12-22
 
 ### Added
 
-- Added `algorithm` (`:infomax`, `:infomax_extended`, `:picard`, `:picard_extended`, `:amica`), optional training-only `sample_rate`, and per-category artifact removal toggles (`remove_eog`, `remove_ecg`, `remove_line_noise`, `remove_channel_noise`, all defaulting to `true`) in `[preprocess.ica]`, plus `false` category skip support in `identify_components`.
-- Added `clip_to_head = true` to topographic plots (`plot_topography`, `plot_topography!`, `plot_topography_stats`, `plot_topography_stats!`), in-place `plot_topography_stats!(fig, ax, result; ...)` for multi-panel statistical topographies, and `to_data_frame(::PermutationResult)` for exporting cluster summaries.
+- Direct per-channel value overloads on `plot_topography` and `plot_topography!` accepting `AbstractVector{<:Real}`, `AbstractDict{<:Union{Symbol,AbstractString},<:Real}`, or wide/long `DataFrame` paired with a `Layout` (supporting `channel_col` and `value_col` for tidy tables).
+- `sort_channels` keyword argument on `plot_stat_heatmap` and `plot_stat_heatmap!` (`:none`, `:posterior_anterior`, `:anterior_posterior`, or an explicit `Vector{Symbol}`) for both `StatsResult` and `LmmStatsResult`.
+- Non-mutating `neighbor_criterion` keyword argument on `permutation_test` (ERP and TF) and `fit_mass_lmm` (including the 3D array method with `layout`) to override `layout.neighbors` radius without mutating `layout`.
+- Single-pass `batch_transform(fn, file_pattern; input_dir, output_dir, participant_selection, overwrite = false, ...)` for chaining in-memory transforms per `.jld2` file with skip-before-read caching when `overwrite = false`.
+- Trial-level `metadata::Union{Nothing,DataFrame}` (and optional `metadata_on`) in `fit_mass_lmm` for `EpochData` and `AbstractVector{<:EpochData}`, supporting keyed joins (`[:participant, :condition, :epoch]`, `[:participant, :trial]`, etc.) and positional row alignment.
+- Multi-correction support in `fit_mass_lmm`: passing a `Tuple` or `Vector` of unique symbols (e.g., `correction_method = (:cluster, :tfce)`) reuses the fitted LMMs and sign-flip null array in one pass and returns a `NamedTuple` keyed by correction method.
+- Focal-energy + channel-variance channel-noise IC detector (`identify_channel_noise_components`, `plot_channel_noise_components`).
+- `criterion_latency` ERP measurement type and optional `epoch_conditions` parameter in `preprocess`.
+- `algorithm` (`:infomax`, `:infomax_extended`, `:picard`, `:picard_extended`, `:amica`), optional training-only `sample_rate`, and per-category artifact removal toggles (`remove_eog`, `remove_ecg`, `remove_line_noise`, `remove_channel_noise`, all defaulting to `true`) in `[preprocess.ica]`, plus `false` category skip support in `identify_components`.
+- `clip_to_head = true` option on topographic plots (`plot_topography`, `plot_topography!`, `plot_topography_stats`, `plot_topography_stats!`), in-place `plot_topography_stats!(fig, ax, result; ...)` for multi-panel statistical topographies, and `to_data_frame(::PermutationResult)` for exporting cluster summaries.
+
+### Changed
+
+- Widened `AnovaFun` compatibility bound to `"0.5, 0.6"`.
+- Mutating plot functions (`plot_erp!`, `plot_erp_errorbar!`, `plot_stat_heatmap!`, `plot_topography!`, `plot_topography_stats!`) now preserve caller-configured `Axis` styling (`title`, `titlesize`, `xlabel`, `ylabel`, font sizes, grids, ticks, and limits) unless explicitly overridden via keyword arguments.
 
 ### Fixed
 
+- Fixed `plot_stat_heatmap(::LmmStatsResult)` clearing its default axis title and `plot_erp_filter_gui` having per-subplot empty labels overwritten by `plot_erp!`.
 - Fixed false-positive brain-component removal in `identify_line_noise_components` (requiring `min_line_power_fraction = 0.25`, reported as `:line_power_fraction`), `identify_spatial_kurtosis_components` (requiring an absolute excess-kurtosis floor `min_kurtosis = 10.0`), and two-step `identify_eog_components` (requiring spatially matched secondary EOG components to also show direct or lagged temporal correlation `>= min_secondary_temporal` (default `0.25`) with `z > z_threshold`, preserving frontal cortical dipoles).
 - Fixed `plot_erp!` to render `highlight_regions` (matching `plot_erp`).
 
@@ -53,7 +67,7 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 - Fixed `NaN` z-score poisoning in ICA artifact identification and `detect_bad_epochs_automatic` when a single ICA component or epoch segment has zero variance.
 - Fixed BIDS `export_bids` / `read_bids` spherical electrode coordinate round-trip, BrainVision multi-file (`.vhdr`/`.eeg`/`.vmrk`) and `.xdf.gz` export, optional BIDS filename entities, and categorical `trial_type` trigger code assignment.
 - Fixed `read_fieldtrip` `cfg.event` struct-of-arrays parsing and trailing `"Status"` channel stripping on epoched data.
-- Fixed `EegFunMetalExt` to declare `supports_fft = false` so `tf_morlet`, `tf_stft`, and `tf_multitaper` fall back cleanly to CPU instead of calling unsupported `MtlArray` FFT plans.
+- Fixed `EegFunMetalExt` to declare `supports_fft = false` so `tf_morlet`, `tf_stft`, and `tf_multitaper` fall back to CPU instead of calling unsupported `MtlArray` FFT plans.
 - Added multi-condition structure, frequency-vector, and non-empty trial validation in `decode_libsvm`, `libsvm_classifier`, `rsa`, and `n_epochs(::TimeFreqEpochData)`.
 - Restricted time-domain `baseline(!)` and `freq_spectrum` to `Union{ContinuousData,ErpData,EpochData}`, added `Nothing` and `Function` interval support to TF `baseline(!)`, defaulted ITC baseline normalization to `:absolute`, and fixed zero-power sample handling in `tf_itc`.
 - Fixed `StatsAPI.stderror(::StatsResult)` to return the analysis-window standard error (`res.se`), unwrapped `phase_delay` in `get_filter_characteristics`, and added zero-denominator guards in AMICA.
@@ -128,25 +142,25 @@ and this project adheres to (well, attempts to :-)) [Semantic Versioning](https:
 ### Added
 
 - Added `skip_existing` flag to the `preprocess` pipeline, allowing users to safely recover and resume interrupted batch jobs without reprocessing files.
-- Added `dry_run` mode to the `preprocess` pipeline to validate configurations and file paths before executing time-consuming processing.
-- Added elapsed time and dynamic ETA tracking to the batch processing loop to improve the quality of life for large dataset analyses.
-- Added an `ARCHITECTURE.md` guide outlining the directory structure and pipeline data flow to aid new contributor onboarding.
+- Added `dry_run` mode to the `preprocess` pipeline to validate configurations and file paths before running processing.
+- Added elapsed time and dynamic ETA tracking to the batch processing loop.
+- Added `ARCHITECTURE.md` documenting the directory structure and pipeline data flow.
 - Ported the Chronux/EEGLAB adaptive multi-taper line noise removal algorithm (`cleanline!`).
 - Integrated `cleanline!` into the automated processing pipeline (`pipeline.jl`).
-- Added multi-threading support and DC spectral leakage protection (window mean-centering) for optimal `cleanline!` performance on un-filtered raw data.
+- Added multi-threading support and DC spectral leakage protection (window mean-centering) to `cleanline!` for unfiltered raw data.
 - Added `[preprocess.resample]` block to the automated `pipeline.toml` configuration to allow downsampling data early in the pipeline, reducing memory usage and speeding up ICA.
 - Added `[preprocess.eeg.artifact_interval_start]` and `[preprocess.eeg.artifact_interval_end]` to the `pipeline.toml` to allow users to define a smaller time-window for artifact rejection within an oversized epoch.
 - Ported the Residue Iteration Decomposition (RIDE) algorithm for latency-variable ERP component separation (`compute_ride`).
 - Implemented Woody filtering (`_woody_filter`) and component iterative updating for RIDE using a zero-allocation windowing approach.
 - Implemented Current Source Density (CSD) / Surface Laplacian (`compute_csd!`) using Perrin et al. (1989) spherical splines, verified for parity against MNE-Python.
-- zero-allocation virtual padding in time-frequency pipelines (`tf_morlet`, `tf_stft`, `tf_multitaper`) to reduce memory usage and improve speed.
+- Added zero-allocation virtual padding in time-frequency pipelines (`tf_morlet`, `tf_stft`, `tf_multitaper`) to reduce memory usage and improve speed.
 - Added interactive "Topoplot 3D" plotting option to the Data Browser's selected region popup menu.
 - Added keyboard interactivity (Up/Down arrow keys) to dynamically scale colormap limits in 3D topographic plots (`LScene`/`Mesh` support).
 
 ### Changed
 
-- Consolidated the EOG detection API by replacing the redundant `detect_eog_signals!` wrapper with `detect_eog_onsets!` utilizing Julia's multiple dispatch for a cleaner interface.
-- Renamed ICA component modification functions for clarity and mathematical intuition: `remove_ica_components` is now `subtract_ica_components`, and `restore_ica_components` is now `add_ica_components`.
+- Consolidated EOG detection by replacing `detect_eog_signals!` with `detect_eog_onsets!` via multiple dispatch.
+- Renamed ICA component functions: `remove_ica_components` is now `subtract_ica_components`, and `restore_ica_components` is now `add_ica_components`.
 - Refactored `interval_selection` predicate logic to use type-stable `AbstractSelection` types (`AllSelection`, `TimeSelection`) instead of returning implicit `nothing` or `Tuple` values via `times()`.
 - Decoupled `baseline_interval` parameters from the `times()` default across all plotting functions (`plot_erp`, `plot_topography`, `plot_tf`, etc.), standardizing `nothing` as the explicit default for "no baseline correction."
 - `resample` API has transitioned to using an explicit `target_rate` argument (e.g., target sample rate in Hz) instead of a downsampling `factor`.

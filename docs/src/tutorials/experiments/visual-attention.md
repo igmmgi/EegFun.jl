@@ -181,7 +181,7 @@ EegFun.detect_eog_onsets!(dat, 50, :hEOG, :is_hEOG)
 
 The new `:vEOG` and `:hEOG` channels appear under the **Extra Channels** tab in the databrowser, so you can scroll through the recording and verify that blinks and saccades are captured correctly.
 
-### 1.6 Visualise Epoch Regions
+### 1.6 Visualize Epoch Regions
 
 Before extracting epochs, it is useful to see where they would land on the continuous recording. `mark_epoch_intervals!` creates a Boolean channel that marks every sample falling within a time window around each trigger:
 
@@ -209,7 +209,7 @@ cs_epoch = EegFun.channel_summary(dat,
     sample_selection = EegFun.samples(:epoch_interval)
 )
 
-# Visualise with a bar chart
+# Visualize with a bar chart
 EegFun.plot_channel_summary(cs, :range)
 EegFun.plot_channel_summary(cs, [:range, :min, :max, :var])
 EegFun.plot_channel_summary(cs_epoch, :range)
@@ -425,7 +425,7 @@ EegFun.plot_topography(erps, interval_selection = EegFun.times(0.10))
 
 ## Part 2: Batch Processing and Group Analysis
 
-### File Organisation
+### File Organization
 
 ```text
 AttentionExp/
@@ -439,7 +439,7 @@ AttentionExp/
 The walk-through in Part 1 gave you the general idea of a single-participant analysis pipeline (loading data, filtering, ICA, epoch extraction, artifact rejection, and ERP averaging). In practice, we want to run these steps automatically across all participants so that every file receives the same analysis in a consistent, reproducible way. Visual inspection of the raw data and of the individual-level outputs remains important, but the automated pipeline ensures a uniform setup that is easy to document and log.
 
 > [!NOTE]
-> The pipeline below uses `preprocess`, which provides sensible defaults for a standard ERP analysis. If you need a different set of steps or parameters, you can generate a customisable pipeline scaffold with `EegFun.generate_pipeline_template("my_pipeline.jl", "my_preprocess")` and a matching configuration file with `EegFun.generate_config_template(filename = "my_config.toml")`. The template handles the boilerplate (logging, configuration loading, file iteration, and error handling) so you can focus on combining the lower-level functions from Part 1 (filtering, ICA, epoching, artifact rejection, etc.) into your own processing sequence.
+> The pipeline below uses `preprocess`, which provides sensible defaults for a standard ERP analysis. If you need a different set of steps or parameters, you can generate a customizable pipeline scaffold with `EegFun.generate_pipeline_template("my_pipeline.jl", "my_preprocess")` and a matching configuration file with `EegFun.generate_config_template(filename = "my_config.toml")`. The template handles the boilerplate (logging, configuration loading, file iteration, and error handling) so you can focus on combining the lower-level functions from Part 1 (filtering, ICA, epoching, artifact rejection, etc.) into your own processing sequence.
 
 ### 2.1 Batch Preprocessing
 
@@ -661,9 +661,9 @@ EegFun.condition_difference("erps", [(1, 2)])
 fig = EegFun.plot_erp("grand_average_erps.jld2", channel_selection = EegFun.channels([:PO7, :PO8]), baseline_interval = (-0.2, 0), average_channels = true) 
 ```
 
-### 2.6 Plot Customisation
+### 2.6 Plot Customization
 
-Several options are available for plot customisation. As an example, we can change line colour, style, legend labels, and highlight components with the following:
+Several options are available for plot customization. As an example, we can change line color, style, legend labels, and highlight components with the following:
 
 ```julia
 fig = EegFun.plot_erp("grand_average_erps.jld2",
@@ -687,13 +687,13 @@ fig = EegFun.plot_erp("grand_average_erps.jld2",
 # and save the figure
 save("erp_plot1_custom.png", fig.fig)
 
-# or apply further customisation via Makie
+# or apply further customization via Makie
 fig.axes[1].titlecolor = :red
 fig.axes[1].yticklabelsize = 30
 # and so on ...
 ```
 
-![Customised ERP plot with highlighted components](../../public/demos/experiments/visual-attention/erp_plot1_custom.png)
+![Customized ERP plot with highlighted components](../../public/demos/experiments/visual-attention/erp_plot1_custom.png)
 
 ---
 
@@ -753,7 +753,7 @@ t_result = paired_ttest(df, :dv_channels, by = :condition)
 anova_result = anova(df, :dv_channels, :participant, within = [:condition])
 
 plot_anova(anova_result, x_grouping = :condition)
-# or with more customisation
+# or with more customization
 plot_anova(anova_result, x_grouping = :condition, individual_data = :connected_points, theme = Theme(palette = (color = [:black],)), 
 axis_xlabel = "Validity", axis_ylabel = "Mean P1 Amplitude [μV]", axis_xticklabels = ["Valid", "Invalid"])
 ```
@@ -868,7 +868,7 @@ EegFun.channel_difference!(dat,
 EegFun.detect_eog_onsets!(dat, 50, :vEOG, :is_vEOG)
 EegFun.detect_eog_onsets!(dat, 50, :hEOG, :is_hEOG)
 
-# 1.6 Visualise Epoch Regions
+# 1.6 Visualize Epoch Regions
 EegFun.mark_epoch_intervals!(dat, [5], [-0.5, 1.0])
 EegFun.plot_databrowser(dat)
 

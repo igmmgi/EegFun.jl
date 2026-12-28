@@ -114,6 +114,12 @@ EegFun.plot_topography!(fig, ax2, erps[1],
 )
 ```
 
+Caller-configured `Axis` styling (such as font sizes, custom labels, titles, grids, and limits) is preserved by `plot_erp!`, `plot_erp_errorbar!`, `plot_stat_heatmap!`, and `plot_topography!` unless explicitly overridden via keyword arguments. You can also pass arbitrary per-channel values (`Vector`, `Dict`, or wide/long `DataFrame`) directly with a `Layout` to `plot_topography` or `plot_topography!`:
+
+```julia
+EegFun.plot_topography(channel_scores, layout; colorrange = (-1.0, 1.0), clip_to_head = true)
+```
+
 
 ## Code Examples
 

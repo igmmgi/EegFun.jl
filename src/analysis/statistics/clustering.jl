@@ -6,11 +6,20 @@
 
 _symmetrize_connectivity(conn::SparseMatrixCSC{Bool}) = issymmetric(conn) ? conn : (conn .| copy(transpose(conn)))
 
-function _build_connectivity_matrix(electrodes::Vector{Symbol}, layout::Layout, cluster_type::Symbol)
+function _build_connectivity_matrix(
+    electrodes::Vector{Symbol},
+    layout::Layout,
+    cluster_type::Symbol;
+    neighbor_criterion::Union{Nothing,Real} = nothing,
+)
     n_electrodes = length(electrodes)
 
     if cluster_type in (:spatial, :spatiotemporal, :full)
-        if isnothing(layout.neighbors)
+        if !isnothing(neighbor_criterion)
+            neighbor_criterion > 0 || @minimal_error("neighbor_criterion must be positive, got $neighbor_criterion")
+            layout = copy(layout)
+            get_neighbors_xy!(layout, Float64(neighbor_criterion))
+        elseif isnothing(layout.neighbors)
             @minimal_warning "Layout.neighbors is not set. Computing with default distance criterion (0.35)."
             layout = copy(layout)
             get_neighbors_xy!(layout, 0.35)

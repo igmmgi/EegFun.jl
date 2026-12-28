@@ -2,7 +2,7 @@
 
 EegFun.jl uses [TOML](https://toml.io) (Tom's Obvious Minimal Language) for
 its pipeline configuration files and epoch condition files. TOML is designed
-to be easy to read and write — if you can read an INI file, you already know
+to be easy to read and write: if you can read an INI file, you already know
 most of what you need.
 
 ## Key–Value Pairs
@@ -71,8 +71,8 @@ vEOG_channels = [["Fp1", "Fp2"], ["IO1", "IO2"], ["vEOG"]]
 
 ## Arrays of Tables
 
-Double square brackets `[[...]]` define an **array of tables** — a list of
-identically structured sections. This is how epoch conditions are specified:
+Double square brackets `[[...]]` define an **array of tables** (a list of
+identically structured sections). This is how epoch conditions are specified:
 
 ```toml
 [epochs]
@@ -115,5 +115,5 @@ inside the `epochs` table.
 
 ## Further Reading
 
-- [TOML homepage](https://toml.io/en/) — introduction and full language reference
-- [Pipeline configuration](../tutorials/workflows/pipeline_templates.md) — using TOML with EegFun.jl's preprocessing pipeline
+- [TOML homepage](https://toml.io/en/): introduction and full language reference
+- [Pipeline configuration](../tutorials/workflows/pipeline_templates.md): using TOML with EegFun.jl's preprocessing pipeline

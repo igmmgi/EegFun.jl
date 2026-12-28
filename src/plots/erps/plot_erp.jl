@@ -115,7 +115,9 @@ end
     plot_erp!(fig::Figure, ax::Axis, dat::ErpData; kwargs...)
     plot_erp!(fig::Figure, ax::Axis, datasets::AbstractVector{<:ErpData}; kwargs...)
 
-Plot ERP data on an existing axis, mutating the figure and axis. Returns `ax`.
+Plot ERP data on an existing axis, mutating the figure and axis. Caller-configured `Axis`
+styling (labels, title, font sizes, ticks, grids, limits) is preserved unless explicitly
+overridden via keyword arguments. Returns `ax`.
 """
 plot_erp!(fig::Figure, ax::Axis, dat::ErpData; kwargs...) = plot_erp!(fig, ax, [dat]; kwargs...)
 
@@ -205,7 +207,7 @@ end
     plot_erp_errorbar!(fig::Figure, ax::Axis, dat::ErpData; kwargs...)
     plot_erp_errorbar!(fig::Figure, ax::Axis, datasets::AbstractVector{<:ErpData}; kwargs...)
 
-Plot grand-averaged ERP data with error ribbons on an existing axis, mutating the figure and axis. Returns `ax`.
+In-place [`plot_erp_errorbar`](@ref) onto `ax`, preserving caller `Axis` styling unless overridden.
 """
 plot_erp_errorbar!(fig::Figure, ax::Axis, dat::ErpData; kwargs...) = plot_erp_errorbar!(fig, ax, [dat]; kwargs...)
 
@@ -394,7 +396,15 @@ function _plot_erp_on_existing_axis!(ax::Axis, datasets::AbstractVector{<:ErpDat
     all_plot_channels = _order_plot_channels(selected_channels, all_channels, channel_plot_order)
 
     !isnothing(plot_kwargs[:highlight_regions]) && _draw_highlight_regions!(ax, plot_kwargs[:highlight_regions])
-    _plot_erp!(ax, dat_subset, all_plot_channels, plot_kwargs; user_provided_color = user_provided_color, variances_dict = variances_dict)
+    _plot_erp!(
+        ax,
+        dat_subset,
+        all_plot_channels,
+        plot_kwargs;
+        user_provided_color = user_provided_color,
+        variances_dict = variances_dict,
+        raw_kwargs = filtered_kwargs,
+    )
     return ax
 end
 
@@ -407,6 +417,7 @@ function _plot_erp!(
     line_refs = nothing,
     user_provided_color::Bool = false,
     variances_dict::Dict{Int,Tuple{DataFrames.DataFrame,Int}} = Dict{Int,Tuple{DataFrames.DataFrame,Int}}(),
+    raw_kwargs = nothing,
 )
     def_theme = Makie.current_default_theme()
     color_cycle = haskey(def_theme, :palette) ? def_theme[:palette][:color][] : Makie.wong_colors()
@@ -471,31 +482,35 @@ function _plot_erp!(
         end
     end
 
-    _set_axis_properties!(
-        ax;
-        xlim = plot_kwargs[:xlim],
-        ylim = plot_kwargs[:ylim],
-        xlabel = plot_kwargs[:xlabel],
-        ylabel = plot_kwargs[:ylabel],
-        yreversed = plot_kwargs[:yreversed],
-        scale_x_value = plot_kwargs[:scale_x_value],
-        scale_y_value = plot_kwargs[:scale_y_value],
-    )
-    _set_axis_grid!(
-        ax;
-        xgrid = plot_kwargs[:xgrid],
-        ygrid = plot_kwargs[:ygrid],
-        xminorgrid = plot_kwargs[:xminorgrid],
-        yminorgrid = plot_kwargs[:yminorgrid],
-    )
+    if isnothing(raw_kwargs)
+        _set_axis_properties!(
+            ax;
+            xlim = plot_kwargs[:xlim],
+            ylim = plot_kwargs[:ylim],
+            xlabel = plot_kwargs[:xlabel],
+            ylabel = plot_kwargs[:ylabel],
+            yreversed = plot_kwargs[:yreversed],
+            scale_x_value = plot_kwargs[:scale_x_value],
+            scale_y_value = plot_kwargs[:scale_y_value],
+        )
+        _set_axis_grid!(
+            ax;
+            xgrid = plot_kwargs[:xgrid],
+            ygrid = plot_kwargs[:ygrid],
+            xminorgrid = plot_kwargs[:xminorgrid],
+            yminorgrid = plot_kwargs[:yminorgrid],
+        )
+    else
+        _apply_explicit_axis_properties!(ax, raw_kwargs, plot_kwargs; apply_time_unit_formatter = true)
+    end
     _set_origin_lines!(ax; add_xy_origin = plot_kwargs[:add_xy_origin])
     _add_origin_scale_indicator!(
         ax;
         axis_type = plot_kwargs[:axis_type],
         scale_x_value = plot_kwargs[:scale_x_value],
         scale_y_value = plot_kwargs[:scale_y_value],
-        xlabel = plot_kwargs[:xlabel],
-        ylabel = plot_kwargs[:ylabel],
+        xlabel = (!isnothing(raw_kwargs) && !haskey(raw_kwargs, :xlabel)) ? ax.xlabel[] : plot_kwargs[:xlabel],
+        ylabel = (!isnothing(raw_kwargs) && !haskey(raw_kwargs, :ylabel)) ? ax.ylabel[] : plot_kwargs[:ylabel],
     )
     return _add_legend!(ax, channels, datasets, plot_kwargs)
 end

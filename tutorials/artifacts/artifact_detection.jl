@@ -133,7 +133,7 @@ EegFun.get_rejected(bad_epochs[1])       # indices of rejected epochs
 
 
 #######################################################################
-# VISUALISE DETECTION RESULTS
+# VISUALIZE DETECTION RESULTS
 #######################################################################
 
 # Plot detection summary for each condition
@@ -162,7 +162,7 @@ bad_epochs = EegFun.detect_bad_epochs_automatic(epochs, z_criterion = 0, abs_cri
 epochs_repaired = EegFun.repair_artifacts(epochs, bad_epochs, method = :neighbor_interpolation)
 # epochs_repaired = EegFun.repair_artifacts(epochs, bad_epochs, method = :spherical_spline)
 
-# Visualise repair results
+# Visualize repair results
 EegFun.plot_artifact_repair(epochs[1], epochs_repaired[1], bad_epochs[1])
 EegFun.plot_artifact_repair(epochs[1], epochs_repaired[1], bad_epochs[1], ylim = (-100, 100))
 

@@ -6,6 +6,8 @@
 
 const _UNIT_CIRCLE_200 = Tuple{Float32,Float32}[(Float32(cos(a)), Float32(sin(a))) for a in range(0, 2π, length = 200)]
 
+const _TopoValues = Union{AbstractVector{<:Real},AbstractDict{<:Union{Symbol,AbstractString},<:Real}}
+
 struct SphericalSplineOperator
     W::Matrix{Float64}
     valid::Vector{Int}
@@ -66,9 +68,13 @@ end
     plot_topography(dat::AbstractVector{<:SingleDataFrameEeg}; kwargs...)
     plot_topography(dat::AbstractVector{<:EpochData}; kwargs...)
     plot_topography(dat::MultiDataFrameEeg, epoch::Int; kwargs...)
+    plot_topography(values::AbstractVector{<:Real}, layout::Layout; channel_selection = channels(), display_plot = true, interactive = true, kwargs...)
+    plot_topography(values::AbstractDict{<:Union{Symbol,AbstractString},<:Real}, layout::Layout; channel_selection = channels(), display_plot = true, interactive = true, kwargs...)
+    plot_topography(df::DataFrame, layout::Layout; channel_selection = channels(), channel_col = nothing, value_col = nothing, display_plot = true, interactive = true, kwargs...)
     plot_topography(filepath::String; input_dir = pwd(), participant_selection = participants(), kwargs...)
 
-Plot 2D scalp topographies for ERP, continuous, or epoched EEG data (or `.jld2` files/patterns).
+Plot 2D scalp topographies for ERP, continuous, or epoched EEG data, arbitrary per-channel values
+(`AbstractVector`, `AbstractDict`, or wide/long `DataFrame` paired with a `Layout`), or `.jld2` files/patterns.
 
 Supports multi-bin time expansion via `n_topo`, interactive playback via `scrubber = true`,
 and Shift+drag spatial channel selection with right-click ERP plotting.
@@ -336,11 +342,41 @@ end
 
 plot_topography(dat::MultiDataFrameEeg, epoch::Int; kwargs...) = plot_topography(epoch_to_continuous(dat, epoch); kwargs...)
 
+function plot_topography(
+    values::_TopoValues,
+    layout::Layout;
+    channel_selection = channels(),
+    display_plot = true,
+    interactive = true,
+    kwargs...,
+)
+    vals, lay = _resolve_topo_values_and_layout(values, layout; channel_selection = channel_selection)
+    return _plot_topography_standalone(vals, lay; display_plot = display_plot, interactive = interactive, kwargs...)
+end
+
+function plot_topography(
+    df::DataFrame,
+    layout::Layout;
+    channel_selection = channels(),
+    channel_col::Union{Nothing,Symbol} = nothing,
+    value_col::Union{Nothing,Symbol} = nothing,
+    display_plot = true,
+    interactive = true,
+    kwargs...,
+)
+    vals, lay =
+        _resolve_topo_values_and_layout(df, layout; channel_selection = channel_selection, channel_col = channel_col, value_col = value_col)
+    return _plot_topography_standalone(vals, lay; display_plot = display_plot, interactive = interactive, kwargs...)
+end
+
 """
     plot_topography!(fig, ax, dat::SingleDataFrameEeg; kwargs...)
     plot_topography!(fig, ax, dat::MultiDataFrameEeg, epoch::Int; kwargs...)
+    plot_topography!(fig, ax, values::AbstractVector{<:Real}, layout::Layout; kwargs...)
+    plot_topography!(fig, ax, values::AbstractDict{<:Union{Symbol,AbstractString},<:Real}, layout::Layout; kwargs...)
+    plot_topography!(fig, ax, df::DataFrame, layout::Layout; channel_col = nothing, value_col = nothing, kwargs...)
 
-In-place topographic plot: subset `dat` and render onto an existing `Figure` and `Axis`.
+In-place topographic plot onto an existing `Figure` and `Axis`.
 """
 function plot_topography!(
     fig,
@@ -365,6 +401,7 @@ function plot_topography!(
         data_interp = data_interp,
         x_bounds = x_bounds,
         y_bounds = y_bounds,
+        raw_kwargs = kwargs,
         plot_kwargs...,
     )
 end
@@ -390,6 +427,61 @@ function plot_topography!(
     )
 end
 
+function plot_topography!(
+    fig,
+    ax,
+    values::_TopoValues,
+    layout::Layout;
+    channel_selection = channels(),
+    data_interp = nothing,
+    x_bounds = nothing,
+    y_bounds = nothing,
+    kwargs...,
+)
+    plot_kwargs = _merge_plot_kwargs(PLOT_TOPOGRAPHY_KWARGS, kwargs)
+    vals, lay = _resolve_topo_values_and_layout(values, layout; channel_selection = channel_selection)
+    return _plot_topography!(
+        fig,
+        ax,
+        vals,
+        lay;
+        data_interp = data_interp,
+        x_bounds = x_bounds,
+        y_bounds = y_bounds,
+        raw_kwargs = kwargs,
+        plot_kwargs...,
+    )
+end
+
+function plot_topography!(
+    fig,
+    ax,
+    df::DataFrame,
+    layout::Layout;
+    channel_selection = channels(),
+    channel_col::Union{Nothing,Symbol} = nothing,
+    value_col::Union{Nothing,Symbol} = nothing,
+    data_interp = nothing,
+    x_bounds = nothing,
+    y_bounds = nothing,
+    kwargs...,
+)
+    plot_kwargs = _merge_plot_kwargs(PLOT_TOPOGRAPHY_KWARGS, kwargs)
+    vals, lay =
+        _resolve_topo_values_and_layout(df, layout; channel_selection = channel_selection, channel_col = channel_col, value_col = value_col)
+    return _plot_topography!(
+        fig,
+        ax,
+        vals,
+        lay;
+        data_interp = data_interp,
+        x_bounds = x_bounds,
+        y_bounds = y_bounds,
+        raw_kwargs = kwargs,
+        plot_kwargs...,
+    )
+end
+
 function plot_topography(filepath::String; input_dir::String = pwd(), participant_selection = participants(), kwargs...)
     return _dispatch_plot_filepath(
         data -> plot_topography(data; kwargs...),
@@ -402,21 +494,6 @@ end
 ######################################
 ######### Internal Functions #########
 ######################################
-
-function _symmetric_colorrange(A::AbstractArray)
-    max_abs = 0.0
-    has_valid = false
-    @inbounds for x in A
-        v = Float64(x)
-        if !isnan(v)
-            has_valid = true
-            av = abs(v)
-            av > max_abs && (max_abs = av)
-        end
-    end
-    (!has_valid || max_abs ≈ 0.0) && return (-1.0, 1.0)
-    return (-max_abs, max_abs)
-end
 
 function _render_topo_surface!(
     fig::Figure,
@@ -470,14 +547,119 @@ function _render_topo_surface!(
     return co, x_bounds, y_bounds
 end
 
+function _resolve_topo_values_and_layout(values::AbstractVector{<:Real}, layout::Layout; channel_selection = channels())
+    labels = layout.data.label
+    length(values) == length(labels) ||
+        @minimal_error("Length of values ($(length(values))) must match number of channels in layout ($(length(labels))).")
+    selected = get_selected_channels(layout, channel_selection)
+    isempty(selected) && @minimal_error("No channels matched channel_selection.")
+    if selected == labels
+        return Float64.(values), layout
+    end
+    label_to_idx = Dict{Symbol,Int}(ch => i for (i, ch) in enumerate(labels))
+    keep_idx = Int[label_to_idx[ch] for ch in selected if haskey(label_to_idx, ch)]
+    lay_sub = subset_layout(layout; channel_selection = channels(selected))
+    return Float64[Float64(values[i]) for i in keep_idx], lay_sub
+end
+
+function _resolve_topo_values_and_layout(
+    values::AbstractDict{<:Union{Symbol,AbstractString},<:Real},
+    layout::Layout;
+    channel_selection = channels(),
+)
+    sym_dict = Dict{Symbol,Float64}(Symbol(k) => Float64(v) for (k, v) in pairs(values))
+    selected = get_selected_channels(layout, channel_selection)
+    matched = Symbol[ch for ch in selected if haskey(sym_dict, ch)]
+    isempty(matched) && @minimal_error("None of the dictionary keys matched channels in the layout.")
+    lay_sub = matched == layout.data.label ? layout : subset_layout(layout; channel_selection = channels(matched))
+    return Float64[sym_dict[ch] for ch in matched], lay_sub
+end
+
+function _resolve_topo_values_and_layout(
+    df::DataFrame,
+    layout::Layout;
+    channel_selection = channels(),
+    channel_col::Union{Nothing,Symbol} = nothing,
+    value_col::Union{Nothing,Symbol} = nothing,
+)
+    nrow(df) == 0 && @minimal_error("Cannot plot topography from an empty DataFrame.")
+    selected = get_selected_channels(layout, channel_selection)
+    isempty(selected) && @minimal_error("No channels matched channel_selection.")
+
+    wide_matched = Symbol[ch for ch in selected if hasproperty(df, ch)]
+    use_long = !isnothing(value_col) || !isnothing(channel_col) || isempty(wide_matched)
+    if !use_long
+        lay_sub = wide_matched == layout.data.label ? layout : subset_layout(layout; channel_selection = channels(wide_matched))
+        return Float64[mean(df[!, ch]) for ch in wide_matched], lay_sub
+    end
+
+    ch_col = if !isnothing(channel_col)
+        hasproperty(df, channel_col) || @minimal_error("Column :$channel_col not found in DataFrame. Available: $(propertynames(df))")
+        channel_col
+    else
+        cand = findfirst(c -> hasproperty(df, c), (:channel, :label, :electrode))
+        isnothing(cand) && @minimal_error(
+            "No DataFrame columns matched layout channels, and no channel label column (:channel, :label, :electrode) was found. Pass `channel_col` and `value_col` for long-format DataFrames.",
+        )
+        (:channel, :label, :electrode)[cand]
+    end
+
+    val_col = if !isnothing(value_col)
+        hasproperty(df, value_col) || @minimal_error("Column :$value_col not found in DataFrame. Available: $(propertynames(df))")
+        value_col
+    else
+        num_cols = Symbol[
+            c for c in propertynames(df) if
+            c != ch_col && nonmissingtype(eltype(df[!, c])) <: Real && nonmissingtype(eltype(df[!, c])) != Bool
+        ]
+        length(num_cols) == 1 || @minimal_error(
+            "Ambiguous value column in long-format DataFrame (numeric columns: $(num_cols)). Specify `value_col = :...`.",
+        )
+        num_cols[1]
+    end
+
+    vals_by_ch = Dict{Symbol,Vector{Float64}}()
+    ch_vals = df[!, ch_col]
+    v_vals = df[!, val_col]
+    for i in eachindex(ch_vals, v_vals)
+        v = v_vals[i]
+        ismissing(v) && continue
+        push!(get!(Vector{Float64}, vals_by_ch, Symbol(ch_vals[i])), Float64(v))
+    end
+    avg_dict = Dict{Symbol,Float64}(k => mean(vs) for (k, vs) in vals_by_ch)
+    return _resolve_topo_values_and_layout(avg_dict, layout; channel_selection = channel_selection)
+end
+
+function _plot_topography_standalone(values::Vector{Float64}, layout::Layout; display_plot = true, interactive = true, kwargs...)
+    plot_kwargs = _merge_plot_kwargs(PLOT_TOPOGRAPHY_KWARGS, kwargs)
+    win_title = isnothing(plot_kwargs[:plot_title]) || isempty(plot_kwargs[:plot_title]) ? "Topography" : String(plot_kwargs[:plot_title])
+    _set_window_title(win_title)
+    fontsize_kw = isnothing(plot_kwargs[:theme_fontsize]) ? (;) : (; fontsize = plot_kwargs[:theme_fontsize])
+    fig = _eegfun_figure(; figure_padding = plot_kwargs[:figure_padding], fontsize_kw...)
+    ax = Axis(fig[1, 1], aspect = DataAspect())
+
+    _plot_topography!(fig, ax, values, layout; plot_kwargs...)
+
+    if interactive
+        deregister_interaction!(ax, :rectanglezoom)
+        deregister_interaction!(ax, :dragpan)
+        _setup_topo_keyboard_handlers!(fig, ax; zoom_step = plot_kwargs[:zoom_step])
+    end
+
+    display_plot && _display_figure(fig)
+    _set_window_title("Makie")
+    return (fig = fig, axes = [ax])
+end
+
 function _plot_topography!(
     fig::Figure,
     ax::Axis,
-    dat::DataFrame,
+    channel_data::AbstractVector{<:Real},
     layout::Layout;
     data_interp = nothing,
     x_bounds = nothing,
     y_bounds = nothing,
+    raw_kwargs = nothing,
     kwargs...,
 )
     if !has_valid_coordinates(layout)
@@ -496,14 +678,19 @@ function _plot_topography!(
     num_levels = pop!(plot_kwargs, :num_levels)
     show_title = pop!(plot_kwargs, :show_title, true)
 
-    if !show_title
+    if !show_title && (isnothing(raw_kwargs) || haskey(raw_kwargs, :show_title))
         ax.title = ""
     elseif !isnothing(plot_kwargs[:plot_title]) && !isempty(plot_kwargs[:plot_title])
         ax.title = plot_kwargs[:plot_title]
+        if isnothing(raw_kwargs) || haskey(raw_kwargs, :plot_title_fontsize)
+            ax.titlesize = plot_kwargs[:plot_title_fontsize]
+        end
+    elseif !isnothing(raw_kwargs) && haskey(raw_kwargs, :plot_title) && plot_kwargs[:plot_title] == ""
+        ax.title = ""
+    elseif !isnothing(raw_kwargs) && haskey(raw_kwargs, :plot_title_fontsize)
         ax.titlesize = plot_kwargs[:plot_title_fontsize]
     end
 
-    channel_data = isnothing(data_interp) ? Float64[mean(dat[!, lbl]) for lbl in layout.data.label] : Float64[]
     colorbar_kwargs = pop!(plot_kwargs, :colorbar_kwargs, (;))
     colorbar_plot = pop!(plot_kwargs, :colorbar_plot)
     colorbar_label = pop!(plot_kwargs, :colorbar_label, "")
@@ -534,6 +721,35 @@ function _plot_topography!(
     end
 
     return (fig = fig, axes = [ax])
+end
+
+function _plot_topography!(
+    fig::Figure,
+    ax::Axis,
+    dat::DataFrame,
+    layout::Layout;
+    data_interp = nothing,
+    x_bounds = nothing,
+    y_bounds = nothing,
+    raw_kwargs = nothing,
+    kwargs...,
+)
+    if !has_valid_coordinates(layout)
+        @minimal_warning "Cannot create topographic plot: layout has no spatial coordinates."
+        return
+    end
+    channel_data = isnothing(data_interp) ? Float64[mean(dat[!, lbl]) for lbl in layout.data.label] : Float64[]
+    return _plot_topography!(
+        fig,
+        ax,
+        channel_data,
+        layout;
+        data_interp = data_interp,
+        x_bounds = x_bounds,
+        y_bounds = y_bounds,
+        raw_kwargs = raw_kwargs,
+        kwargs...,
+    )
 end
 
 function _draw_highlight_channels!(ax::Axis, groups, layout::Layout)

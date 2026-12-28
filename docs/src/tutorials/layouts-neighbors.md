@@ -22,7 +22,7 @@ Layout files store positions in **polar coordinates** (incidence from the vertex
 
 ### 2D Coordinates (for Topographic Plots)
 
-Topographic maps need flat x/y positions. The conversion projects electrodes onto a 2D plane, with the vertex (Cz) at the centre:
+Topographic maps need flat x/y positions. The conversion projects electrodes onto a 2D plane, with the vertex (Cz) at the center:
 
 ```julia
 EegFun.polar_to_cartesian_xy!(layout)
@@ -31,7 +31,7 @@ EegFun.polar_to_cartesian_xy!(layout)
 EegFun.positions_2D(layout)
 ```
 
-By default, radial distance is preserved — electrodes beyond the scalp edge (inc > 90°, e.g. eye channels from EEGLAB imports) will appear outside the head circle, matching EEGLAB's topoplot rendering. To normalise all electrodes to fit within a fixed radius instead:
+By default, radial distance is preserved: electrodes beyond the scalp edge (inc > 90°, e.g. eye channels from EEGLAB imports) appear outside the head circle, matching EEGLAB's topoplot rendering. To normalize all electrodes to fit within a fixed radius instead:
 
 ```julia
 EegFun.polar_to_cartesian_xy!(layout, preserve_radial_distance = false)
@@ -39,7 +39,7 @@ EegFun.polar_to_cartesian_xy!(layout, preserve_radial_distance = false)
 
 ### 3D Coordinates (for Spherical Spline Repair)
 
-Spherical spline interpolation and source localisation require 3D positions on the unit sphere:
+Spherical spline interpolation and source localization require 3D positions on the unit sphere:
 
 ```julia
 EegFun.polar_to_cartesian_xyz!(layout)
@@ -51,7 +51,7 @@ EegFun.positions_3D(layout)
 > [!NOTE]
 > Both coordinate conversions modify the layout in-place and clear any previously calculated neighbor information, since the distance metric changes.
 
-## Visualising the Layout
+## Visualizing the Layout
 
 Use `plot_layout_2d` or `plot_layout_3d` to verify that electrode positions look correct before proceeding with analysis:
 
@@ -65,7 +65,7 @@ EegFun.plot_layout_3d(layout)
 
 ## Computing Neighbors
 
-Many algorithms — neighbor interpolation for channel repair, spatial clustering, correlation-based diagnostics — require knowing which electrodes are near each other. EegFun finds neighbors based on Euclidean distance within a specified criterion.
+Several algorithms (neighbor interpolation for channel repair, spatial clustering, correlation-based diagnostics) require knowing which electrodes are near each other. EegFun finds neighbors based on Euclidean distance within a specified criterion.
 
 ### 2D Neighbors
 
@@ -84,23 +84,23 @@ EegFun.get_neighbors_xyz!(layout, 0.5)
 ```
 
 > [!IMPORTANT]
-> The **distance criterion** is in normalised coordinate units where 1.0 = the scalp equator (ear level). Think of it as a fraction of the head radius: 0.5 means "neighbors within 50% of the head radius." After computing neighbors, check the average count to ensure the value makes sense for your cap density:
+> The **distance criterion** is in normalized coordinate units where `1.0` is the scalp equator (ear level), so `0.5` selects neighbors within 50% of the head radius. After computing neighbors, check the average count to make sure the value fits your cap density:
 >
 > ```julia
 > avg = EegFun.average_number_of_neighbors(layout.neighbors)
 > ```
 >
-> A good target is typically 4–6 neighbors per electrode, although this can vary depending on the cap density. If the average is much lower, increase the criterion; if much higher, decrease it. But visual inspection is always recommended.
+> A good target is typically 4–6 neighbors per electrode, depending on cap density. If the average is too low, increase the criterion; if too high, decrease it. Visual inspection is always recommended.
 
 ### Inspecting Neighbors
 
-For transparency and reproducibility, you can export the full neighbor structure — including distances and interpolation weights — to a TOML file:
+For transparency and reproducibility, you can export the full neighbor structure (including distances and interpolation weights) to a TOML file:
 
 ```julia
 EegFun.print_layout_neighbors(layout, "neighbors.toml")
 ```
 
-### Visualising Neighbors
+### Visualizing Neighbors
 
 Pass `neighbors = true` to the layout plot to interactively inspect connections. Hovering over an electrode highlights its neighbors:
 
@@ -146,6 +146,6 @@ EegFun.plot_layout_2d(layout, neighbors = true)
 
 ## Next Steps
 
-- **Channel repair** — [Artifact Handling](artifact-handling.md) uses the neighbor structure computed here for `repair_channels!` and `repair_artifacts!`
-- **Manual preprocessing** — [Manual Preprocessing](manual-preprocessing.md) shows how layout setup fits into the full preprocessing workflow
-- **Batch pipelines** — [Batch Processing](batch-processing.md) configures the layout and neighbor criterion via TOML
+- [Artifact Handling](artifact-handling.md): uses the neighbor structure computed here for `repair_channels!` and `repair_artifacts!`
+- [Manual Preprocessing](manual-preprocessing.md): shows how layout setup fits into the full preprocessing workflow
+- [Batch Processing](batch-processing.md): configures the layout and neighbor criterion via TOML

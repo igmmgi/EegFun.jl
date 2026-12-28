@@ -132,7 +132,7 @@ condition = EegFun.EpochCondition(
 ```
 
 ::: tip
-`reference_index` refers to the position within the trigger sequence, not the trigger value itself. The sequence matcher internally tracks the *actual sample position* for each element in the matched sequence, so `reference_index = 2` correctly resolves to the sample where trigger 2 occurred — even when zero-valued samples are skipped between triggers.
+`reference_index` refers to the position within the trigger sequence, not the trigger value itself. The sequence matcher internally tracks the *actual sample position* for each element in the matched sequence, so `reference_index = 2` resolves to the sample where trigger 2 occurred even when zero-valued samples are skipped between triggers.
 :::
 
 ## Timing Constraints
@@ -171,19 +171,19 @@ condition = EegFun.EpochCondition(
 ```
 
 > [!NOTE]
-> You cannot specify both `mask_before_trigger` and `mask_after_trigger` on the same condition — use separate conditions if needed.
+> You cannot specify both `mask_before_trigger` and `mask_after_trigger` on the same condition; use separate conditions if needed.
 
 ## Hiding Stray or Practice Triggers
 
-Sometimes your trigger stream contains extra triggers that would break sequence matching — stray button presses, practice blocks, or inter-block markers. Two masking options cover these cases.
+Sometimes a trigger stream contains extra triggers that break sequence matching (stray button presses, practice blocks, or inter-block markers). Two masking options handle these cases.
 
-### `mask_triggers` — hide individual trigger values
+### `mask_triggers`: hide individual trigger values
 
-Adds a pre-processing step that temporarily removes specific trigger values **before** sequence matching runs. The surrounding sequence is unchanged; the masked trigger simply disappears.
+Adds a pre-processing step that temporarily removes specific trigger values **before** sequence matching runs. The surrounding sequence is unchanged, and the masked trigger is ignored.
 
 ```julia
-# The stream is: 101, 50, 111, 127
-# We want [101, 111, 127] — but trigger 50 is a stray button press that gets in the way.
+# Stream: 101, 50, 111, 127
+# We want [101, 111, 127], ignoring the stray button press 50.
 condition = EegFun.EpochCondition(
     name = "target_response",
     trigger_sequences = [[101, 111, 127]],
@@ -192,7 +192,7 @@ condition = EegFun.EpochCondition(
 )
 ```
 
-### `mask_between_triggers` — hide entire blocks
+### `mask_between_triggers`: hide entire blocks
 
 Marks all triggers that fall **between** a pair of boundary markers as invisible before matching. This is ideal for excluding complete practice blocks.
 
@@ -277,6 +277,6 @@ epochs = EegFun.extract_epochs(dat, conditions, (-0.2, 1.0))
 
 ## Next Steps
 
-- **Artifact handling** — [Artifact Handling](artifact-handling.md) for detecting and rejecting bad epochs after extraction
-- **Batch pipelines** — [Batch Processing](batch-processing.md) uses epoch condition TOML files as part of its automated workflow
-- **Selection predicates** — [Selection Patterns](selection-patterns.md) for filtering channels, samples, and time intervals in downstream analysis
+- [Artifact Handling](artifact-handling.md): detecting and rejecting bad epochs after extraction
+- [Batch Processing](batch-processing.md): using epoch condition TOML files in the automated workflow
+- [Selection Patterns](selection-patterns.md): filtering channels, samples, and time intervals in downstream analysis

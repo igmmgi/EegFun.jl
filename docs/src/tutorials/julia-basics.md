@@ -2,10 +2,10 @@
 
 EegFun.jl is designed so that you do not need to be a Julia programmer to use
 it. In practice, most EEG analysis with EegFun involves calling functions and
-interacting with plots — there is very little traditional "programming"
+interacting with plots, so there is very little traditional "programming"
 required, and in that sense the choice of language is almost secondary.
 That said, a basic understanding of Julia always helps, especially when you
-want to write small scripts, customise a pipeline, or understand an error
+want to write small scripts, customize a pipeline, or understand an error
 message. This page covers the essentials.
 
 ## The REPL as a Calculator
@@ -183,8 +183,8 @@ for ch in channels
 end
 ```
 
-Loops in Julia are fast — unlike MATLAB or Python, there is no performance
-penalty for writing explicit loops instead of vectorised code.
+Loops in Julia are fast: unlike MATLAB or Python, there is no performance
+penalty for writing explicit loops instead of vectorized code.
 
 ### Comprehensions
 
@@ -240,7 +240,7 @@ julia> triggers[2]
 
 ## Tuples
 
-Tuples are fixed-size, immutable collections. You have already seen them —
+Tuples are fixed-size, immutable collections. For example,
 `size()` returns a tuple:
 
 ```julia-repl
@@ -369,7 +369,7 @@ julia> std(data)
 ```
 
 The first `using` in a session triggers compilation (see
-[Why Julia? — Trade-offs](why-julia.md#trade-offs)). Subsequent calls in the
+[Why Julia?: Trade-offs](why-julia.md#trade-offs)). Subsequent calls in the
 same session are instant.
 
 ## Multiple Dispatch
@@ -399,7 +399,7 @@ julia> methods(describe)
 # 3 methods for generic function "describe"
 ```
 
-Types in Julia are organised in a hierarchy that you can explore with
+Types in Julia are organized in a hierarchy that you can explore with
 `supertype` and `subtypes`. Both `Int64` and `Float64` are subtypes of
 `Number`, so you can write a single method that accepts any number:
 
@@ -413,7 +413,7 @@ julia> double(3.14)
 6.28
 ```
 
-This is how EegFun.jl works internally — many functions have different methods
+This is how EegFun.jl works internally: many functions define separate methods
 for different data types (continuous, epoched, averaged), so you use the same
 function name regardless of what you pass in. See
 [**Data Structures**](../explanations/data-structures.md) for EegFun.jl's own

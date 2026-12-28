@@ -17,7 +17,7 @@ EegFun.polar_to_cartesian_xy!(layout, preserve_radial_distance = true);
 # basic plot
 EegFun.plot_layout_2d(layout)
 
-# some customisations
+# some customizations
 EegFun.plot_layout_2d(layout; head_color = :grey, head_linewidth = 5, head_radius = 1.5)
 EegFun.plot_layout_2d(layout; point_plot = false, label_plot = false)
 EegFun.plot_layout_2d(layout; point_marker = :x, point_markersize = 20)

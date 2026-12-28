@@ -4,7 +4,7 @@ Global Field Power (GFP) and Global Dissimilarity quantify reference-independent
 
 ## Definitions
 
-GFP is the spatial standard deviation across all electrodes at each time point; high GFP reflects strong, synchronised scalp potential gradients regardless of the chosen reference. Global Dissimilarity measures the rate of topographic change over time, with local peaks marking transitions between ERP components or scalp microstates.
+GFP is the spatial standard deviation across all electrodes at each time point; high GFP reflects strong, synchronized scalp potential gradients regardless of the chosen reference. Global Dissimilarity measures the rate of topographic change over time, with local peaks marking transitions between ERP components or scalp microstates.
 
 ## Functions and Options
 

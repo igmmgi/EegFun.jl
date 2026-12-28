@@ -5,8 +5,8 @@
 ######################################
 
 """
-    fit_mass_lmm(epochs::EpochData, f::FormulaTerm; kwargs...)
-    fit_mass_lmm(epochs::AbstractVector{<:EpochData}, f::FormulaTerm; condition_selection = conditions(), kwargs...)
+    fit_mass_lmm(epochs::EpochData, f::FormulaTerm; metadata = nothing, metadata_on = nothing, kwargs...)
+    fit_mass_lmm(epochs::AbstractVector{<:EpochData}, f::FormulaTerm; condition_selection = conditions(), metadata = nothing, metadata_on = nothing, kwargs...)
     fit_mass_lmm(eeg_data::AbstractArray{<:Real,3}, meta_df::DataFrame, f::FormulaTerm; kwargs...)
 
 Fit a linear mixed model at every channel × time point and (optionally) control the family-wise
@@ -14,12 +14,19 @@ error rate with a whole-block sign-flip permutation test.
 
 When given an `AbstractVector{<:EpochData}` (e.g. from `extract_epochs` or `read_all_data("epochs")`),
 trials are stacked across datasets after applying `condition_selection`, automatically populating
-`:participant`, `:condition`, `:condition_num`, `:condition_name`, and `:file` metadata columns when
-not already present in the trial `DataFrame`s.
+`:participant`, `:condition`, `:condition_num`, `:condition_name`, `:file`, and `:epoch` metadata
+columns when not already present in the trial `DataFrame`s.
 
 **Requires `MixedModels.jl` and `StatsModels.jl` to be loaded.**
 
 # Keyword Arguments
+- `metadata::Union{Nothing,DataFrame}=nothing`: (`EpochData` methods) Optional trial-level predictor table
+  merged into trial metadata without broadcasting across every time sample. Auto-joins on unique keys
+  (`[:participant, :condition, :epoch]`, `[:participant, :trial]`, or `[:epoch]`/`:trial` for single
+  `EpochData`, normalizing `Int` ↔ numeric `String` participant IDs and `Int` ↔ `:condition_num` /
+  `String` ↔ `:condition_name`), falling back to positional row alignment when `nrow(metadata) == n_trials`.
+- `metadata_on::Union{Nothing,Symbol,AbstractVector{Symbol}}=nothing`: Explicit join key(s) for `metadata`,
+  or `:row` / `:none` to force positional row alignment.
 - `n_permutations::Int=1000`: Number of random sign flips (`0` = no permutation inference). If all
   `2^(n_blocks-1)` distinct patterns fit within `n_permutations`, they are enumerated exactly instead.
 - `tested_coefs=nothing`: Coefficients to permutation-test.
@@ -28,21 +35,26 @@ not already present in the trial `DataFrame`s.
     a term name (e.g. `:condition`) selects all of its contrast columns but not interactions.
 - `test_intercept::Bool=false`: Also test the intercept.
 - `flip_by=nothing`: Column defining the exchangeability blocks. Default: the outermost grouping factor.
-- `correction_method::Symbol=:maxt`: FWER correction: `:maxt` (max-|z|), `:cluster` (spatio-temporal
-  cluster mass) or `:tfce`.
+- `correction_method=:maxt`: FWER correction: a single `Symbol` (`:maxt`, `:cluster`, or `:tfce`) returning
+  an [`LmmStatsResult`](@ref), or a `Tuple`/`Vector` of unique symbols (e.g. `(:cluster, :tfce)`) reusing
+  the same fitted LMMs and sign-flip null array to return a `NamedTuple` keyed by correction method.
 - `cluster_threshold::Real=2.0`: |z| threshold for cluster formation (`:cluster`).
 - `tfce_E=0.5`, `tfce_H=2.0`, `tfce_dh=0.1`: TFCE parameters (`:tfce`).
 - `spatial_connectivity=nothing`: Channel adjacency for clustering/TFCE (built from the layout for EpochData).
+- `neighbor_criterion::Union{Nothing,Real}=nothing`: Optional 2D Euclidean neighbor radius overriding
+  `layout.neighbors` when building spatial connectivity (computed on a copy without mutating `layout`;
+  mutually exclusive with `spatial_connectivity`).
 - `REML::Bool=false`: Use REML instead of ML.
 - `contrasts=Dict{Symbol,Any}()`: Contrast coding of categorical predictors, passed to MixedModels as in
   `fit(MixedModel, f, df; contrasts = Dict(:condition => EffectsCoding(base = "A")))`. Default: treatment (dummy)
   coding. Coefficient names in `tested_coefs` refer to the resulting columns.
 - `show_progress::Bool=true`: Show progress bar and summary log messages.
 - `rng=Random.default_rng()`: Random number generator for the sign flips.
-- Array method only: `channel_names`, `time_points`, `dim_order=(:channels, :timepoints, :epochs)`.
+- Array method only: `channel_names`, `time_points`, `layout`, `sample_rate`, `dim_order=(:channels, :timepoints, :epochs)`.
 
 # Returns
-- [`LmmStatsResult`](@ref): Fitted mass-univariate mixed-model estimates, diagnostics, and optional permutation inference.
+- [`LmmStatsResult`](@ref) when `correction_method` is a `Symbol`, or a `NamedTuple` of `LmmStatsResult`s
+  keyed by method name (e.g. `(cluster = ..., tfce = ...)`) when `correction_method` is a `Tuple`/`Vector`.
 
 # Details
 
@@ -89,7 +101,7 @@ Each channel × time point is fitted independently, and one bad point never abor
 - The optimizer outcome of every fit is stored in `fit_status` (see [`LmmStatsResult`](@ref)). Fits that hit the
   evaluation limit or otherwise failed to converge keep their estimates in `beta`/`se`/`z_values`, are
   excluded from permutation FWER inference, and are reported in one consolidated warning;
-  `show(result)` summarises all outcomes.
+  `show(result)` summarizes all outcomes.
 
 ## Memory and permutation count
 `correction_method = :cluster` and `:tfce` store the z-map of every permutation (`n_channels × n_timepoints × n_permutations ×

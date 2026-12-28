@@ -26,7 +26,7 @@ then overlays the results on the ERP waveforms.
 # Keyword Arguments
 - `analysis_interval::Interval`: Time interval for measurement (default: full range)
 - `baseline_interval::Interval`: Baseline interval for correction (default: `nothing`)
-- `layout::Union{Symbol, PlotLayout}`: Plot layout — `:single`, `:grid`, or `:topo` (default: `:single`)
+- `layout::Union{Symbol, PlotLayout}`: Plot layout (`:single`, `:grid`, or `:topo`, default: `:single`)
 - `channel_selection`: Channel selection predicate (default: `channels()`)
 - `condition_selection`: Condition selection predicate (default: `conditions()`)
 - `average_channels::Bool`: Evaluate measurement across spatially pooled ROI waveform (default: `false`)

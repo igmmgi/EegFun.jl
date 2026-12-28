@@ -1,6 +1,6 @@
 # Demo: ERP Measurements and Traditional Statistics
 # Shows how to extract ERP measurements (amplitudes, latencies) and 
-# analyse them using AnovaFun for traditional t-tests and ANOVA.
+# analyze them using AnovaFun for traditional t-tests and ANOVA.
 
 # Note: EegFun.example_path() resolves bundled example data paths.
 # When using your own data, simply pass the file path directly, e.g.:

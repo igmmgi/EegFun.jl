@@ -149,6 +149,127 @@ function batch_process(
     return _log_batch_summary(results, output_dir)
 end
 
+"""
+    batch_transform(fn::Function, file_pattern::AbstractString;
+                    input_dir = pwd(), output_dir,
+                    participant_selection = participants(),
+                    condition_selection = nothing,
+                    filename_modifier = identity,
+                    overwrite = false,
+                    log_file = "batch_transform.log",
+                    parallel = false)
+
+Apply an in-memory transformation chain `fn(data)` to each `.jld2` file in `input_dir`
+matching `file_pattern` and `participant_selection`, reading each file once and writing
+the transformed result once to `output_dir`.
+
+When `overwrite = false` (default), existing output files in `output_dir` are skipped
+before reading the corresponding input file.
+
+# Arguments
+- `fn::Function`: Function accepting the loaded `EegFunData` (or `Vector{<:EegFunData}`) and
+  returning the transformed `EegFunData` (or `AbstractVector{<:EegFunData}`).
+- `file_pattern::AbstractString`: Filename substring or regex pattern matching `.jld2` files.
+
+# Keyword Arguments
+- `input_dir::AbstractString = pwd()`: Directory containing input `.jld2` files.
+- `output_dir::AbstractString`: Destination directory for transformed `.jld2` files (required; created if missing).
+- `participant_selection = participants()`: Participant filter predicate or ID selection.
+- `condition_selection = nothing`: Optional condition filter applied after loading and before calling `fn`.
+- `filename_modifier::Function = identity`: Optional function transforming each input basename to its output basename.
+- `overwrite::Bool = false`: If `false`, skip files whose output already exists in `output_dir`.
+- `log_file::AbstractString = "batch_transform.log"`: Log filename moved into `output_dir` on completion.
+- `parallel::Bool = false`: Process files concurrently across Julia threads when `Threads.nthreads() > 1`.
+
+# Returns
+- `NamedTuple` `(success = n_processed, skipped = n_skipped, errors = n_errors)`, or `nothing`
+  if no matching files were found.
+
+# Details
+Use `batch_transform` instead of chaining separate file-pattern batch calls (`lowpass_filter`,
+`rereference`, `subset`, `resample`, `baseline`) whenever you want to run several post-processing
+steps across participant `.jld2` files without saving large intermediate folders to disk.
+
+Each matching file is processed independently inside a `try/catch` so a single bad file never
+aborts the batch. Your transform function `fn` receives the object loaded by `read_data`
+(typically `Vector{EpochData}` or `Vector{ErpData}`) and must return the transformed `EegFunData`
+or `AbstractVector{<:EegFunData}`; returning `nothing` is recorded as a per-file error rather than
+writing an empty `.jld2` file.
+
+# Examples
+```julia
+# Minimal 2-step chain using Julia's do-block syntax (passes an anonymous function as `fn`):
+EegFun.batch_transform("erps"; input_dir = "./preprocessed", output_dir = "./erps_30hz") do erps
+    erps = EegFun.lowpass_filter(erps, 30.0)
+    EegFun.baseline!(erps, (-0.2, 0.0))
+    return erps
+end
+
+# Multi-step epoch preparation with skip-if-exists caching (`overwrite = false` is the default):
+res = EegFun.batch_transform(
+    "epochs_good";
+    input_dir = "./preprocessed",
+    output_dir = "./epochs_128hz",
+    participant_selection = EegFun.participants_not([33]),
+    overwrite = false,
+) do eps
+    eps = EegFun.lowpass_filter(eps, 30.0)
+    EegFun.rereference!(eps, [:M1, :M2])
+    eps = EegFun.subset(eps; channel_selection = EegFun.channels_not([:M1, :M2]))
+    EegFun.resample!(eps, 128)
+    EegFun.baseline!(eps, (-0.2, 0.0))
+    return eps
+end
+```
+
+# See Also
+- [`batch_process`](@ref), [`read_all_data`](@ref), [`save_data`](@ref)
+"""
+function batch_transform(
+    fn::Function,
+    file_pattern::AbstractString;
+    input_dir::AbstractString = pwd(),
+    output_dir::AbstractString,
+    @nospecialize(participant_selection = participants()),
+    condition_selection = nothing,
+    filename_modifier::Function = identity,
+    overwrite::Bool = false,
+    log_file::AbstractString = "batch_transform.log",
+    parallel::Bool = false,
+)
+    in_dir = String(input_dir)
+    out_dir = String(output_dir)
+    pattern = String(file_pattern)
+    n_skipped = Threads.Atomic{Int}(0)
+    summary = _with_batch_logging("transform", log_file, in_dir, out_dir) do ctx
+        return _batch_jld2_files(
+            Union{EegFunData,AbstractVector{<:EegFunData}},
+            ctx,
+            out_dir,
+            pattern,
+            in_dir,
+            participant_selection,
+            "Transforming";
+            condition_selection = condition_selection,
+            filename_modifier = filename_modifier,
+            expected_label = "EegFunData or Vector{<:EegFunData}",
+            overwrite = overwrite,
+            parallel = parallel,
+            skipped_counter = n_skipped,
+        ) do data
+            out = fn(data)
+            if !(out isa Union{EegFunData,AbstractVector{<:EegFunData}})
+                return BatchResult(false, "", "Transform function must return EegFunData or AbstractVector{<:EegFunData}, got $(typeof(out))")
+            end
+            stored = out isa AbstractVector ? (out isa Vector ? out : collect(out)) : out
+            return (stored, "Transformed successfully")
+        end
+    end
+    isnothing(summary) && return nothing
+    sk = n_skipped[]
+    return (success = summary.success - sk, skipped = sk, errors = summary.errors)
+end
+
 function JLD2.rconvert(::Type{AnalysisInfo}, nt::NamedTuple)
     rep = collect(Symbol, get(nt, :repaired_channels, Symbol[]))
     return AnalysisInfo(;
@@ -500,10 +621,17 @@ function _batch_jld2_files(
     condition_selection = nothing,
     filename_modifier::Function = identity,
     expected_label::String = string(ExpectedT),
+    overwrite::Bool = true,
+    parallel::Bool = false,
+    skipped_counter::Union{Nothing,Threads.Atomic{Int}} = nothing,
 ) where {F,ExpectedT}
     out_dir = _prepare_output_dir!(ctx, default_dir)
     process_fn = function (filepath::String, output_path::String)
         fname = basename(filepath)
+        if !overwrite && isfile(output_path)
+            !isnothing(skipped_counter) && Threads.atomic_add!(skipped_counter, 1)
+            return BatchResult(true, fname, "Skipped (already exists: $(basename(output_path)))")
+        end
         data = read_data(filepath)
         isnothing(data) && return BatchResult(false, fname, "No data variables found")
         data isa ExpectedT || return BatchResult(false, fname, "Invalid data type: expected $expected_label, got $(typeof(data))")
@@ -522,5 +650,6 @@ function _batch_jld2_files(
         participant_selection,
         operation_name;
         filename_modifier = filename_modifier,
+        parallel = parallel,
     )
 end

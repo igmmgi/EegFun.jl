@@ -1,5 +1,5 @@
 # Demo: Plotting RSA Results
-# Shows how to visualise Representational Similarity Analysis results:
+# Shows how to visualize Representational Similarity Analysis results:
 # RDM heatmaps, dissimilarity timecourses, and model correlations.
 
 # Note: EegFun.example_path() resolves bundled example data paths.

@@ -48,9 +48,9 @@ The window is divided into three columns.
 | --- | --- |
 | X Limits | Min / max for the time axis |
 | Y Limits | Min / max for the amplitude axis |
-| Z Limits | Min / max for the colour axis (TF and ERP Image) |
+| Z Limits | Min / max for the color axis (TF and ERP Image) |
 | Baseline | Start / end times in seconds for baseline correction |
-| Baseline Type TF | Baseline normalisation method for Time-Frequency plots |
+| Baseline Type TF | Baseline normalization method for Time-Frequency plots |
 | Invert Y axis | Checkbox that flips the Y axis (ERP, Epochs, ERP Image) |
 | PLOT | Triggers the selected plot |
 
@@ -86,7 +86,7 @@ Click the **Plot Type** dropdown and select one of the direct plot types:
 | Topography | Scalp topographic map |
 | Time-Frequency | Time-frequency power plot |
 
-For more specialised plots, select a **category** to reveal a submenu:
+For more specialized plots, select a **category** to reveal a submenu:
 
 | Category | Submenu options |
 | --- | --- |
@@ -98,7 +98,7 @@ For more specialised plots, select a **category** to reveal a submenu:
 
 All controls are optional; leave them blank to use defaults.
 
-**X / Y / Z limits**: Enter a min and max value in the paired text boxes to constrain the plotted time range (X), amplitude scale (Y), or colour scale (Z). Both boxes must be filled for the limit to apply.
+**X / Y / Z limits**: Enter a min and max value in the paired text boxes to constrain the plotted time range (X), amplitude scale (Y), or color scale (Z). Both boxes must be filled for the limit to apply.
 
 **Baseline**: Enter start and end times in seconds (e.g. `-0.2` and `0.0`) and choose a correction method from the dropdown.
 
@@ -179,7 +179,7 @@ Some plot types (Data Browser with a raw `.bdf` file, Layout View) require an el
 ## Tips
 
 - **Data Browser** with a `.bdf` file requires a layout to be loaded.
-- **Z limits** apply only to Time-Frequency and ERP Image plots (colour axis).
+- **Z limits** apply only to Time-Frequency and ERP Image plots (color axis).
 - **Baseline** fields apply to ERP and Time-Frequency plots.
 - The GUI state is preserved between plots, so you can change one setting at a time to compare results.
 - If a plot fails, a brief warning appears in the Julia REPL. The GUI remains open and usable.

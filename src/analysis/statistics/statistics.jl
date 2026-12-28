@@ -24,6 +24,7 @@ time-frequency (`TFStatisticalData`) data.
 - `threshold_method::Symbol = :parametric`: `:parametric`, `:nonparametric_common`, or `:nonparametric_individual`
 - `cluster_type::Symbol`: `:spatial`, `:temporal`, or `:spatiotemporal` for ERP (default `:spatiotemporal`); additionally `:spectral`, `:spectrotemporal`, or `:full` for TF (default `:full`)
 - `min_num_neighbors::Int = 2`: Minimum neighboring significant channels required to retain a point
+- `neighbor_criterion::Union{Nothing,Real} = nothing`: Optional 2D Euclidean neighbor radius overriding `layout.neighbors` (computed on a copy without mutating `layout`)
 - `tail::Symbol = :both`: `:both`, `:left`, or `:right`
 - `show_progress::Bool = true`: Show progress bar
 - `use_gpu::Bool = false`: (ERP only) Compute permutation t-matrices on an active GPU backend
@@ -37,6 +38,7 @@ function permutation_test(
     threshold_method::Symbol = :parametric,
     cluster_type::Symbol = :spatiotemporal,
     min_num_neighbors::Int = 2,
+    neighbor_criterion::Union{Nothing,Real} = nothing,
     tail::Symbol = :both,
     show_progress::Bool = true,
     use_gpu::Bool = false,
@@ -50,7 +52,8 @@ function permutation_test(
         tail,
         threshold_method,
         cluster_type,
-        (:spatial, :temporal, :spatiotemporal),
+        (:spatial, :temporal, :spatiotemporal);
+        neighbor_criterion = neighbor_criterion,
     )
     _is_jackknife_prepared(prepared) && @minimal_error(
         "Leave-one-out jackknife subaverages violate sign-flip/label exchangeability in permutation_test (causing severe false positives). Pass original participant ERPs to permutation_test, or use analytic_test / jackknife_average(erp_measurements(jk_erps); pseudovalues = true).",
@@ -84,8 +87,15 @@ function permutation_test(
 
     electrodes = channel_labels(prepared.data[1])
     time_points = prepared.analysis.time_points
-    spatial_connectivity =
-        _prepare_clusters_masks!(mask_positive, mask_negative, electrodes, prepared.data[1].layout, cluster_type, min_num_neighbors)
+    spatial_connectivity = _prepare_clusters_masks!(
+        mask_positive,
+        mask_negative,
+        electrodes,
+        prepared.data[1].layout,
+        cluster_type,
+        min_num_neighbors;
+        neighbor_criterion = neighbor_criterion,
+    )
 
     pos_clusters, neg_clusters = _find_clusters(mask_positive, mask_negative, electrodes, time_points, spatial_connectivity, cluster_type)
     pos_clusters, pos_stats = _score_clusters(pos_clusters, t_matrix)
@@ -143,6 +153,7 @@ function permutation_test(
     threshold_method::Symbol = :parametric,
     cluster_type::Symbol = :full,
     min_num_neighbors::Int = 2,
+    neighbor_criterion::Union{Nothing,Real} = nothing,
     tail::Symbol = :both,
     show_progress::Bool = true,
     rng::AbstractRNG = Random.default_rng(),
@@ -155,7 +166,8 @@ function permutation_test(
         tail,
         threshold_method,
         cluster_type,
-        (:temporal, :spatial, :spectral, :spatiotemporal, :spectrotemporal, :full),
+        (:temporal, :spatial, :spectral, :spatiotemporal, :spectrotemporal, :full);
+        neighbor_criterion = neighbor_criterion,
     )
 
     plan = _draw_permutation_plan(rng, prepared, n_permutations)
@@ -168,8 +180,15 @@ function permutation_test(
     _, threshold_for_permutations, mask_positive, mask_negative, permutation_t_matrices =
         _resolve_perm_thresholds(prepared, t_matrix, df, plan, threshold_method, cluster_alpha_f, tail, show_progress; stream_large = true)
 
-    spatial_connectivity =
-        _prepare_clusters_masks!(mask_positive, mask_negative, electrodes, prepared.data[1].layout, cluster_type, min_num_neighbors)
+    spatial_connectivity = _prepare_clusters_masks!(
+        mask_positive,
+        mask_negative,
+        electrodes,
+        prepared.data[1].layout,
+        cluster_type,
+        min_num_neighbors;
+        neighbor_criterion = neighbor_criterion,
+    )
 
     pos_clusters, neg_clusters =
         _find_clusters_tf(mask_positive, mask_negative, electrodes, frequencies, time_points, spatial_connectivity, cluster_type)
@@ -284,7 +303,8 @@ function _validate_perm_params(
     tail::Symbol,
     threshold_method::Symbol,
     cluster_type::Symbol,
-    valid_cluster_types::Tuple,
+    valid_cluster_types::Tuple;
+    neighbor_criterion::Union{Nothing,Real} = nothing,
 )
     n_permutations < 1 && @minimal_error "n_permutations must be >= 1, got $n_permutations"
     (0.0 < alpha_f < 1.0) || @minimal_error "alpha must be between 0 and 1, got $alpha_f"
@@ -293,6 +313,9 @@ function _validate_perm_params(
     tail ∈ (:both, :left, :right) || @minimal_error "tail must be :both, :left, or :right, got :$tail"
     threshold_method ∈ _VALID_THRESHOLD_METHODS ||
         @minimal_error "threshold_method must be :parametric, :nonparametric_common, or :nonparametric_individual, got :$threshold_method"
+    if !isnothing(neighbor_criterion) && neighbor_criterion <= 0
+        @minimal_error "neighbor_criterion must be positive, got $neighbor_criterion"
+    end
     return nothing
 end
 
@@ -302,9 +325,10 @@ function _prepare_clusters_masks!(
     electrodes::Vector{Symbol},
     layout::Layout,
     cluster_type::Symbol,
-    min_num_neighbors::Int,
+    min_num_neighbors::Int;
+    neighbor_criterion::Union{Nothing,Real} = nothing,
 ) where {N}
-    spatial_connectivity = _build_connectivity_matrix(electrodes, layout, cluster_type)
+    spatial_connectivity = _build_connectivity_matrix(electrodes, layout, cluster_type; neighbor_criterion = neighbor_criterion)
     if min_num_neighbors > 0 && cluster_type ∈ (:spatial, :spatiotemporal, :full)
         _prefilter_mask_by_neighbors!(mask_positive, spatial_connectivity, min_num_neighbors)
         _prefilter_mask_by_neighbors!(mask_negative, spatial_connectivity, min_num_neighbors)

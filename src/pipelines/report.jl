@@ -1828,7 +1828,7 @@ function _write_config_and_methods_section!(
         """
   <div class="methods-box">
     <div class="methods-head">
-      <span>Draft Methods &amp; Attrition Boilerplate</span>
+      <span>Draft Methods &amp; Attrition Summary</span>
       <button type="button" class="btn-ctrl" onclick="copyMethodsText(this)">Copy Methods Text</button>
     </div>
     <p id="methods-boilerplate">$(_html_escape(methods_txt))</p>

@@ -490,7 +490,7 @@ end
     rng = MersenneTwister(2026)
     n_sim = 80
 
-    # 1. Misspecified random-intercept model when true data has random slopes (20 pixels per dataset!)
+    # Misspecified random-intercept model when true data has random slopes (20 pixels per dataset)
     n_rej_fwer_mis, n_rej_pix1_wald = 0, 0
     f_int = @formula(amplitude ~ 1 + condition + (1 | subject))
     for _ = 1:n_sim
@@ -502,7 +502,7 @@ end
     @test n_rej_fwer_mis / n_sim <= 0.125
     @test n_rej_pix1_wald > n_rej_fwer_mis
 
-    # 2. Random-slopes model (1 + condition | subject) across 20 pixels (previously ~47% FWER under frozen-θ!)
+    # Random-slopes model (1 + condition | subject) across 20 pixels
     n_rej_fwer_slp = 0
     f_slp = @formula(amplitude ~ 1 + condition + (1 + condition | subject))
     for _ = 1:n_sim
@@ -512,7 +512,7 @@ end
     end
     @test n_rej_fwer_slp / n_sim <= 0.125
 
-    # 3. Between-subject group predictor across 20 pixels (previously ~60% FWER under frozen-θ!)
+    # Between-subject group predictor across 20 pixels
     n_rej_fwer_grp = 0
     f_grp = @formula(amplitude ~ 1 + condition + group + (1 | subject))
     for _ = 1:n_sim
@@ -917,4 +917,251 @@ end
     perm_pred = EegFun.extract_predictor_stats(res_vec, "condition: faces")
     @test perm_pred isa EegFun.PermutationResult
     @test size(perm_pred.stat_matrix.t) == (3, 5)
+
+    @testset "fit_mass_lmm: neighbor_criterion, trial-level metadata, and multi-correction" begin
+        # neighbor_criterion overrides layout.neighbors without mutating input layout
+        lay_orig_crit = vec_epochs[1].layout.criterion
+        lay_orig_nb = deepcopy(vec_epochs[1].layout.neighbors)
+        res_nc_tight = quiet(
+            () -> EegFun.fit_mass_lmm(
+                vec_epochs,
+                @formula(y ~ 1 + condition + (1 | participant));
+                condition_selection = EegFun.conditions([1, 2]),
+                n_permutations = 20,
+                correction_method = :cluster,
+                neighbor_criterion = 0.05,
+                rng = MersenneTwister(11),
+                show_progress = false,
+            ),
+        )
+        res_nc_wide = quiet(
+            () -> EegFun.fit_mass_lmm(
+                vec_epochs,
+                @formula(y ~ 1 + condition + (1 | participant));
+                condition_selection = EegFun.conditions([1, 2]),
+                n_permutations = 20,
+                correction_method = :cluster,
+                neighbor_criterion = 2.0,
+                rng = MersenneTwister(11),
+                show_progress = false,
+            ),
+        )
+        @test res_nc_tight.inference.neighbor_criterion == 0.05
+        @test res_nc_wide.inference.neighbor_criterion == 2.0
+        @test nnz(res_nc_tight.inference.spatial_connectivity) < nnz(res_nc_wide.inference.spatial_connectivity)
+        @test vec_epochs[1].layout.criterion == lay_orig_crit
+        @test vec_epochs[1].layout.neighbors[:Ch1].channels == lay_orig_nb[:Ch1].channels
+
+        # Array method also honors layout + neighbor_criterion
+        eeg_arr, meta_arr = _sim_lmm(MersenneTwister(71); S = 8, n_s = 8, n_ch = 3, n_tp = 4)
+        res_arr_nc = quiet(
+            () -> EegFun.fit_mass_lmm(
+                eeg_arr,
+                meta_arr,
+                @formula(y ~ 1 + condition + (1 | subject));
+                n_permutations = 20,
+                correction_method = :cluster,
+                layout = copy(lay_vec),
+                neighbor_criterion = 2.0,
+                rng = MersenneTwister(72),
+                show_progress = false,
+            ),
+        )
+        @test nnz(res_arr_nc.inference.spatial_connectivity) > 0
+        @test res_arr_nc.inference.neighbor_criterion == 2.0
+        @test_throws EegFun.EegFunError EegFun.fit_mass_lmm(
+            vec_epochs,
+            @formula(y ~ 1 + condition + (1 | participant));
+            n_permutations = 20,
+            correction_method = :cluster,
+            spatial_connectivity = sparse(Bool.(I(3))),
+            neighbor_criterion = 0.4,
+            show_progress = false,
+        )
+        @test_throws EegFun.EegFunError EegFun.fit_mass_lmm(
+            vec_epochs,
+            @formula(y ~ 1 + condition + (1 | participant));
+            n_permutations = 20,
+            correction_method = :cluster,
+            neighbor_criterion = 0.0,
+            show_progress = false,
+        )
+
+        # Trial-level metadata (keyed on [:participant, :condition, :epoch] with Int types, shuffled + extra rows, vs broadcast parity)
+        rng_m = MersenneTwister(303)
+        rows_meta = NamedTuple[]
+        vec_epochs_bcast = deepcopy(vec_epochs)
+        for ep in vec_epochs_bcast
+            ep.condition in (1, 2) || continue
+            pid = EegFun._extract_participant_id(ep.file)
+            for (ei, df) in enumerate(ep.data)
+                pred_val = randn(rng_m)
+                df[!, :trial_pred] = fill(pred_val, nrow(df))
+                push!(rows_meta, (participant = pid, condition = ep.condition, epoch = ei, trial_pred = pred_val))
+            end
+        end
+        # Add extra (rejected) trial row and reverse row order
+        push!(rows_meta, (participant = 1, condition = 1, epoch = 999, trial_pred = 42.0))
+        meta_table = DataFrame(reverse(rows_meta))
+
+        res_bcast = quiet(
+            () -> EegFun.fit_mass_lmm(
+                vec_epochs_bcast,
+                @formula(y ~ 1 + condition + trial_pred + (1 | participant));
+                condition_selection = EegFun.conditions([1, 2]),
+                n_permutations = 25,
+                correction_method = :maxt,
+                rng = MersenneTwister(55),
+                show_progress = false,
+            ),
+        )
+        res_meta = quiet(
+            () -> EegFun.fit_mass_lmm(
+                vec_epochs,
+                @formula(y ~ 1 + condition + trial_pred + (1 | participant));
+                condition_selection = EegFun.conditions([1, 2]),
+                metadata = meta_table,
+                n_permutations = 25,
+                correction_method = :maxt,
+                rng = MersenneTwister(55),
+                show_progress = false,
+            ),
+        )
+        @test res_meta.beta ≈ res_bcast.beta atol = 1e-12
+        @test res_meta.z_values ≈ res_bcast.z_values atol = 1e-12
+        @test isapprox(res_meta.p_corrected, res_bcast.p_corrected; atol = 1e-12, nans = true)
+
+        # Positional row-aligned metadata on single EpochData & Vector{EpochData}
+        n_sel_trials = count(ep -> ep.condition in (1, 2), vec_epochs) * 4
+        meta_pos = DataFrame(pos_cov = collect(range(-1.0, 1.0, length = n_sel_trials)))
+        res_pos = quiet(
+            () -> EegFun.fit_mass_lmm(
+                vec_epochs,
+                @formula(y ~ 1 + condition + pos_cov + (1 | participant));
+                condition_selection = EegFun.conditions([1, 2]),
+                metadata = meta_pos,
+                n_permutations = 0,
+                show_progress = false,
+            ),
+        )
+        @test "pos_cov" in res_pos.coefficients
+
+        ep_single, _ = _mock_epochs(MersenneTwister(88); S = 8, n_s = 6, n_channels = 3, n_timepoints = 4)
+        meta_single = DataFrame(epoch = reverse(1:length(ep_single.data)), cov_s = randn(MersenneTwister(89), length(ep_single.data)))
+        res_single_m = quiet(
+            () -> EegFun.fit_mass_lmm(
+                ep_single,
+                @formula(amplitude ~ 1 + condition + cov_s + (1 | subject));
+                metadata = meta_single,
+                n_permutations = 0,
+                show_progress = false,
+            ),
+        )
+        @test "cov_s" in res_single_m.coefficients
+
+        # Duplicate join keys error; unmatched row count without join keys errors
+        meta_dup = vcat(meta_table, DataFrame(participant = [1], condition = [1], epoch = [1], trial_pred = [0.0]))
+        @test_throws EegFun.EegFunError EegFun.fit_mass_lmm(
+            vec_epochs,
+            @formula(y ~ 1 + condition + trial_pred + (1 | participant));
+            condition_selection = EegFun.conditions([1, 2]),
+            metadata = meta_dup,
+            n_permutations = 0,
+            show_progress = false,
+        )
+        @test_throws EegFun.EegFunError EegFun.fit_mass_lmm(
+            vec_epochs,
+            @formula(y ~ 1 + condition + pos_cov + (1 | participant));
+            condition_selection = EegFun.conditions([1, 2]),
+            metadata = DataFrame(pos_cov = [1.0, 2.0]),
+            n_permutations = 0,
+            show_progress = false,
+        )
+
+        # Multi-correction in a single fit_mass_lmm pass matches standalone runs bit-for-bit
+        res_multi = quiet(
+            () -> EegFun.fit_mass_lmm(
+                vec_epochs,
+                @formula(y ~ 1 + condition + (1 | participant));
+                condition_selection = EegFun.conditions([1, 2]),
+                n_permutations = 31,
+                correction_method = (:maxt, :cluster, :tfce),
+                cluster_threshold = 1.5,
+                rng = MersenneTwister(123),
+                show_progress = false,
+            ),
+        )
+        @test res_multi isa NamedTuple
+        @test keys(res_multi) == (:maxt, :cluster, :tfce)
+        for m in (:maxt, :cluster, :tfce)
+            res_one = quiet(
+                () -> EegFun.fit_mass_lmm(
+                    vec_epochs,
+                    @formula(y ~ 1 + condition + (1 | participant));
+                    condition_selection = EegFun.conditions([1, 2]),
+                    n_permutations = 31,
+                    correction_method = m,
+                    cluster_threshold = 1.5,
+                    rng = MersenneTwister(123),
+                    show_progress = false,
+                ),
+            )
+            @test res_multi[m].inference.correction === m
+            @test isequal(res_multi[m].beta, res_one.beta)
+            @test isequal(res_multi[m].null_max, res_one.null_max)
+            @test isequal(res_multi[m].p_corrected, res_one.p_corrected)
+            pr_m = EegFun.extract_predictor_stats(res_multi[m], "condition: faces")
+            @test pr_m isa EegFun.PermutationResult
+        end
+
+        # Vector input & n_permutations = 0 & validation errors
+        res_multi_noperm = quiet(
+            () -> EegFun.fit_mass_lmm(
+                vec_epochs,
+                @formula(y ~ 1 + condition + (1 | participant));
+                condition_selection = EegFun.conditions([1, 2]),
+                n_permutations = 0,
+                correction_method = [:cluster, :tfce],
+                show_progress = false,
+            ),
+        )
+        @test keys(res_multi_noperm) == (:cluster, :tfce)
+        @test res_multi_noperm.cluster.inference.correction === :none
+        @test_throws EegFun.EegFunError EegFun.fit_mass_lmm(
+            vec_epochs,
+            @formula(y ~ 1 + condition + (1 | participant));
+            correction_method = Symbol[],
+            show_progress = false,
+        )
+        @test_throws EegFun.EegFunError EegFun.fit_mass_lmm(
+            vec_epochs,
+            @formula(y ~ 1 + condition + (1 | participant));
+            correction_method = (:cluster, :cluster),
+            show_progress = false,
+        )
+
+        # plot_stat_heatmap & plot_stat_heatmap! on LmmStatsResult with sort_channels & Axis styling
+        hm_lmm = EegFun.plot_stat_heatmap(res_multi.cluster; coef = 2, sort_channels = :posterior_anterior, display_plot = false)
+        @test !isempty(hm_lmm.axes[1].title[])
+        @test length(hm_lmm.axes[1].yticks[][2]) == 3
+
+        fig_lmm = Figure()
+        ax_lmm = Axis(
+            fig_lmm[1, 1];
+            title = "LMM Panel",
+            titlesize = 16.5,
+            xlabelsize = 18.0,
+            xticklabelsize = 17.0,
+            yticklabelsize = 15.5,
+            ylabel = "",
+        )
+        EegFun.plot_stat_heatmap!(nothing, ax_lmm, res_multi.cluster; coef = 2, sort_channels = [:Ch3, :Ch1], colorbar_plot = false)
+        @test ax_lmm.title[] == "LMM Panel"
+        @test ax_lmm.titlesize[] == 16.5
+        @test ax_lmm.xlabelsize[] == 18.0
+        @test ax_lmm.xticklabelsize[] == 17.0
+        @test ax_lmm.yticklabelsize[] == 15.5
+        @test ax_lmm.ylabel[] == ""
+        @test ax_lmm.yticks[][2] == ["Ch3", "Ch1"]
+    end
 end

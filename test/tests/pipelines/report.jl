@@ -162,7 +162,7 @@ using EegFun
             @test occursin("Ch5", html)   # skipped channel badge
             @test occursin("Manual:1", html)
             @test occursin("Cohort Grand-Average &amp; Spectral Preview", html)
-            @test occursin("Draft Methods &amp; Attrition Boilerplate", html)
+            @test occursin("Draft Methods &amp; Attrition Summary", html)
             @test occursin("avg neighbors =", html)
             @test occursin("download=\"pipeline_qc_summary.csv\"", html)
             @test occursin("Flagged Only (1)", html)

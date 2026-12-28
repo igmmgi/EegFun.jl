@@ -42,7 +42,7 @@ demos = [
     ("erp", "gfp", "Global Field Power"),
     ("erp", "grand_average", "Grand Average"),
     ("erp", "jackknife_average", "Jackknife Average"),
-    ("erp", "lrp", "Lateralised Readiness Potential"),
+    ("erp", "lrp", "Lateralized Readiness Potential"),
     ("erp", "realign", "Realignment"),
     ("erp", "condition_operations", "Condition Operations"),
 

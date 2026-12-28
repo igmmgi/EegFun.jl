@@ -381,6 +381,7 @@ public trigger_info
 public apply_analysis_settings
 public apply_analysis_settings!
 public batch_process
+public batch_transform
 public check_files_exist
 public check_raw_data
 public generate_config_template

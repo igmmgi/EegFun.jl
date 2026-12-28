@@ -80,6 +80,7 @@ Quick reference for common EEG processing tasks in EegFun.jl.
 | Generate HTML & CSV QC report | `EegFun.pipeline_report("preprocessed_files")` |
 | Exclude low-retention participants | `EegFun.subset_bad_data("preprocessed_files", 70.0)` |
 | Generate custom pipeline script | `EegFun.generate_pipeline_template("my_pipeline.jl", "my_preprocess")` |
+| Single-pass batch transform (`.jld2`) | `EegFun.batch_transform(fn, "epochs_good"; input_dir="...", output_dir="...", overwrite=false)` |
 
 ## ERP Operations
 
@@ -126,8 +127,8 @@ Quick reference for common EEG processing tasks in EegFun.jl.
 | --- | --- |
 | Prepare group data for stats | `EegFun.prepare_stats("erps", :paired, condition_selection=EegFun.conditions([1, 2]))` |
 | Run analytic t-test | `EegFun.analytic_test(stat_data)` |
-| Run permutation test | `EegFun.permutation_test(stat_data, n_permutations=1000, alpha=0.05, cluster_alpha=0.05)` |
-| Fit mass-univariate mixed model | `EegFun.fit_mass_lmm(all_epochs, @formula(y ~ 1 + condition + (1 | participant)))` |
+| Run permutation test | `EegFun.permutation_test(stat_data, n_permutations=1000, alpha=0.05, cluster_alpha=0.05, neighbor_criterion=0.4)` |
+| Fit mass-univariate mixed model | `EegFun.fit_mass_lmm(all_epochs, @formula(y ~ 1 + condition + (1 | participant)); metadata=df, correction_method=(:cluster, :tfce))` |
 | Test decoding against chance | `EegFun.test_against_chance(decoded_list)` |
 | Cluster permutation (decoding) | `EegFun.test_against_chance_cluster(decoded_list)` |
 
@@ -139,7 +140,9 @@ Quick reference for common EEG processing tasks in EegFun.jl.
 | Browse with ICA | `EegFun.plot_databrowser(dat, ica)` |
 | Plot ERPs | `EegFun.plot_erp(erps, channel_selection=EegFun.channels(:Pz))` |
 | Plot topography | `EegFun.plot_topography(erps, interval_selection=EegFun.times(0.3, 0.5))` |
+| Plot arbitrary channel values topography | `EegFun.plot_topography(values, layout)` |
 | Plot ERP statistics | `EegFun.plot_erp_stats(result, channel_selection=EegFun.channels(:Pz))` |
+| Plot statistical raster heatmap | `EegFun.plot_stat_heatmap(result, sort_channels=:posterior_anterior)` |
 | Plot TF power | `EegFun.plot_tf(tf, channel_selection=EegFun.channels(:Cz))` |
 | Plot TF statistics | `EegFun.plot_tf_stats(result, channel_selection=EegFun.channels(:Cz))` |
 | Plot TF topography stats | `EegFun.plot_topography_stats(result, freq_range=(8.0, 12.0))` |

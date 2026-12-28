@@ -1,6 +1,6 @@
 # Demo: End-to-End Preprocessing Workflow
 # Shows a complete manual preprocessing pipeline from raw data to ERPs.
-# This mirrors the steps and order used in pipeline_v1.jl
+# This mirrors the steps and order used in `EegFun.preprocess` (`src/pipelines/pipeline.jl`)
 
 # Note: EegFun.example_path() resolves bundled example data paths.
 # When using your own data, simply pass the file path directly, e.g.:
@@ -377,7 +377,7 @@ EegFun.baseline!(epochs)
 # First round of bad epoch detection
 rejection_info_step1 = EegFun.detect_bad_epochs_automatic(
     epochs;
-    z_criterion = 0.0,    # No z-score (pipeline_v1 uses 0.0)
+    z_criterion = 0.0,    # No z-score (default `preprocess` pipeline uses 0.0)
     abs_criterion = 75.0, # Absolute voltage threshold
     name = "rejection_step1",
 )
@@ -474,7 +474,7 @@ EegFun.plot_erp(erps_final, channel_selection = EegFun.channels([:Cz, :Pz]))
 # SUMMARY
 #######################################################################
 
-# This workflow demonstrates the processing steps from pipeline_v1:
+# This workflow demonstrates the processing steps from `EegFun.preprocess`:
 #
 # PHASE 1: BASIC SETUP AND INITIAL PREPROCESSING
 #   - Load raw data and configure layout

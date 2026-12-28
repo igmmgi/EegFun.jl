@@ -22,7 +22,7 @@
 ```julia
 # Demo: Plotting Time-Frequency Data
 # Shows how to plot time-frequency decomposition results as heatmaps,
-# with options for baseline correction, colour maps, and log-scaled axes.
+# with options for baseline correction, color maps, and log-scaled axes.
 
 # Note: EegFun.example_path() resolves bundled example data paths.
 # When using your own data, simply pass the file path directly, e.g.:
@@ -81,7 +81,7 @@ EegFun.plot_tf(tf_data, channel_selection = EegFun.channels(:Cz), baseline_inter
 EegFun.plot_tf(tf_data, channel_selection = EegFun.channels(:Cz), baseline_interval = (-0.3, 0.0), yscale = :log10)
 
 #######################################################################
-# CUSTOM COLOUR MAP AND RANGE
+# CUSTOM COLOR MAP AND RANGE
 #######################################################################
 
 EegFun.plot_tf(

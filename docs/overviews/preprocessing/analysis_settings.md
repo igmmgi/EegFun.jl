@@ -1,4 +1,4 @@
-Store and replay preprocessing parameters across recordings with `AnalysisSettings`, either to standardise a pipeline across participants or to reproduce settings chosen interactively in the databrowser GUI.
+Store and replay preprocessing parameters across recordings with `AnalysisSettings`, either to standardize a pipeline across participants or to reproduce settings chosen interactively in the databrowser GUI.
 
 ## Tracked Parameters
 

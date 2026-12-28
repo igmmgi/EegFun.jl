@@ -140,4 +140,55 @@ using EegFun
             @test EegFun._gui_filepath(fake_gui) == joinpath(tmpdir, "single_erp.jld2")
         end
     end
+
+    @testset "plot_erp! and plot_erp_errorbar! preserve caller Axis styling" begin
+        fig = Figure()
+        ax = Axis(
+            fig[1, 1];
+            title = "Caller Title",
+            titlesize = 18.0,
+            xlabel = "Custom X",
+            ylabel = "Custom Y",
+            xlabelsize = 17.5,
+            ylabelsize = 16.5,
+            xticklabelsize = 15.0,
+            yticklabelsize = 14.0,
+            ygridvisible = true,
+            xgridvisible = true,
+            yreversed = true,
+        )
+        EegFun.plot_erp!(fig, ax, [dat, dat2]; channel_selection = EegFun.channels(:Ch1), legend = false)
+        @test ax.title[] == "Caller Title"
+        @test ax.titlesize[] == 18.0
+        @test ax.xlabel[] == "Custom X"
+        @test ax.ylabel[] == "Custom Y"
+        @test ax.xlabelsize[] == 17.5
+        @test ax.ylabelsize[] == 16.5
+        @test ax.xticklabelsize[] == 15.0
+        @test ax.yticklabelsize[] == 14.0
+        @test ax.ygridvisible[] == true
+        @test ax.xgridvisible[] == true
+        @test ax.yreversed[] == true
+
+        # Explicitly passed kwargs override only those fields while keeping font sizes intact
+        EegFun.plot_erp!(
+            fig,
+            ax,
+            [dat];
+            channel_selection = EegFun.channels(:Ch1),
+            xlabel = "Time (ms)",
+            ylabel = "μV",
+            time_unit = :ms,
+            plot_title = "Updated Title",
+            ygrid = false,
+            legend = false,
+        )
+        @test ax.title[] == "Updated Title"
+        @test ax.titlesize[] == 18.0
+        @test ax.xlabel[] == "Time (ms)"
+        @test ax.ylabel[] == "μV"
+        @test ax.ygridvisible[] == false
+        @test ax.xlabelsize[] == 17.5
+        @test ax.xticklabelsize[] == 15.0
+    end
 end

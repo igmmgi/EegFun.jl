@@ -62,7 +62,7 @@ need guaranteed zero phase distortion beyond what `filtfilt` provides.
 backwards, eliminating phase distortion but effectively doubling the filter order.
 
 ```julia
-# Customise filter parameters
+# Customize filter parameters
 EegFun.highpass_filter!(dat, 0.1; order=2, filter_method=:iir)
 EegFun.lowpass_filter!(dat, 30.0; order=4, filter_method=:fir)
 ```

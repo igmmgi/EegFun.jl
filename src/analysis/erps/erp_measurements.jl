@@ -99,13 +99,13 @@ $(_generate_kwargs_doc(ERP_MEASUREMENTS_KWARGS))
 
 # Details
 Supported `analysis_type` values:
-- `"mean_amplitude"` — mean amplitude in `analysis_interval`
-- `"max_peak_amplitude"` / `"min_peak_amplitude"` — robust local peak amplitude (with simple extremum fallback)
-- `"max_peak_latency"` / `"min_peak_latency"` — peak latency in seconds
-- `"peak_to_peak_amplitude"` / `"peak_to_peak_latency"` — difference between max and min peaks
-- `"integral"` / `"rectified_area"` / `"positive_area"` / `"negative_area"` — trapezoidal area in µV·s
-- `"fractional_area_latency"` / `"fractional_peak_latency"` — interpolated onset/offset latencies
-- `"criterion_latency"` — interpolated latency where amplitude crosses a fixed µV `criterion` (e.g. LRP onset)
+- `"mean_amplitude"`: mean amplitude in `analysis_interval`
+- `"max_peak_amplitude"` / `"min_peak_amplitude"`: robust local peak amplitude (with simple extremum fallback)
+- `"max_peak_latency"` / `"min_peak_latency"`: peak latency in seconds
+- `"peak_to_peak_amplitude"` / `"peak_to_peak_latency"`: difference between max and min peaks
+- `"integral"` / `"rectified_area"` / `"positive_area"` / `"negative_area"`: trapezoidal area in µV·s
+- `"fractional_area_latency"` / `"fractional_peak_latency"`: interpolated onset/offset latencies
+- `"criterion_latency"`: interpolated latency where amplitude crosses a fixed µV `criterion` (e.g. LRP onset)
 """
 function erp_measurements(
     dat::Union{ErpData,EpochData},

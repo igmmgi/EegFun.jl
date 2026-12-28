@@ -879,29 +879,29 @@ using Random
         @test ncol(df_log2) == 6
     end
 
-    @testset "Chronological :trial, attach_metadata(!), and covariate preservation (A2)" begin
+    @testset "Chronological :trial, attach_metadata(!), and covariate preservation" begin
         n_s = 200
-        fs_a2 = 100
+        fs_meta = 100
         trig = zeros(Int, n_s)
-        # Trial 1 at sample 3 (out of bounds for -0.05s = -5 samples!), Trials 2..5 interleaved across conds 1 & 2
+        # Trial 1 at sample 3 (out of bounds for -0.05s = -5 samples); trials 2..5 interleaved across conds 1 & 2
         trig[3] = 10
         trig[30] = 20
         trig[70] = 10
         trig[110] = 20
         trig[150] = 10
-        df_c = DataFrame(time = collect(0:(n_s-1)) ./ fs_a2, sample = collect(1:n_s), trigger = trig, Cz = randn(n_s), Pz = randn(n_s))
+        df_c = DataFrame(time = collect(0:(n_s-1)) ./ fs_meta, sample = collect(1:n_s), trigger = trig, Cz = randn(n_s), Pz = randn(n_s))
         lay_c = EegFun.Layout(DataFrame(label = [:Cz, :Pz], inc = [0.0, 30.0], azi = [0.0, 0.0]), nothing, nothing, nothing)
-        cont = EegFun.ContinuousData("sub01", df_c, lay_c, fs_a2, EegFun.AnalysisInfo(sample_rate = fs_a2))
+        cont = EegFun.ContinuousData("sub01", df_c, lay_c, fs_meta, EegFun.AnalysisInfo(sample_rate = fs_meta))
 
         conds =
             [EegFun.EpochCondition(name = "c1", trigger_sequences = [[10]]), EegFun.EpochCondition(name = "c2", trigger_sequences = [[20]])]
         eps = EegFun.extract_epochs(cont, conds, (-0.05, 0.1))
 
-        # Trial 1 (sample 3) was skipped out-of-bounds, yet chronological trial numbers 2..5 stay aligned with 5-row behavioral log!
+        # Trial 1 (sample 3) is skipped out-of-bounds; chronological trial numbers 2..5 stay aligned with the 5-row behavioral table
         @test [df[1, :trial] for df in eps[1].data] == [3, 5]
         @test [df[1, :trial] for df in eps[2].data] == [2, 4]
 
-        # Positional join (no :trial column in behavioral CSV — matched via 1-based :trial index!)
+        # Positional join (no :trial column in behavioral CSV; matched via 1-based :trial index)
         beh_pos = DataFrame(rt = [0.41, 0.52, 0.63, 0.48, 0.59], item_id = ["w1", "w2", "w3", "w4", "w5"], accuracy = [1, 1, 0, 1, 1])
         eps_with_meta = EegFun.attach_metadata(eps, beh_pos)
         @test !hasproperty(eps[1].data[1], :rt) # non-mutating copy
